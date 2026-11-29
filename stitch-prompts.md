@@ -2,6 +2,8 @@
 
 Stitch project: "Domus – אב טיפוס" (`projects/11405005407106127418`), design system "Domus Cyber-Home".
 Every prompt assumes Hebrew, full RTL (`dir="rtl"`), the Rubik font, and the design system's colors.
+Accessibility (spec section 11.5): append this line to every prompt: "Accessible per WCAG 2.0 AA: text contrast at least 4.5:1, so mint text uses #0E7A60 and never white text on light mint; touch targets at least 44px; every status has an icon and text; images have Hebrew alt text."
+Profile/settings (screen 14) also gets a row "הצהרת נגישות".
 Status: ✅ = in the project, ⏳ = not created yet. Screens 23–25 cover the dispute-resolution game.
 
 ## Main flow

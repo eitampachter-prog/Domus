@@ -26,6 +26,7 @@ This folder has no code. The deliverable is a **Google Stitch prototype**, built
   - Font: Rubik.
   - Colors: indigo `#3D2FB0` for primary actions, mint `#2EC4A0` for points, karma and success, coral `#FF6B5B` for errors, amber `#FFB020` for pending and review.
   - Rounded cards. Status chips always carry an icon and text, never color alone.
+  - Accessibility (spec section 11.5, IS 5568 / WCAG 2.0 AA): the brand mint, coral and amber fail contrast as text on white, and white text on mint fails too. Use them for fills and decoration only. For text, use mint `#0E7A60`, coral `#B23A2D` and amber `#8A5A00`. Every page links to an accessibility statement. Never add an accessibility overlay widget.
 - Bottom tab bar, ordered from the right: בית, לוח מטלות, raised + button, נקודות, פרופיל.
 
 ## Prototype rules (decided with the user)
