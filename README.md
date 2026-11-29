@@ -27,6 +27,7 @@ Domus היא אפליקציית מובייל לשותפים לדירה, שהופ
 | [`stitch-prompts.md`](stitch-prompts.md) | פרומפטים לכל 22 מסכי אב־הטיפוס ב־Google Stitch, כולל מצבי מערכת ומסלול הבדיקה האנושית |
 | [`CLAUDE.md`](CLAUDE.md) | הנחיות עבודה ל־Claude Code: מזהי פרויקט ה־Stitch, מערכת העיצוב, נתוני הדוגמה וכללי אב־הטיפוס |
 | [`ACCESSIBILITY.md`](ACCESSIBILITY.md) | דרישות נגישות: המסגרת המשפטית בישראל ודרישות לעיצוב המסכים |
+| [`game/accessibility.html`](game/accessibility.html) | הצהרת נגישות |
 
 ## אב־הטיפוס (Phase 2)
 
