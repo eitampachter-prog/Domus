@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Domus – הכרעה במשחק</title>
+<title>הכרעה במשחק – Domus</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -11,7 +11,9 @@
   :root {
     --indigo: #3D2FB0;
     --indigo-soft: #ECEAFB;
+    /* מנטה: הגוון הבהיר (#2EC4A0) הוא לרקע ולקישוט בלבד. לטקסט ולרקע מאחורי טקסט לבן משתמשים בגוון הכהה (5.29:1). */
     --mint: #2EC4A0;
+    --mint-text: #0E7A60;
     --mint-soft: #E3F8F2;
     --coral: #FF6B5B;
     --coral-soft: #FFECEA;
@@ -22,6 +24,7 @@
     --line: #E4E3EE;
     --surface: #FFFFFF;
     --bg: #F6F5FC;
+    --focus: #3D2FB0;
     --radius: 20px;
   }
   * { box-sizing: border-box; }
@@ -34,6 +37,20 @@
     justify-content: center;
     -webkit-tap-highlight-color: transparent;
   }
+
+  /* נגישות: מיקוד גלוי, דילוג לתוכן, טקסט לקוראי מסך בלבד */
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 12px; }
+  .skip-link {
+    position: absolute; inset-inline-start: 8px; top: -100px; z-index: 10;
+    background: var(--indigo); color: #fff; padding: 10px 16px; border-radius: 12px;
+    font-weight: 600; text-decoration: none;
+  }
+  .skip-link:focus { top: 8px; }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+
   .phone {
     width: 100%;
     max-width: 420px;
@@ -54,10 +71,11 @@
   }
   header.bar h1 { font-size: 18px; font-weight: 600; margin: 0; flex: 1; }
   .icon-btn {
-    width: 40px; height: 40px; border-radius: 50%;
-    border: none; background: var(--bg); font-size: 18px; cursor: pointer;
+    width: 44px; height: 44px; border-radius: 50%;
+    border: none; background: var(--bg); font-size: 18px; cursor: pointer; color: var(--ink);
   }
   main { flex: 1; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+  main:focus { outline: none; }
   .screen { display: none; flex-direction: column; gap: 16px; animation: fade .25s ease; }
   .screen.active { display: flex; }
   @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
@@ -66,9 +84,10 @@
     background: var(--surface);
     border-radius: var(--radius);
     padding: 16px;
+    border: 1px solid var(--line);
     box-shadow: 0 2px 10px rgba(61, 47, 176, .06);
   }
-  .card h2 { font-size: 16px; font-weight: 600; margin: 0 0 8px; }
+  .card h3 { font-size: 16px; font-weight: 600; margin: 0 0 8px; }
   .card p { margin: 0; font-size: 14px; line-height: 1.6; color: var(--muted); }
   .task-title { font-size: 18px; font-weight: 700; margin: 4px 0 8px; }
   .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -76,10 +95,10 @@
   .chip {
     display: inline-flex; align-items: center; gap: 6px;
     padding: 4px 10px; border-radius: 999px;
-    font-size: 12px; font-weight: 600;
+    font-size: 13px; font-weight: 600;
   }
   .chip.amber { background: var(--amber-soft); color: #8A5A00; }
-  .chip.mint { background: var(--mint-soft); color: #0E7A60; }
+  .chip.mint { background: var(--mint-soft); color: var(--mint-text); }
   .chip.indigo { background: var(--indigo-soft); color: var(--indigo); }
   .chip.coral { background: var(--coral-soft); color: #B23A2D; }
   .chip.grey { background: var(--bg); color: var(--muted); }
@@ -87,9 +106,10 @@
   .views { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .view {
     border: 1px solid var(--line); border-radius: 16px; padding: 12px;
-    font-size: 13px; line-height: 1.5;
+    font-size: 14px; line-height: 1.5; margin: 0;
   }
-  .view strong { display: block; font-size: 14px; margin-bottom: 4px; }
+  .view dt { font-weight: 600; margin-bottom: 4px; }
+  .view dd { margin: 0; }
 
   .avatar {
     width: 36px; height: 36px; border-radius: 50%;
@@ -97,7 +117,7 @@
     font-weight: 700; color: #fff; flex: none;
   }
   .avatar.noa { background: var(--indigo); }
-  .avatar.itay { background: var(--mint); }
+  .avatar.itay { background: var(--mint-text); }
 
   .consent {
     display: flex; align-items: center; gap: 12px;
@@ -108,52 +128,54 @@
   ul.rules { margin: 0; padding: 0 18px 0 0; font-size: 14px; line-height: 1.8; color: var(--muted); }
 
   .btn {
-    width: 100%; border: none; border-radius: 16px;
+    width: 100%; border: none; border-radius: 16px; min-height: 48px;
     padding: 14px 16px; font: inherit; font-size: 16px; font-weight: 600;
     cursor: pointer; transition: transform .1s ease, opacity .2s;
   }
   .btn:active { transform: scale(.98); }
   .btn.primary { background: var(--indigo); color: #fff; }
   .btn.secondary { background: var(--surface); color: var(--indigo); border: 1.5px solid var(--indigo); }
-  .btn.small { width: auto; padding: 8px 14px; font-size: 14px; border-radius: 12px; }
-  .btn.mint { background: var(--mint); color: #fff; }
-  .btn:disabled { opacity: .4; cursor: not-allowed; transform: none; }
+  .btn.small { width: auto; min-height: 44px; padding: 8px 14px; font-size: 14px; border-radius: 12px; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+  .btn.done { background: var(--mint-soft); color: var(--mint-text); border-color: var(--mint-text); opacity: 1; cursor: default; }
+  .hint { font-size: 13px; color: var(--muted); text-align: center; margin: -8px 0 0; }
 
   .score {
     display: flex; align-items: center; justify-content: space-between;
     background: var(--surface); border-radius: var(--radius); padding: 12px 16px;
+    border: 1px solid var(--line);
   }
   .score .side { display: flex; align-items: center; gap: 8px; font-weight: 600; }
   .score .pts { font-size: 28px; font-weight: 800; color: var(--indigo); }
-  .score .mid { text-align: center; font-size: 12px; color: var(--muted); }
+  .score .mid { text-align: center; font-size: 13px; color: var(--muted); }
   .dots { display: flex; gap: 4px; justify-content: center; margin-top: 4px; }
-  .dots span { width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
-  .dots span.noa { background: var(--indigo); }
-  .dots span.itay { background: var(--mint); }
-  .dots span.tie { background: var(--amber); }
+  .dots span { width: 10px; height: 10px; border-radius: 50%; background: var(--line); border: 1.5px solid var(--muted); }
+  .dots span.noa { background: var(--indigo); border-color: var(--indigo); }
+  .dots span.itay { background: var(--mint-text); border-color: var(--mint-text); }
+  .dots span.tie { background: var(--amber); border-color: #8A5A00; }
 
   .turn-banner { text-align: center; padding: 8px 0; }
-  .turn-banner .big { font-size: 22px; font-weight: 700; margin: 8px 0 4px; }
+  .turn-banner h2 { font-size: 22px; font-weight: 700; margin: 8px 0 4px; }
   .turn-banner p { margin: 0; font-size: 14px; color: var(--muted); }
 
   .moves { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
   .move {
-    background: var(--surface); border: 2px solid transparent; border-radius: var(--radius);
-    padding: 18px 8px; cursor: pointer; font: inherit;
+    background: var(--surface); border: 2px solid var(--line); border-radius: var(--radius);
+    padding: 18px 8px; cursor: pointer; font: inherit; color: var(--ink);
     display: flex; flex-direction: column; align-items: center; gap: 8px;
     box-shadow: 0 2px 10px rgba(61, 47, 176, .06);
     transition: transform .12s ease, border-color .12s;
   }
-  .move:hover { border-color: var(--indigo-soft); }
+  .move:hover { border-color: var(--indigo); }
   .move:active { transform: scale(.95); }
   .move .emoji { font-size: 44px; line-height: 1; }
-  .move .label { font-size: 15px; font-weight: 600; }
+  .move .label { font-size: 16px; font-weight: 600; }
 
   .locked { text-align: center; padding: 28px 16px; }
   .locked .lock { font-size: 56px; }
-  .locked .big { font-size: 20px; font-weight: 700; margin: 12px 0 6px; }
+  .locked h2, .result-hero h2 { font-size: 20px; font-weight: 700; margin: 12px 0 6px; }
   .fingerprint {
-    font-family: ui-monospace, Consolas, monospace; font-size: 12px; direction: ltr;
+    font-family: ui-monospace, Consolas, monospace; font-size: 13px;
     background: var(--bg); border-radius: 10px; padding: 6px 10px; display: inline-block; margin-top: 10px;
     color: var(--muted);
   }
@@ -164,57 +186,74 @@
   .hand .emoji.shake { animation: shake .35s ease-in-out 3; }
   @keyframes shake { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
   .hand .name { font-weight: 600; font-size: 14px; }
+  .hand .move-name { font-size: 14px; color: var(--muted); min-height: 20px; }
   .vs { font-weight: 800; color: var(--muted); }
-  .countdown { text-align: center; font-size: 22px; font-weight: 700; color: var(--indigo); min-height: 32px; }
+  .countdown { text-align: center; font-size: 22px; font-weight: 700; color: var(--indigo); min-height: 32px; margin: 0 0 8px; }
   .round-result { text-align: center; }
 
   .result-hero { text-align: center; padding: 24px 16px; }
   .result-hero .emoji { font-size: 60px; }
-  .result-hero .big { font-size: 22px; font-weight: 800; margin: 12px 0 8px; }
+  .result-hero h2 { font-size: 22px; font-weight: 800; }
   .balance {
     display: flex; align-items: center; justify-content: center; gap: 10px;
     font-size: 26px; font-weight: 800; margin-top: 12px;
   }
   .balance .from { color: var(--muted); text-decoration: line-through; font-weight: 600; font-size: 20px; }
-  .balance .to { color: var(--mint); }
-  .note { font-size: 12px; color: var(--muted); text-align: center; line-height: 1.6; }
+  .balance .to { color: var(--mint-text); }
+  .note { font-size: 13px; color: var(--muted); text-align: center; line-height: 1.6; margin: 0; }
+  .log { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .log caption { text-align: start; font-size: 16px; font-weight: 600; margin-bottom: 8px; }
+  .log th, .log td { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: start; }
+  .log th { font-size: 13px; color: var(--muted); font-weight: 600; }
+
+  footer.site-footer { padding: 8px 16px 24px; text-align: center; font-size: 14px; }
+  footer.site-footer a { color: var(--indigo); font-weight: 600; display: inline-block; padding: 12px 8px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
 </style>
 </head>
 <body>
+<a class="skip-link" href="#main-content">דלג לתוכן הראשי</a>
 <div class="phone">
   <header class="bar">
-    <button class="icon-btn" aria-label="חזרה" onclick="go('intro')">→</button>
+    <button class="icon-btn" type="button" aria-label="חזרה למסך הפתיחה" onclick="go('intro')"><span aria-hidden="true">→</span></button>
     <h1>הכרעה במשחק</h1>
-    <span class="chip amber" id="status-chip">⏳ ממתינה להכרעה</span>
+    <span class="chip amber" id="status-chip" role="status"><span aria-hidden="true">⏳</span> ממתינה להכרעה</span>
   </header>
 
-  <main>
+  <main id="main-content" tabindex="-1">
+    <!-- הודעות לקוראי מסך -->
+    <div class="sr-only" id="announcer" aria-live="polite" aria-atomic="true"></div>
+
     <!-- 1. מחלוקת והסכמה -->
-    <section class="screen active" id="intro">
+    <section class="screen active" id="intro" aria-labelledby="intro-title">
       <div class="card">
-        <span class="chip amber">⚖️ חוסר הסכמה על הביצוע</span>
-        <div class="task-title">ניקוי יסודי של האמבטיה</div>
+        <span class="chip amber"><span aria-hidden="true">⚖️</span> חוסר הסכמה על הביצוע</span>
+        <h2 class="task-title" id="intro-title" tabindex="-1">ניקוי יסודי של האמבטיה</h2>
         <div class="row">
-          <span class="chip indigo">🧽 ניקיון · מורכבות גבוהה</span>
-          <span class="chip mint">⭐ 35 נק׳</span>
+          <span class="chip indigo"><span aria-hidden="true">🧽</span> ניקיון · מורכבות גבוהה</span>
+          <span class="chip mint"><span aria-hidden="true">⭐</span> 35 נק׳</span>
         </div>
       </div>
 
       <div class="card">
-        <h2>שתי נקודות מבט</h2>
+        <h3>שתי נקודות מבט</h3>
         <div class="views">
-          <div class="view"><strong>נועה (פרסמה)</strong>לדעתה, האזור סביב המקלחון עוד צריך השלמה.</div>
-          <div class="view"><strong>איתי (לקח)</strong>לדעתו, המטלה הושלמה כפי שסוכם.</div>
+          <dl class="view"><dt>נועה (פרסמה)</dt><dd>לדעתה, האזור סביב המקלחון עוד צריך השלמה.</dd></dl>
+          <dl class="view"><dt>איתי (לקח)</dt><dd>לדעתו, המטלה הושלמה כפי שסוכם.</dd></dl>
         </div>
         <p style="margin-top:12px">שתי הדעות לגיטימיות. אפשר להכריע במשחק קצר ומהיר, או להעביר את המטלה לתור הבדיקה של חבר/ת בית אחר/ת.</p>
       </div>
 
       <div class="card">
-        <h2>כללי המשחק</h2>
+        <h3>כללי המשחק</h3>
         <ul class="rules">
           <li>אבן, נייר ומספריים, הטוב מ־3 (הראשון שמגיע ל־2 ניצחונות).</li>
           <li>תיקו לא נספר, ומשחקים סיבוב נוסף.</li>
           <li>כל בחירה ננעלת לפני שהצד השני בוחר, כך שאי אפשר להציץ או לשנות.</li>
+          <li>אין הגבלת זמן לבחירה.</li>
           <li>ניצחון של איתי: המטלה מאושרת והנקודות נזקפות.</li>
           <li>ניצחון של נועה: המטלה חוזרת להשלמה קצרה, בלי הורדת נקודות.</li>
           <li>התוצאה סופית. משחק אחד בלבד לכל מטלה.</li>
@@ -222,89 +261,94 @@
       </div>
 
       <div class="card">
-        <h2>שני הצדדים צריכים להסכים</h2>
+        <h3>שני הצדדים צריכים להסכים</h3>
         <div style="display:flex; flex-direction:column; gap:8px">
           <div class="consent">
-            <span class="avatar noa">נ</span>
-            <span class="who">נועה</span>
-            <button class="btn secondary small" id="consent-noa" onclick="consent('noa')">אני מסכימה</button>
+            <span class="avatar noa" aria-hidden="true">נ</span>
+            <span class="who" id="who-noa">נועה</span>
+            <button class="btn secondary small" type="button" id="consent-noa" aria-describedby="who-noa" onclick="consent('noa')">אני מסכימה</button>
           </div>
           <div class="consent">
-            <span class="avatar itay">א</span>
-            <span class="who">איתי</span>
-            <button class="btn secondary small" id="consent-itay" onclick="consent('itay')">אני מסכים</button>
+            <span class="avatar itay" aria-hidden="true">א</span>
+            <span class="who" id="who-itay">איתי</span>
+            <button class="btn secondary small" type="button" id="consent-itay" aria-describedby="who-itay" onclick="consent('itay')">אני מסכים</button>
           </div>
         </div>
       </div>
 
-      <button class="btn primary" id="start-btn" disabled onclick="startMatch()">✊ מתחילים לשחק</button>
-      <button class="btn secondary" onclick="go('review')">📋 העברה לתור הבדיקה במקום</button>
+      <button class="btn primary" type="button" id="start-btn" disabled aria-describedby="start-hint" onclick="startMatch()"><span aria-hidden="true">✊</span> מתחילים לשחק</button>
+      <p class="hint" id="start-hint">הכפתור יופעל אחרי ששני הצדדים יסכימו.</p>
+      <button class="btn secondary" type="button" onclick="go('review')"><span aria-hidden="true">📋</span> העברה לתור הבדיקה במקום</button>
     </section>
 
     <!-- 2. בחירת מהלך -->
-    <section class="screen" id="pick">
+    <section class="screen" id="pick" aria-labelledby="pick-title">
       <div class="score" id="score-pick"></div>
       <div class="turn-banner">
-        <span class="avatar" id="pick-avatar"></span>
-        <div class="big" id="pick-title"></div>
+        <span class="avatar" id="pick-avatar" aria-hidden="true"></span>
+        <h2 id="pick-title" tabindex="-1"></h2>
         <p id="pick-sub"></p>
       </div>
-      <div class="moves">
-        <button class="move" onclick="choose('rock')"><span class="emoji">✊</span><span class="label">אבן</span></button>
-        <button class="move" onclick="choose('paper')"><span class="emoji">✋</span><span class="label">נייר</span></button>
-        <button class="move" onclick="choose('scissors')"><span class="emoji">✌️</span><span class="label">מספריים</span></button>
+      <div class="moves" role="group" aria-labelledby="pick-title">
+        <button class="move" type="button" onclick="choose('rock')"><span class="emoji" aria-hidden="true">✊</span><span class="label">אבן</span></button>
+        <button class="move" type="button" onclick="choose('paper')"><span class="emoji" aria-hidden="true">✋</span><span class="label">נייר</span></button>
+        <button class="move" type="button" onclick="choose('scissors')"><span class="emoji" aria-hidden="true">✌️</span><span class="label">מספריים</span></button>
       </div>
       <p class="note">הבחירה מוסתרת וננעלת מיד. מומלץ לא לתת לצד השני להציץ במסך.</p>
     </section>
 
     <!-- 3. בחירה ננעלה, העברת המכשיר -->
-    <section class="screen" id="locked">
+    <section class="screen" id="locked" aria-labelledby="locked-title">
       <div class="card locked">
-        <div class="lock">🔒</div>
-        <div class="big">הבחירה של נועה ננעלה</div>
+        <div class="lock" aria-hidden="true">🔒</div>
+        <h2 id="locked-title" tabindex="-1">הבחירה של נועה ננעלה</h2>
         <p>עכשיו מעבירים את הטלפון לאיתי.</p>
-        <div class="fingerprint" id="fingerprint"></div>
+        <div class="fingerprint" id="fingerprint" dir="ltr"></div>
       </div>
-      <button class="btn primary" onclick="itayTurn()">אני איתי, אפשר להמשיך</button>
+      <button class="btn primary" type="button" onclick="itayTurn()">אני איתי, אפשר להמשיך</button>
       <p class="note">טביעת האצבע היא גיבוב (hash) של הבחירה ושל מחרוזת אקראית. בסוף הסיבוב בודקים שהבחירה שנחשפה תואמת לה, כך שאיש לא יכול לשנות בחירה בדיעבד.</p>
     </section>
 
     <!-- 4. חשיפה -->
-    <section class="screen" id="reveal">
+    <section class="screen" id="reveal" aria-labelledby="countdown">
       <div class="score" id="score-reveal"></div>
       <div class="card">
-        <div class="countdown" id="countdown"></div>
+        <h2 class="countdown" id="countdown" tabindex="-1"></h2>
         <div class="arena">
-          <div class="hand"><span class="emoji" id="hand-noa">✊</span><span class="name">נועה</span></div>
-          <span class="vs">VS</span>
-          <div class="hand"><span class="emoji" id="hand-itay">✊</span><span class="name">איתי</span></div>
+          <div class="hand"><span class="emoji" id="hand-noa" aria-hidden="true">✊</span><span class="name">נועה</span><span class="move-name" id="move-noa"></span></div>
+          <span class="vs">נגד</span>
+          <div class="hand"><span class="emoji" id="hand-itay" aria-hidden="true">✊</span><span class="name">איתי</span><span class="move-name" id="move-itay"></span></div>
         </div>
       </div>
       <div class="round-result" id="round-result"></div>
-      <button class="btn primary" id="next-btn" style="display:none" onclick="nextRound()"></button>
+      <button class="btn primary" type="button" id="next-btn" hidden onclick="nextRound()"></button>
     </section>
 
     <!-- 5. תוצאה -->
-    <section class="screen" id="result">
+    <section class="screen" id="result" aria-labelledby="result-title">
       <div class="card result-hero" id="result-hero"></div>
       <div class="card" id="result-log"></div>
-      <button class="btn primary" onclick="resetAll()">חזרה למטלה</button>
+      <button class="btn primary" type="button" onclick="resetAll()">חזרה למטלה</button>
       <p class="note">אב־טיפוס להדגמה: הלחיצה מאפסת את המשחק.</p>
     </section>
 
     <!-- חלופה: תור בדיקה -->
-    <section class="screen" id="review">
+    <section class="screen" id="review" aria-labelledby="review-title">
       <div class="card result-hero">
-        <div class="emoji">📋</div>
-        <div class="big">המטלה הועברה לתור הבדיקה</div>
+        <div class="emoji" aria-hidden="true">📋</div>
+        <h2 id="review-title" tabindex="-1">המטלה הועברה לתור הבדיקה</h2>
         <p>מאיה (חברת בית שלא מעורבת במחלוקת) או מנהל/ת הבית יבדקו את תמונות ה־Before וה־After ויכריעו.</p>
         <div class="row" style="justify-content:center; margin-top:12px">
-          <span class="chip amber">⏳ Needs Review</span>
+          <span class="chip amber"><span aria-hidden="true">⏳</span> ממתינה לבדיקה</span>
         </div>
       </div>
-      <button class="btn secondary" onclick="go('intro')">חזרה</button>
+      <button class="btn secondary" type="button" onclick="go('intro')">חזרה</button>
     </section>
   </main>
+
+  <footer class="site-footer">
+    <a href="accessibility.html">הצהרת נגישות</a>
+  </footer>
 </div>
 
 <script>
@@ -320,6 +364,7 @@
   const WINS_NEEDED = 2;
   const TASK_POINTS = 35;
   const ITAY_BALANCE = 95;
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   let state;
   function freshState() {
@@ -327,17 +372,33 @@
   }
   state = freshState();
 
+  function announce(text) {
+    const el = document.getElementById('announcer');
+    el.textContent = '';
+    setTimeout(() => { el.textContent = text; }, 50);
+  }
+
+  // מעבר מסך: מציגים את המסך ומעבירים את המיקוד לכותרת שלו, כדי שקורא מסך יקריא אותה.
   function go(id) {
     document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
     window.scrollTo(0, 0);
+    const heading = document.querySelector('#' + id + ' [tabindex="-1"]');
+    if (heading) heading.focus({ preventScroll: true });
   }
 
   function consent(who) {
     state.consent[who] = true;
     const btn = document.getElementById('consent-' + who);
-    btn.textContent = '✓ הסכמה התקבלה';
-    btn.disabled = true;
-    document.getElementById('start-btn').disabled = !(state.consent.noa && state.consent.itay);
+    btn.innerHTML = '<span aria-hidden="true">✓</span> הסכמה התקבלה';
+    btn.classList.add('done');
+    btn.setAttribute('aria-disabled', 'true');
+    btn.onclick = null;
+    const both = state.consent.noa && state.consent.itay;
+    document.getElementById('start-btn').disabled = !both;
+    document.getElementById('start-hint').textContent = both
+      ? 'שני הצדדים הסכימו. אפשר להתחיל.'
+      : 'הכפתור יופעל אחרי ששני הצדדים יסכימו.';
+    announce(`${PLAYERS[who].name} ${who === 'noa' ? 'הסכימה' : 'הסכים'}. ${both ? 'אפשר להתחיל לשחק.' : 'ממתינים להסכמה של הצד השני.'}`);
   }
 
   function startMatch() {
@@ -346,12 +407,20 @@
     noaTurn();
   }
 
+  function scoreText() {
+    return `נועה ${state.wins.noa}, איתי ${state.wins.itay}`;
+  }
+
   function renderScore(elId) {
+    const names = { noa: 'נועה', itay: 'איתי', tie: 'תיקו' };
     const dots = state.rounds.map(r => `<span class="${r.winner || 'tie'}"></span>`).join('');
+    const history = state.rounds.length
+      ? state.rounds.map((r, i) => `סיבוב ${i + 1}: ${names[r.winner || 'tie']}`).join(', ')
+      : 'עוד לא שוחקו סיבובים';
     document.getElementById(elId).innerHTML = `
-      <div class="side"><span class="avatar noa">נ</span>נועה <span class="pts">${state.wins.noa}</span></div>
-      <div class="mid">סיבוב ${state.rounds.length + 1}<div class="dots">${dots}</div></div>
-      <div class="side"><span class="pts">${state.wins.itay}</span>איתי <span class="avatar itay">א</span></div>`;
+      <div class="side"><span class="avatar noa" aria-hidden="true">נ</span>נועה <span class="pts">${state.wins.noa}</span></div>
+      <div class="mid">סיבוב ${state.rounds.length + 1}<div class="dots" role="img" aria-label="${history}">${dots}</div></div>
+      <div class="side"><span class="pts">${state.wins.itay}</span>איתי <span class="avatar itay" aria-hidden="true">א</span></div>`;
   }
 
   function setTurn(who) {
@@ -393,7 +462,7 @@
       const salt = randomSalt();
       const hash = await sha256(move + ':' + salt);
       state.commit = { move, salt, hash };
-      document.getElementById('fingerprint').textContent = 'טביעת אצבע: ' + hash.slice(0, 16) + '…';
+      document.getElementById('fingerprint').textContent = 'fingerprint: ' + hash.slice(0, 16) + '…';
       go('locked');
     } else {
       reveal(move);
@@ -408,21 +477,28 @@
     renderScore('score-reveal');
     const handNoa = document.getElementById('hand-noa');
     const handItay = document.getElementById('hand-itay');
+    const nameNoa = document.getElementById('move-noa');
+    const nameItay = document.getElementById('move-itay');
     const cd = document.getElementById('countdown');
     const res = document.getElementById('round-result');
     const next = document.getElementById('next-btn');
     handNoa.textContent = '✊'; handItay.textContent = '✊';
-    res.innerHTML = ''; next.style.display = 'none';
+    nameNoa.textContent = ''; nameItay.textContent = '';
+    res.innerHTML = ''; next.hidden = true;
+    cd.textContent = 'חושפים…';
     go('reveal');
 
-    [handNoa, handItay].forEach(h => { h.classList.remove('shake'); void h.offsetWidth; h.classList.add('shake'); });
-    const words = ['אבן…', 'נייר…', 'מספריים!'];
-    for (let i = 0; i < words.length; i++) {
-      cd.textContent = words[i];
-      await new Promise(r => setTimeout(r, 350));
+    if (!reducedMotion) {
+      [handNoa, handItay].forEach(h => { h.classList.remove('shake'); void h.offsetWidth; h.classList.add('shake'); });
+      for (const word of ['אבן…', 'נייר…', 'מספריים!']) {
+        cd.textContent = word;
+        await new Promise(r => setTimeout(r, 350));
+      }
     }
     handNoa.textContent = MOVES[noaMove].emoji;
     handItay.textContent = MOVES[itayMove].emoji;
+    nameNoa.textContent = MOVES[noaMove].label;
+    nameItay.textContent = MOVES[itayMove].label;
 
     let winner = null;
     if (MOVES[noaMove].beats === itayMove) winner = 'noa';
@@ -431,25 +507,29 @@
     if (winner) state.wins[winner]++;
 
     const check = verified
-      ? '<span class="chip mint">🔐 הבחירה של נועה אומתה מול טביעת האצבע</span>'
-      : '<span class="chip coral">⚠️ האימות נכשל, הסיבוב בוטל</span>';
+      ? '<span class="chip mint"><span aria-hidden="true">🔐</span> הבחירה של נועה אומתה מול טביעת האצבע</span>'
+      : '<span class="chip coral"><span aria-hidden="true">⚠️</span> האימות נכשל, הסיבוב בוטל</span>';
+    let summary;
     if (winner) {
       const w = PLAYERS[winner];
       const wm = MOVES[state.rounds.at(-1)[winner]];
       const lm = MOVES[state.rounds.at(-1)[winner === 'noa' ? 'itay' : 'noa']];
       cd.textContent = `${w.name} ${w.takes} את הסיבוב`;
+      summary = `${wm.label} ${wm.verb} ${lm.label}`;
       res.innerHTML = `<div class="row" style="justify-content:center">
-        <span class="chip ${winner === 'noa' ? 'indigo' : 'mint'}">🏅 ${wm.label} ${wm.verb} ${lm.label}</span>${check}</div>`;
+        <span class="chip ${winner === 'noa' ? 'indigo' : 'mint'}"><span aria-hidden="true">🏅</span> ${summary}</span>${check}</div>`;
     } else {
       cd.textContent = 'תיקו!';
+      summary = `שניכם בחרתם ${MOVES[noaMove].label}, הסיבוב לא נספר`;
       res.innerHTML = `<div class="row" style="justify-content:center">
-        <span class="chip amber">🤝 שניכם בחרתם ${MOVES[noaMove].label}, הסיבוב לא נספר</span>${check}</div>`;
+        <span class="chip amber"><span aria-hidden="true">🤝</span> ${summary}</span>${check}</div>`;
     }
 
     const over = state.wins.noa >= WINS_NEEDED || state.wins.itay >= WINS_NEEDED;
     renderScore('score-reveal');
     next.textContent = over ? 'לתוצאה הסופית' : 'לסיבוב הבא (מתחילה נועה)';
-    next.style.display = 'block';
+    next.hidden = false;
+    announce(`נועה בחרה ${MOVES[noaMove].label}, איתי בחר ${MOVES[itayMove].label}. ${cd.textContent}. ${winner ? summary + '.' : 'הסיבוב לא נספר.'} התוצאה: ${scoreText()}.`);
   }
 
   function nextRound() {
@@ -462,48 +542,57 @@
     const hero = document.getElementById('result-hero');
     if (itayWon) {
       hero.innerHTML = `
-        <div class="emoji">🎉</div>
-        <div class="big">המטלה אושרה</div>
+        <div class="emoji" aria-hidden="true">🎉</div>
+        <h2 id="result-title" tabindex="-1">המטלה אושרה</h2>
         <p>איתי ניצח ${state.wins.itay}–${state.wins.noa}. הנקודות נזקפו לחשבונו.</p>
         <div class="row" style="justify-content:center; margin-top:12px">
-          <span class="chip mint">✅ Completed</span><span class="chip mint">⭐ +${TASK_POINTS} נק׳</span>
+          <span class="chip mint"><span aria-hidden="true">✅</span> הושלמה</span><span class="chip mint"><span aria-hidden="true">⭐</span> +${TASK_POINTS} נק׳</span>
         </div>
-        <div class="balance"><span class="from">${ITAY_BALANCE}</span><span>←</span><span class="to">${ITAY_BALANCE + TASK_POINTS}</span></div>`;
+        <p class="balance" aria-label="המאזן של איתי עלה מ־${ITAY_BALANCE} ל־${ITAY_BALANCE + TASK_POINTS} נקודות">
+          <span class="from" aria-hidden="true">${ITAY_BALANCE}</span><span aria-hidden="true">←</span><span class="to" aria-hidden="true">${ITAY_BALANCE + TASK_POINTS}</span></p>`;
     } else {
       hero.innerHTML = `
-        <div class="emoji">🧽</div>
-        <div class="big">המטלה חוזרת להשלמה קצרה</div>
+        <div class="emoji" aria-hidden="true">🧽</div>
+        <h2 id="result-title" tabindex="-1">המטלה חוזרת להשלמה קצרה</h2>
         <p>נועה ניצחה ${state.wins.noa}–${state.wins.itay}. איתי משלים את האזור סביב המקלחון ומצלם After חדש. הנקודות שמורות למטלה, ואף נקודה לא יורדת.</p>
         <div class="row" style="justify-content:center; margin-top:12px">
-          <span class="chip amber">📸 ממתינה ל־After חדש</span><span class="chip grey">⭐ 35 נק׳ שמורות</span>
+          <span class="chip amber"><span aria-hidden="true">📸</span> ממתינה ל־After חדש</span><span class="chip grey"><span aria-hidden="true">⭐</span> 35 נק׳ שמורות</span>
         </div>`;
     }
-    const lines = state.rounds.map((r, i) => {
-      const who = r.winner ? PLAYERS[r.winner].name : 'תיקו';
-      return `<div class="row" style="justify-content:space-between; padding:6px 0; border-bottom:1px solid var(--line); font-size:14px">
-        <span>סיבוב ${i + 1}</span><span>${MOVES[r.noa].emoji} מול ${MOVES[r.itay].emoji}</span><span>${who}</span></div>`;
-    }).join('');
-    setStatus('mint', '✅ הוכרע במשחק');
-    document.getElementById('result-log').innerHTML = `<h2>מהלך המשחק</h2>${lines}
+    setStatus('mint', '✅', 'הוכרע במשחק');
+    const names = { noa: 'נועה', itay: 'איתי' };
+    const rows = state.rounds.map((r, i) => `<tr>
+        <th scope="row">סיבוב ${i + 1}</th>
+        <td>${MOVES[r.noa].label}</td><td>${MOVES[r.itay].label}</td>
+        <td>${r.winner ? names[r.winner] : 'תיקו'}</td></tr>`).join('');
+    document.getElementById('result-log').innerHTML = `
+      <table class="log">
+        <caption>מהלך המשחק</caption>
+        <thead><tr><th scope="col">סיבוב</th><th scope="col">נועה</th><th scope="col">איתי</th><th scope="col">ניצח/ה</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
       <p class="note" style="margin-top:10px">התוצאה נרשמת בפעילות הבית כ"הוכרע במשחק", בלי לסמן מי צדק.</p>`;
     go('result');
   }
 
-  function setStatus(color, text) {
+  function setStatus(color, icon, text) {
     const chip = document.getElementById('status-chip');
     chip.className = 'chip ' + color;
-    chip.textContent = text;
+    chip.innerHTML = `<span aria-hidden="true">${icon}</span> ${text}`;
   }
 
   function resetAll() {
     state = freshState();
-    setStatus('amber', '⏳ ממתינה להכרעה');
+    setStatus('amber', '⏳', 'ממתינה להכרעה');
     ['noa', 'itay'].forEach(w => {
       const b = document.getElementById('consent-' + w);
-      b.disabled = false;
+      b.classList.remove('done');
+      b.removeAttribute('aria-disabled');
       b.textContent = w === 'noa' ? 'אני מסכימה' : 'אני מסכים';
+      b.onclick = () => consent(w);
     });
     document.getElementById('start-btn').disabled = true;
+    document.getElementById('start-hint').textContent = 'הכפתור יופעל אחרי ששני הצדדים יסכימו.';
     go('intro');
   }
 </script>

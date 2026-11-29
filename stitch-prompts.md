@@ -2,6 +2,7 @@
 
 Stitch project: "Domus – אב טיפוס" (`projects/11405005407106127418`), design system "Domus Cyber-Home".
 Every prompt assumes Hebrew, full RTL (`dir="rtl"`), the Rubik font, and the design system's colors.
+Profile/settings (screen 14) also gets a row "הצהרת נגישות".
 Status: ✅ = in the project, ⏳ = not created yet. Screens 23–25 cover the dispute-resolution game.
 
 ## Main flow
@@ -88,7 +89,7 @@ Domus app – Game result. Hebrew, fully RTL (dir="rtl"). Confetti, title "המ�
 
 ## Accessibility
 
-Apply to every screen prompt (see `ACCESSIBILITY.md`): dark text on mint, coral and amber; a text label on every icon button; no information by color or emoji alone; tap targets of at least 44×44; a button alternative to every swipe or drag.
+Append to every screen prompt (see `ACCESSIBILITY.md`): "Accessible per WCAG 2.0 AA: contrast at least 4.5:1; dark text on mint, coral and amber; colored text uses #0E7A60, #B23A2D or #8A5A00; touch targets at least 44px; every icon button has a text label; no information by color or emoji alone; a button alternative to every swipe or drag; images have Hebrew alt text."
 
 ### 26 Accessibility statement ⏳
 Domus app – Accessibility statement screen. Hebrew, fully RTL (dir="rtl"). Opened from the profile screen. Title "הצהרת נגישות". Plain high-contrast sections with headings: "התאמות שבוצעו", "איך משתמשים בהתאמות", "מה עדיין לא נגיש ומה החלופה", "פנייה בנושא נגישות" (button "שליחת פנייה"). Placeholder note "טיוטה – טרם נבדקה על ידי מורשה נגישות". Last-updated date field.

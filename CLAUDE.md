@@ -38,7 +38,7 @@ This folder has no code. The deliverable is a **Google Stitch prototype**, built
 - **Points table:** ניקיון 10/20/35, קניות 10/15/25, חשבונות 15/20/30, for low/medium/high complexity. The user may adjust one level before publishing. Points never grow over time.
 - **Claiming:** the publisher can't claim their own task. A claimed task can be released back to the board. Appeals go to a review queue, decided by another member or the house admin.
 - **Tone:** never judgmental toward roommates.
-- **Accessibility:** follow `ACCESSIBILITY.md`. In particular, use dark text (not white) on mint, coral and amber.
+- **Accessibility:** follow `ACCESSIBILITY.md` (the single source). Use dark text, not white, on mint, coral and amber. For colored text on light backgrounds use `#0E7A60`, `#B23A2D`, `#8A5A00`.
 
 ## Required screens
 
