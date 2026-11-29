@@ -28,6 +28,7 @@ Domus היא אפליקציית מובייל לשותפים לדירה, שהופ
 | [`game/rock-paper-scissors.html`](game/rock-paper-scissors.html) | אב־טיפוס עובד של הכרעה במשחק אבן, נייר ומספריים, כשיש חוסר הסכמה על איכות הביצוע |
 | [`game/accessibility.html`](game/accessibility.html) | הצהרת נגישות (ת"י 5568, WCAG 2.0 AA) |
 | [`CLAUDE.md`](CLAUDE.md) | הנחיות עבודה ל־Claude Code: מזהי פרויקט ה־Stitch, מערכת העיצוב, נתוני הדוגמה וכללי אב־הטיפוס |
+| [`ACCESSIBILITY.md`](ACCESSIBILITY.md) | דרישות נגישות: המסגרת המשפטית בישראל ודרישות לעיצוב המסכים |
 
 ## אב־הטיפוס (Phase 2)
 

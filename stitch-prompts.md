@@ -87,3 +87,10 @@ Domus app – Rock-paper-scissors round. Hebrew, fully RTL (dir="rtl"). Scoreboa
 
 ### 25 Settle by game: result ⏳
 Domus app – Game result. Hebrew, fully RTL (dir="rtl"). Confetti, title "המטלה אושרה", body "איתי ניצח 2–1. הנקודות נזקפו לחשבונו", chips "✅ Completed" and "⭐ +35 נק׳", balance "95 ← 130" in mint. Card "מהלך המשחק" listing the rounds. Note "התוצאה נרשמת בפעילות הבית כ'הוכרע במשחק', בלי לסמן מי צדק". Button "חזרה למטלה".
+
+## Accessibility
+
+Apply to every screen prompt (see `ACCESSIBILITY.md`): dark text on mint, coral and amber; a text label on every icon button; no information by color or emoji alone; tap targets of at least 44×44; a button alternative to every swipe or drag.
+
+### 26 Accessibility statement ⏳
+Domus app – Accessibility statement screen. Hebrew, fully RTL (dir="rtl"). Opened from the profile screen. Title "הצהרת נגישות". Plain high-contrast sections with headings: "התאמות שבוצעו", "איך משתמשים בהתאמות", "מה עדיין לא נגיש ומה החלופה", "פנייה בנושא נגישות" (button "שליחת פנייה"). Placeholder note "טיוטה – טרם נבדקה על ידי מורשה נגישות". Last-updated date field.
