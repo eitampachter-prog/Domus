@@ -26,7 +26,6 @@ This folder has no code. The deliverable is a **Google Stitch prototype**, built
   - Font: Rubik.
   - Colors: indigo `#3D2FB0` for primary actions, mint `#2EC4A0` for points, karma and success, coral `#FF6B5B` for errors, amber `#FFB020` for pending and review.
   - Rounded cards. Status chips always carry an icon and text, never color alone.
-  - Accessibility (spec section 11.5, IS 5568 / WCAG 2.0 AA): the brand mint, coral and amber fail contrast as text on white, and white text on mint fails too. Use them for fills and decoration only. For text, use mint `#0E7A60`, coral `#B23A2D` and amber `#8A5A00`. Every page links to an accessibility statement. Never add an accessibility overlay widget.
 - Bottom tab bar, ordered from the right: בית, לוח מטלות, raised + button, נקודות, פרופיל.
 
 ## Prototype rules (decided with the user)
@@ -39,7 +38,7 @@ This folder has no code. The deliverable is a **Google Stitch prototype**, built
 - **Points table:** ניקיון 10/20/35, קניות 10/15/25, חשבונות 15/20/30, for low/medium/high complexity. The user may adjust one level before publishing. Points never grow over time.
 - **Claiming:** the publisher can't claim their own task. A claimed task can be released back to the board. Appeals go to a review queue, decided by another member or the house admin.
 - **Tone:** never judgmental toward roommates.
-- **Accessibility:** follow `ACCESSIBILITY.md`. In particular, use dark text (not white) on mint, coral and amber.
+- **Accessibility:** follow `ACCESSIBILITY.md` (the single source). Use dark text, not white, on mint, coral and amber. For colored text on light backgrounds use `#0E7A60`, `#B23A2D`, `#8A5A00`.
 
 ## Required screens
 
