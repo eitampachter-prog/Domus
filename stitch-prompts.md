@@ -72,3 +72,10 @@ Domus app – Camera permission denied state. Hebrew, fully RTL (dir="rtl"). Ill
 
 ### 22 Task already claimed ⏳
 Domus app – Task already claimed state. Hebrew, fully RTL (dir="rtl"). Task details of "קניות שבועיות בסופר" ⚡25 in background, with a bottom sheet: avatar of מאיה, title "מאיה הקדימה אותך! 🏃‍♀️", body "המשימה נלקחה לפני רגע. יש עוד משימות פתוחות שמחכות לך", chip "👤 נלקחה ע״י מאיה". Buttons "למשימות פתוחות אחרות", "סגירה".
+
+## Accessibility
+
+Apply to every screen prompt (see `ACCESSIBILITY.md`): dark text on mint, coral and amber; a text label on every icon button; no information by color or emoji alone; tap targets of at least 44×44; a button alternative to every swipe or drag.
+
+### 23 Accessibility statement ⏳
+Domus app – Accessibility statement screen. Hebrew, fully RTL (dir="rtl"). Opened from the profile screen. Title "הצהרת נגישות". Plain high-contrast sections with headings: "התאמות שבוצעו", "איך משתמשים בהתאמות", "מה עדיין לא נגיש ומה החלופה", "פנייה בנושא נגישות" (button "שליחת פנייה"). Placeholder note "טיוטה – טרם נבדקה על ידי מורשה נגישות". Last-updated date field.
