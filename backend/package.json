@@ -1,0 +1,21 @@
+{
+  "name": "domus-backend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch --env-file=../.env.local src/index.js",
+    "migrate": "node --env-file=../.env.local scripts/migrate.mjs",
+    "seed": "node --env-file=../.env.local scripts/migrate.mjs --seed",
+    "test": "node scripts/test.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.13",
+    "@neondatabase/serverless": "^1.2.2",
+    "hono": "^5.0.3",
+    "jose": "^6.3.1"
+  }
+}
