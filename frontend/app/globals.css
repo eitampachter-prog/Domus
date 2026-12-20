@@ -17,7 +17,9 @@ button, .button, input, select { min-height: 44px; font: inherit; border-radius:
 button, .button { display: inline-flex; align-items: center; justify-content: center; background: var(--indigo); color: #fff; border: 2px solid var(--indigo); padding: 0 20px; cursor: pointer; text-decoration: none; margin-inline-end: 8px; }
 button.secondary { background: #fff; color: var(--indigo); }
 button:disabled { opacity: .7; cursor: wait; }
-input, select { border: 1px solid #6b6980; padding: 0 12px; background: #fff; width: 100%; }
+input, select, textarea { border: 1px solid #6b6980; padding: 0 12px; background: #fff; width: 100%; }
+textarea { min-height: 88px; padding: 8px 12px; font: inherit; border-radius: 12px; }
+.decision { display: grid; gap: 8px; }
 input[type='radio'] { width: 22px; min-height: 22px; }
 .file input { position: absolute; inset-inline-start: -9999px; }
 .file:focus-within { outline: 3px solid var(--coral-text); outline-offset: 2px; }

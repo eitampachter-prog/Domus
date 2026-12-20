@@ -167,6 +167,12 @@ test('rejected, appeal, then another member decides', async () => {
   assert.equal((await call('cal', 'GET', '/api/review')).body.tasks.some((t) => t.id === id), true);
   assert.equal((await call('ben', 'POST', `/api/tasks/${id}/review`, { decision: 'approve' })).status, 409);
   assert.equal((await call('zed', 'POST', `/api/tasks/${id}/review`, { decision: 'approve' })).status, 404);
+  // The publisher is a party to the dispute, so cal is the arbiter and ann can neither see nor decide it.
+  const disputed = (await call('ann', 'GET', `/api/tasks/${id}`)).body.task;
+  assert.equal(disputed.arbiter_name, 'קל');
+  assert.equal((await call('ann', 'GET', '/api/review')).body.tasks.some((t) => t.id === id), false);
+  assert.equal((await call('ann', 'POST', `/api/tasks/${id}/review`, { decision: 'approve' })).status, 403);
+  assert.equal((await call('ann', 'GET', `/api/tasks/${id}`)).body.events.some((e) => e.type === 'arbiter_assigned' && e.member_name === 'קל'), true);
   const points = (await call('ann', 'GET', `/api/tasks/${id}`)).body.task.points;
   const before = await balanceOf('ben');
   assert.equal((await call('cal', 'POST', `/api/tasks/${id}/review`, { decision: 'approve' })).status, 200);
@@ -183,10 +189,31 @@ test('a rejected review ends the appeal and awards nothing', async () => {
   await call('ben', 'POST', `/api/tasks/${id}/submit`, { photoId: await photoFor('ben', identical) });
   await call('ben', 'POST', `/api/tasks/${id}/appeal`);
   const before = await balanceOf('ben');
-  assert.equal((await call('ann', 'POST', `/api/tasks/${id}/review`, { decision: 'reject' })).body.task.status, 'rejected');
+  assert.equal((await call('ann', 'POST', `/api/tasks/${id}/review`, { decision: 'reject' })).status, 403);
+  const decided = await call('cal', 'POST', `/api/tasks/${id}/review`, { decision: 'reject', note: 'החלון עדיין מלוכלך' });
+  assert.equal(decided.body.task.status, 'rejected');
+  assert.equal(decided.body.task.arbiter_note, 'החלון עדיין מלוכלך');
   assert.equal((await call('ben', 'POST', `/api/tasks/${id}/submit`, { photoId: await photoFor('ben') })).status, 409);
   assert.equal(await balanceOf('ben'), before);
   assert.equal((await call('ben', 'POST', `/api/tasks/${id}/release`)).status, 200);
+  const reopened = (await call('ben', 'GET', `/api/tasks/${id}`)).body.task;
+  assert.equal(reopened.arbiter_id, null);
+});
+
+test('with no third member there is no arbiter, and the other member decides', async () => {
+  assert.equal((await call('pat', 'POST', '/api/households', { name: 'זוג', memberName: 'פט' })).status, 201);
+  const pair = (await call('pat', 'GET', '/api/household')).body.household.invite_code;
+  assert.equal((await call('quin', 'POST', '/api/households/join', { code: pair, member: 'new', name: 'קווין' })).status, 200);
+  const id = await newTask('pat');
+  await call('quin', 'POST', `/api/tasks/${id}/claim`);
+  const beforeId = (await call('quin', 'GET', `/api/tasks/${id}`)).body.task.before_photo_id;
+  const identical = Buffer.from((await call('quin', 'GET', `/api/photos/${beforeId}`)).body);
+  await call('quin', 'POST', `/api/tasks/${id}/submit`, { photoId: await photoFor('quin', identical) });
+  const appealed = await call('quin', 'POST', `/api/tasks/${id}/appeal`);
+  assert.equal(appealed.status, 200);
+  assert.equal(appealed.body.task.arbiter_id, null);
+  assert.equal((await call('quin', 'POST', `/api/tasks/${id}/review`, { decision: 'approve' })).status, 409);
+  assert.equal((await call('pat', 'POST', `/api/tasks/${id}/review`, { decision: 'approve' })).status, 200);
 });
 
 test('if the AI is down the task goes back to the claimer, with no points', async () => {

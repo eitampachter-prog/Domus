@@ -18,7 +18,7 @@ export const MESSAGES = {
   claimed: 'לקחתם את המטלה',
   released: 'המטלה חזרה ללוח',
   cancelled: 'המטלה בוטלה',
-  appealed: 'ביקשתם בדיקה נוספת. שותף אחר יבדוק את זה',
+  appealed: 'ביקשתם בדיקה נוספת. שותף שלא מעורב במחלוקת יכריע בה',
   reviewed: 'ההחלטה נשמרה',
   taken: 'המטלה כבר נלקחה על ידי שותף אחר, או שאי אפשר לקחת אותה',
   failed: 'הפעולה לא בוצעה. ייתכן שמישהו כבר טיפל במטלה',
@@ -41,6 +41,7 @@ export function eventText(e) {
     case 'rejected': return `הבדיקה לא אישרה את הביצוע${task ? ` של${task}` : ''}`;
     case 'needs_review': return `המטלה${task} ממתינה לבדיקה אנושית`;
     case 'appealed': return `${who} ביקש/ה בדיקה נוספת${task ? ` על${task}` : ''}`;
+    case 'arbiter_assigned': return `${who} נבחר/ה לבורר${task ? ` במטלה${task}` : ''}`;
     case 'review_approved': return `${who} אישר/ה בבדיקה את המטלה${task}`;
     case 'review_rejected': return `${who} בדק/ה את המטלה${task} והיא לא אושרה`;
     case 'completed': return `המטלה${task} הושלמה והנקודות נזקפו`;

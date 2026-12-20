@@ -38,15 +38,18 @@ export function createApp({ sql, verify, ai }) {
   };
 
   // One fixed query with optional filters (Neon's tagged template cannot be composed).
-  const tasksOf = (hid, { id = null, status = null, notClaimedBy = null } = {}) => sql`
+  // `reviewer` keeps only the chores this member may decide: the arbiter's own, or ones with no arbiter.
+  const tasksOf = (hid, { id = null, status = null, notClaimedBy = null, reviewer = null } = {}) => sql`
     SELECT t.id, t.title, t.category, t.complexity, t.points, t.status, t.area, t.appealed,
       t.verdict_note, t.published_by, t.claimed_by, t.before_photo_id, t.after_photo_id, t.created_at,
-      pm.name AS published_by_name, cm.name AS claimed_by_name
-    FROM tasks t JOIN members pm ON pm.id = t.published_by LEFT JOIN members cm ON cm.id = t.claimed_by
+      t.arbiter_id, t.arbiter_note, pm.name AS published_by_name, cm.name AS claimed_by_name, am.name AS arbiter_name
+    FROM tasks t JOIN members pm ON pm.id = t.published_by
+      LEFT JOIN members cm ON cm.id = t.claimed_by LEFT JOIN members am ON am.id = t.arbiter_id
     WHERE t.household_id = ${hid}
       AND (${id}::int IS NULL OR t.id = ${id})
       AND (${status}::text IS NULL OR t.status = ${status})
       AND (${notClaimedBy}::text IS NULL OR t.claimed_by <> ${notClaimedBy})
+      AND (${reviewer}::text IS NULL OR t.arbiter_id IS NULL OR t.arbiter_id = ${reviewer})
     ORDER BY t.id DESC`;
   const oneTask = async (hid, id) => (await tasksOf(hid, { id }))[0] ?? null;
   const log = (hid, taskId, memberId, type, note = null) =>
@@ -146,7 +149,8 @@ export function createApp({ sql, verify, ai }) {
       balances(me.household_id),
       tasksOf(me.household_id, { status: 'open' }),
       activity(me.household_id, 5),
-      sql`SELECT count(*)::int AS n FROM tasks WHERE household_id = ${me.household_id} AND status = 'needs_review' AND claimed_by <> ${me.id}`,
+      sql`SELECT count(*)::int AS n FROM tasks WHERE household_id = ${me.household_id} AND status = 'needs_review' AND claimed_by <> ${me.id}
+        AND (arbiter_id IS NULL OR arbiter_id = ${me.id})`,
     ]);
     return c.json({ me, members, open: open.slice(0, 5), events, toReview: review.n });
   });
@@ -255,16 +259,35 @@ export function createApp({ sql, verify, ai }) {
     WHERE id = ${id} AND household_id = ${me.household_id} AND status = 'open' AND published_by <> ${me.id} RETURNING id`).length === 1));
 
   api.post('/tasks/:id/release', member, transition('released', async (id, me) => (await sql`
-    UPDATE tasks SET status = 'open', claimed_by = NULL, after_photo_id = NULL, verdict_note = NULL, appealed = false
+    UPDATE tasks SET status = 'open', claimed_by = NULL, after_photo_id = NULL, verdict_note = NULL, appealed = false,
+      arbiter_id = NULL, arbiter_note = NULL
     WHERE id = ${id} AND household_id = ${me.household_id} AND status IN ('claimed', 'rejected') AND claimed_by = ${me.id} RETURNING id`).length === 1));
 
   api.post('/tasks/:id/cancel', member, transition('cancelled', async (id, me) => (await sql`
     UPDATE tasks SET status = 'cancelled'
     WHERE id = ${id} AND household_id = ${me.household_id} AND status IN ('open', 'claimed') AND published_by = ${me.id} RETURNING id`).length === 1));
 
-  api.post('/tasks/:id/appeal', member, transition('appealed', async (id, me) => (await sql`
-    UPDATE tasks SET status = 'needs_review', appealed = true
-    WHERE id = ${id} AND household_id = ${me.household_id} AND status = 'rejected' AND appealed = false AND claimed_by = ${me.id} RETURNING id`).length === 1));
+  // An appeal is a dispute with the publisher, so it goes to an arbiter: a member who is neither the
+  // publisher nor the person who did the chore. The member who has arbitrated least goes first, so
+  // the role rotates. Only members with an account can be chosen, since others cannot decide.
+  // With no such member (a two-person home) there is no arbiter and any other member may decide.
+  api.post('/tasks/:id/appeal', member, async (c) => {
+    const id = taskId(c);
+    const me = c.get('me');
+    if (!id) return fail(c, 404, 'not_found');
+    const [task] = await sql`
+      UPDATE tasks SET status = 'needs_review', appealed = true, arbiter_id = (
+        SELECT m.id FROM members m
+        WHERE m.household_id = tasks.household_id AND m.user_id IS NOT NULL
+          AND m.id <> tasks.published_by AND m.id <> tasks.claimed_by
+        ORDER BY (SELECT count(*) FROM tasks a WHERE a.arbiter_id = m.id), random() LIMIT 1)
+      WHERE id = ${id} AND household_id = ${me.household_id} AND status = 'rejected' AND appealed = false AND claimed_by = ${me.id}
+      RETURNING id, arbiter_id`;
+    if (!task) return fail(c, 409, 'not_allowed');
+    await log(me.household_id, id, me.id, 'appealed');
+    if (task.arbiter_id) await log(me.household_id, id, task.arbiter_id, 'arbiter_assigned');
+    return c.json({ task: await oneTask(me.household_id, id) });
+  });
 
   // Points are credited by this one statement, and task_id is UNIQUE in the ledger.
   const credit = async (id, hid, note) => (await sql`
@@ -319,25 +342,31 @@ export function createApp({ sql, verify, ai }) {
   // ---- human review -----------------------------------------------------------------
   api.get('/review', member, async (c) => {
     const me = c.get('me');
-    return c.json({ tasks: await tasksOf(me.household_id, { status: 'needs_review', notClaimedBy: me.id }) });
+    return c.json({ tasks: await tasksOf(me.household_id, { status: 'needs_review', notClaimedBy: me.id, reviewer: me.id }) });
   });
 
-  // Any member except the person who did the chore can decide a review.
+  // The arbiter decides a dispute. A chore with no arbiter (the AI was unsure, or the home has no
+  // third member) can be decided by any member except the person who did it.
   api.post('/tasks/:id/review', member, async (c) => {
     const id = taskId(c);
     const me = c.get('me');
-    const decision = (await c.req.json().catch(() => ({}))).decision;
+    const body = await c.req.json().catch(() => ({}));
+    const decision = body.decision;
+    const note = clean(body.note, 200) || null;
     if (!id || !['approve', 'reject'].includes(decision)) return fail(c, 400, 'invalid');
-    const [task] = await sql`SELECT claimed_by, status FROM tasks WHERE id = ${id} AND household_id = ${me.household_id}`;
+    const [task] = await sql`SELECT claimed_by, status, arbiter_id FROM tasks WHERE id = ${id} AND household_id = ${me.household_id}`;
     if (!task) return fail(c, 404, 'not_found');
     if (task.status !== 'needs_review' || task.claimed_by === me.id) return fail(c, 409, 'not_allowed');
+    if (task.arbiter_id && task.arbiter_id !== me.id) return fail(c, 403, 'not_arbiter');
     if (decision === 'approve') {
-      if (!(await credit(id, me.household_id, 'אושר בבדיקה אנושית'))) return fail(c, 409, 'not_allowed');
-      await log(me.household_id, id, me.id, 'review_approved');
+      if (!(await credit(id, me.household_id, note ?? 'אושר בבדיקה אנושית'))) return fail(c, 409, 'not_allowed');
+      if (note) await sql`UPDATE tasks SET arbiter_note = ${note} WHERE id = ${id}`;
+      await log(me.household_id, id, me.id, 'review_approved', note);
       await log(me.household_id, id, task.claimed_by, 'completed');
     } else {
-      const rows = await sql`UPDATE tasks SET status = 'rejected', verdict_note = 'לא אושר בבדיקה אנושית'
-        WHERE id = ${id} AND status = 'needs_review' AND claimed_by <> ${me.id} RETURNING id`;
+      const rows = await sql`UPDATE tasks SET status = 'rejected', verdict_note = ${note ?? 'לא אושר בבדיקה אנושית'}, arbiter_note = ${note}
+        WHERE id = ${id} AND status = 'needs_review' AND claimed_by <> ${me.id}
+          AND (arbiter_id IS NULL OR arbiter_id = ${me.id}) RETURNING id`;
       if (rows.length !== 1) return fail(c, 409, 'not_allowed');
       await log(me.household_id, id, me.id, 'review_rejected');
     }

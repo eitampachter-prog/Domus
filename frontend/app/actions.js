@@ -13,7 +13,7 @@ async function transition(form, action, success, failure = 'failed') {
   await requireUser();
   const id = idOf(form);
   if (!id) redirect('/board');
-  const r = await api(`/tasks/${id}/${action}`, { method: 'POST', body: action === 'review' ? { decision: text(form, 'decision') } : undefined });
+  const r = await api(`/tasks/${id}/${action}`, { method: 'POST', body: action === 'review' ? { decision: text(form, 'decision'), note: text(form, 'note') } : undefined });
   redirect(`/tasks/${id}?msg=${r.ok ? success : failure}`);
 }
 

@@ -24,6 +24,8 @@ export default async function TaskPage({ params, searchParams }) {
   const { task: t, events, me } = r.data;
   const mine = t.claimed_by === me.id;
   const publisher = t.published_by === me.id;
+  // The arbiter decides a dispute. With no arbiter, anyone but the person who did the chore may.
+  const canDecide = !mine && (t.arbiter_id ? t.arbiter_id === me.id : true);
 
   return (
     <>
@@ -49,13 +51,25 @@ export default async function TaskPage({ params, searchParams }) {
           </>
         )}
         {['claimed', 'rejected'].includes(t.status) && mine && <Act id={t.id} action={releaseTask} secondary>להחזיר ללוח</Act>}
-        {t.status === 'needs_review' && !mine && (
-          <>
-            <Act id={t.id} action={reviewTask} extra={<input type="hidden" name="decision" value="approve" />}>אישור הביצוע</Act>
-            <Act id={t.id} action={reviewTask} secondary extra={<input type="hidden" name="decision" value="reject" />}>לא לאשר</Act>
-          </>
+        {t.status === 'needs_review' && canDecide && (
+          <form action={reviewTask} className="decision">
+            <input type="hidden" name="id" value={t.id} />
+            {t.arbiter_id && <p>נבחרת לבורר במחלוקת בין {t.published_by_name} ל{t.claimed_by_name}. אפשר להסתכל בשתי התמונות ולהכריע.</p>}
+            <label htmlFor="note">נימוק קצר (לא חובה, יופיע במטלה)</label>
+            <textarea id="note" name="note" maxLength={200} />
+            <div className="actions">
+              <button name="decision" value="approve">אישור הביצוע</button>
+              <button name="decision" value="reject" className="secondary">לא לאשר</button>
+            </div>
+          </form>
         )}
-        {t.status === 'needs_review' && mine && <p>המטלה ממתינה לבדיקה של שותף אחר.</p>}
+        {t.status === 'needs_review' && !canDecide && (
+          <p>
+            {t.arbiter_id
+              ? `ההכרעה אצל ${t.arbiter_name}, שותף שלא מעורב במחלוקת.`
+              : 'המטלה ממתינה לבדיקה של שותף אחר.'}
+          </p>
+        )}
       </div>
 
       <h2>היסטוריה</h2>
