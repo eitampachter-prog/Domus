@@ -37,15 +37,15 @@ function parseJson(text) {
   return JSON.parse(match[0]);
 }
 
-function gatewayAi({ baseUrl, token, model, fetchImpl = fetch }) {
+function gatewayAi({ baseUrl, token, model, path = '/v1/chat/completions', fetchImpl = fetch }) {
   async function ask(images, instruction) {
-    const res = await fetchImpl(`${baseUrl}/v1/chat/completions`, {
+    const res = await fetchImpl(`${baseUrl}${path}`, {
       method: 'POST',
       headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
       signal: AbortSignal.timeout(45_000),
       body: JSON.stringify({
         model,
-        max_tokens: 400,
+        max_tokens: 1024,
         messages: [{ role: 'user', content: [{ type: 'text', text: instruction }, ...images.map((p) => ({ type: 'image_url', image_url: { url: dataUrl(p) } }))] }],
       }),
     });
@@ -71,9 +71,18 @@ function gatewayAi({ baseUrl, token, model, fetchImpl = fetch }) {
   };
 }
 
-export function createAi(env = process.env) {
-  if (env.NEON_AI_GATEWAY_BASE_URL && env.NEON_AI_GATEWAY_TOKEN && env.AI_MODE !== 'demo') {
-    return gatewayAi({ baseUrl: env.NEON_AI_GATEWAY_BASE_URL, token: env.NEON_AI_GATEWAY_TOKEN, model: env.AI_MODEL ?? 'claude-haiku-4-5' });
+// Which AI answers: Neon's gateway, or Google Gemini (its free tier needs no card), else demo mode.
+// AI_MODE=demo forces the demo. A Gemini key is read from the environment, never from code.
+export function createAi(env = process.env, fetchImpl = fetch) {
+  if (env.AI_MODE === 'demo') return demoAi();
+  if (env.NEON_AI_GATEWAY_BASE_URL && env.NEON_AI_GATEWAY_TOKEN) {
+    return gatewayAi({ baseUrl: env.NEON_AI_GATEWAY_BASE_URL, token: env.NEON_AI_GATEWAY_TOKEN, model: env.AI_MODEL ?? 'claude-haiku-4-5', fetchImpl });
+  }
+  if (env.GEMINI_API_KEY) {
+    return gatewayAi({
+      baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', path: '/chat/completions',
+      token: env.GEMINI_API_KEY, model: env.AI_MODEL ?? 'gemini-2.5-flash-lite', fetchImpl,
+    });
   }
   return demoAi();
 }
