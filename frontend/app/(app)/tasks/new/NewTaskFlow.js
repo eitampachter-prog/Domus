@@ -15,6 +15,7 @@ const ERRORS = {
   retake_required: 'התמונה לא הייתה ברורה מספיק. צלמו אותה מחדש.',
 };
 
+const AMOUNT = { few: 'מעט', some: 'בינונית', many: 'הרבה' };
 const TIPS = ['צלמו באור טוב, בלי לכוון אל מקור אור', 'התקרבו עד שרואים בבירור מה צריך לעשות', 'כללו בפריים את כל האזור הרלוונטי'];
 
 export default function NewTaskFlow() {
@@ -52,6 +53,7 @@ export default function NewTaskFlow() {
       if (!r.ok) throw new Error(r.error);
       if (r.retake) { setRetakeReason(r.reason); setRetakeDemo(r.demo !== false); setStep('retake'); return; }
       setAi(r);
+      setTitle(r.title ?? '');
       setCategory(r.category);
       setComplexity(r.complexity);
       setStep('confirm');
@@ -134,7 +136,8 @@ export default function NewTaskFlow() {
           <img className="photo" src={photo.preview} alt="תמונת Before שצילמתם" />
           {ai.demo && <p className="notice">מצב הדגמה: ההצעה נוצרה בלי ניתוח אמיתי של התמונה. את הסוג והמורכבות כדאי לבדוק בעצמכם.</p>}
           <p>{ai.summary}{ai.area ? ` (אזור: ${ai.area})` : ''}</p>
-          <label>שם המטלה <input value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={120} /></label>
+          {ai.amount && <p>כמות שזוהתה: <strong>{AMOUNT[ai.amount]}</strong>, ולכן המורכבות המוצעת היא {COMPLEXITY[ai.complexity]}.</p>}
+          <label>שם המטלה (הצעת ה־AI, אפשר לערוך) <input value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={120} /></label>
           <label>קטגוריה
             <select value={category} onChange={(e) => setCategory(e.target.value)}>
               {Object.entries(CATEGORIES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}

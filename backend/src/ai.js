@@ -2,6 +2,9 @@ import { createHash } from 'node:crypto';
 import { CATEGORIES, COMPLEXITIES } from './points.js';
 
 const AREAS = ['מטבח', 'סלון', 'חדר אמבטיה', 'שירותים', 'מרפסת', 'כניסה', 'חדר שינה', 'כללי'];
+// How much there is to do, as the AI sees it, sets the effort level and so the points.
+const AMOUNTS = { few: "low", some: "medium", many: "high" };
+const CATEGORY_NAME = { cleaning: "ניקיון", shopping: "קניות", bills: "חשבונות", maintenance: "תחזוקה", other: "מטלה" };
 const VERDICTS = ['approved', 'retake', 'rejected', 'uncertain'];
 
 // Demo mode: used when no AI Gateway credential is set. It does not look at the picture's
@@ -13,10 +16,15 @@ function demoAi() {
     async analyze(photo) {
       if (photo.data.length < 3000) return { retake: true, reason: 'התמונה קטנה או לא ברורה. אפשר לצלם שוב, קצת יותר קרוב ובאור טוב?', demo: true };
       const d = digest(photo);
+      const category = ['cleaning', 'cleaning', 'shopping', 'bills', 'maintenance'][d[0] % 5];
+      const amount = Object.keys(AMOUNTS)[d[1] % 3];
+      const area = AREAS[d[2] % AREAS.length];
       return {
-        category: ['cleaning', 'cleaning', 'shopping', 'bills', 'maintenance'][d[0] % 5],
-        complexity: COMPLEXITIES[d[1] % 3],
-        area: AREAS[d[2] % AREAS.length],
+        category,
+        complexity: AMOUNTS[amount],
+        amount,
+        area,
+        title: `${CATEGORY_NAME[category]}: ${area}`,
         summary: 'הצעת הדגמה: התמונה לא נותחה בפועל.',
         demo: true,
       };
@@ -57,10 +65,11 @@ function gatewayAi({ baseUrl, token, model, path = '/v1/chat/completions', fetch
     demo: false,
     async analyze(photo) {
       const r = await ask([photo],
-        `You help roommates share chores fairly. Look at the photo and answer ONLY with JSON: {"category": one of ${CATEGORIES.join('|')}, "complexity": one of ${COMPLEXITIES.join('|')}, "area": a short Hebrew room name, "summary": one neutral Hebrew sentence about the effort}. If the photo is too dark, blurry or unclear to tell what needs doing, answer instead ONLY with {"retake": true, "reason": one short, kind Hebrew sentence on how to take a better photo}. Never judge people.`);
+        `You help roommates share chores fairly. Look at the photo and answer ONLY with JSON: {"category": one of ${CATEGORIES.join('|')}, "title": a short Hebrew chore name of up to 6 words that says what to do, such as "לשטוף את הכלים בכיור", "amount": how much there is to do: "few" for a handful of items or a small spot, "some" for a moderate amount, "many" for a large pile or a big mess, "area": a short Hebrew room name, "summary": one neutral Hebrew sentence that mentions the amount seen}. If the photo is too dark, blurry or unclear to tell what needs doing, answer instead ONLY with {"retake": true, "reason": one short, kind Hebrew sentence on how to take a better photo}. Never judge people.`);
       if (r.retake === true) return { retake: true, reason: String(r.reason ?? 'אפשר לצלם שוב, קרוב יותר ובאור טוב?').slice(0, 200), demo: false };
-      if (!CATEGORIES.includes(r.category) || !COMPLEXITIES.includes(r.complexity)) throw new Error('unexpected AI answer');
-      return { category: r.category, complexity: r.complexity, area: String(r.area ?? '').slice(0, 40), summary: String(r.summary ?? '').slice(0, 200), demo: false };
+      const complexity = AMOUNTS[r.amount] ?? r.complexity;
+      if (!CATEGORIES.includes(r.category) || !COMPLEXITIES.includes(complexity)) throw new Error('unexpected AI answer');
+      return { category: r.category, title: String(r.title ?? '').trim().slice(0, 120), amount: AMOUNTS[r.amount] ? r.amount : null, complexity, area: String(r.area ?? '').slice(0, 40), summary: String(r.summary ?? '').slice(0, 200), demo: false };
     },
     async verify(before, after, task) {
       const r = await ask([before, after],

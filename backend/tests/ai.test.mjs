@@ -15,10 +15,10 @@ test('no keys means demo mode, and AI_MODE=demo wins over any key', () => {
 });
 
 test('a Gemini key sends the photo to Google in the OpenAI format', async () => {
-  const ai = createAi({ GEMINI_API_KEY: 'secret-key' }, reply('```json\n{"category":"cleaning","complexity":"high","area":"מטבח","summary":"כלים בכיור"}\n```'));
+  const ai = createAi({ GEMINI_API_KEY: 'secret-key' }, reply('```json\n{"category":"cleaning","title":"לשטוף את הכלים בכיור","amount":"many","complexity":"low","area":"מטבח","summary":"הרבה כלים בכיור"}\n```'));
   assert.equal(ai.demo, false);
   const r = await ai.analyze(photo);
-  assert.deepEqual(r, { category: 'cleaning', complexity: 'high', area: 'מטבח', summary: 'כלים בכיור', demo: false });
+  assert.deepEqual(r, { category: 'cleaning', title: 'לשטוף את הכלים בכיור', amount: 'many', complexity: 'high', area: 'מטבח', summary: 'הרבה כלים בכיור', demo: false });
   const { url, init, body } = reply.last;
   assert.equal(url, 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions');
   assert.equal(init.headers.authorization, 'Bearer secret-key');
@@ -37,4 +37,19 @@ test('an unusable answer or an HTTP error is an error, never a guess', async () 
   await assert.rejects(createAi({ GEMINI_API_KEY: 'k' }, reply('{"category":"x","complexity":"low"}')).analyze(photo));
   const down = async () => ({ ok: false, status: 429, json: async () => ({}) });
   await assert.rejects(createAi({ GEMINI_API_KEY: 'k' }, down).analyze(photo), /429/);
+});
+
+test('the amount sets the effort level, so a few items score low and a big pile scores high', async () => {
+  const level = async (amount) => (await createAi({ GEMINI_API_KEY: 'k' }, reply(JSON.stringify({ category: 'cleaning', title: 'x', amount, complexity: 'medium', area: 'מטבח', summary: 's' }))).analyze(photo)).complexity;
+  assert.equal(await level('few'), 'low');
+  assert.equal(await level('some'), 'medium');
+  assert.equal(await level('many'), 'high');
+  // With no usable amount the model's own complexity is kept, and a missing title becomes empty.
+  const r = await createAi({ GEMINI_API_KEY: 'k' }, reply('{"category":"bills","complexity":"low","area":"כללי","summary":"s"}')).analyze(photo);
+  assert.deepEqual([r.complexity, r.amount, r.title], ['low', null, '']);
+});
+
+test('demo mode also suggests a title and an amount', async () => {
+  const r = await createAi({}).analyze({ mime: 'image/jpeg', data: Buffer.alloc(5000, 7) });
+  assert.ok(r.title.length > 0 && ['few', 'some', 'many'].includes(r.amount));
 });
