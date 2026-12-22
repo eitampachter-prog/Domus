@@ -29,6 +29,8 @@ Domus היא אפליקציית מובייל לשותפים לדירה, שהופ
 | [`game/accessibility.html`](game/accessibility.html) | הצהרת נגישות (ת"י 5568, WCAG 2.0 AA) |
 | [`CLAUDE.md`](CLAUDE.md) | הנחיות עבודה ל־Claude Code: מזהי פרויקט ה־Stitch, מערכת העיצוב, נתוני הדוגמה וכללי אב־הטיפוס |
 | [`ACCESSIBILITY.md`](ACCESSIBILITY.md) | דרישות נגישות: המסגרת המשפטית בישראל ודרישות לעיצוב המסכים |
+| [`backend/`](backend/) | שרת ה־API (Hono על Neon Postgres, אימות עם Neon Auth, ניתוח תמונות ב־AI) ובדיקות |
+| [`frontend/`](frontend/) | האפליקציה (Next.js, עברית ו־RTL), מדברת רק עם ה־backend |
 
 ## אב־הטיפוס (Phase 2)
 
