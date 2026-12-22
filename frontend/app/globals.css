@@ -20,6 +20,8 @@ button:disabled { opacity: .7; cursor: wait; }
 input, select, textarea { border: 1px solid #6b6980; padding: 0 12px; background: #fff; width: 100%; }
 textarea { min-height: 88px; padding: 8px 12px; font: inherit; border-radius: 12px; }
 .decision { display: grid; gap: 8px; }
+.tips { margin: 8px 0 16px; padding-inline-start: 24px; }
+label.button.secondary { background: #fff; color: var(--indigo); }
 input[type='radio'] { width: 22px; min-height: 22px; }
 .file input { position: absolute; inset-inline-start: -9999px; }
 .file:focus-within { outline: 3px solid var(--coral-text); outline-offset: 2px; }

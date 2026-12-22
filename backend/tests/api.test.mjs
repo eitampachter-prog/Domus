@@ -101,6 +101,24 @@ test('publishing: points come from the table; the suggestion can move one level 
   assert.equal((await call('ann', 'POST', '/api/tasks', { title: 'x', category: 'cleaning', complexity: 'low' })).status, 400);
 });
 
+test('a Before photo the AI cannot read asks for a retake and cannot be published', async () => {
+  const tiny = await photoFor('ann', jpeg(200));
+  const r = await call('ann', 'POST', '/api/ai/analyze', { photoId: tiny });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.retake, true);
+  assert.ok(r.body.reason);
+  assert.equal(r.body.points, undefined);
+  const publish = await call('ann', 'POST', '/api/tasks', { title: 'x', category: 'cleaning', complexity: 'low', photoId: tiny });
+  assert.equal(publish.status, 400);
+  assert.equal(publish.body.error, 'retake_required');
+  // A real model that reports an unreadable photo goes the same way; a retaken photo then works.
+  const unclear = createApp({ sql, verify, ai: { demo: false, analyze: async () => ({ retake: true, reason: 'חשוך מדי' }), verify: async () => ({}) } });
+  const dark = await photoFor('ann');
+  assert.deepEqual((await call('ann', 'POST', '/api/ai/analyze', { photoId: dark }, unclear)).body, { retake: true, reason: 'חשוך מדי', demo: false });
+  assert.equal((await call('ann', 'POST', '/api/tasks', { title: 'x', category: 'cleaning', complexity: 'low', photoId: dark })).body.error, 'retake_required');
+  await newTask('ann');
+});
+
 test('households never see each other', async () => {
   const id = await newTask('ann');
   assert.equal((await call('zed', 'GET', `/api/tasks/${id}`)).status, 404);

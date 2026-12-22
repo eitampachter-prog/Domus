@@ -12,39 +12,69 @@ const ERRORS = {
   ai_unavailable: 'ניתוח ה־AI לא זמין כרגע. אפשר לנסות שוב.',
   too_far_from_suggestion: 'אפשר לשנות את המורכבות רמה אחת בלבד מההצעה.',
   photo_required: 'צריך תמונת Before.',
+  retake_required: 'התמונה לא הייתה ברורה מספיק. צלמו אותה מחדש.',
 };
 
+const TIPS = ['צלמו באור טוב, בלי לכוון אל מקור אור', 'התקרבו עד שרואים בבירור מה צריך לעשות', 'כללו בפריים את כל האזור הרלוונטי'];
+
 export default function NewTaskFlow() {
-  const [step, setStep] = useState('photo'); // photo | analyzing | confirm
+  // photo | analyzing | upload_failed | retake | confirm
+  const [step, setStep] = useState('photo');
   const [error, setError] = useState('');
-  const [photo, setPhoto] = useState(null);
+  const [failure, setFailure] = useState(''); // message shown on the upload_failed screen
+  const [retakeReason, setRetakeReason] = useState('');
+  const [retakeDemo, setRetakeDemo] = useState(false);
+  const [photo, setPhoto] = useState(null); // { id, preview } once uploaded
   const [ai, setAi] = useState(null);
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState('cleaning');
   const [complexity, setComplexity] = useState('medium');
   const [busy, setBusy] = useState(false);
+  const file = useRef(null); // the chosen file, kept so a failed step can be retried without choosing again
   const heading = useRef(null);
   useEffect(() => heading.current?.focus(), [step]);
 
-  async function onFile(e) {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  // Uploads the file (unless it is already uploaded), then asks the AI about it.
+  async function scan(uploaded) {
     setError('');
     setStep('analyzing');
+    let up = uploaded;
     try {
-      const up = await uploadPhoto(file);
+      up = up ?? (await uploadPhoto(file.current));
       setPhoto(up);
+    } catch (err) {
+      setFailure(uploadError(err));
+      setStep('upload_failed');
+      return;
+    }
+    try {
       const r = await analyzePhoto(up.id);
       if (!r.ok) throw new Error(r.error);
+      if (r.retake) { setRetakeReason(r.reason); setRetakeDemo(r.demo !== false); setStep('retake'); return; }
       setAi(r);
       setCategory(r.category);
       setComplexity(r.complexity);
       setStep('confirm');
     } catch (err) {
-      setError(ERRORS[err.message] ?? uploadError(err));
-      setStep('photo');
+      setFailure(ERRORS[err.message] ?? 'הסריקה נכשלה. אפשר לנסות שוב.');
+      setStep('upload_failed');
     }
   }
+
+  function onFile(e) {
+    const chosen = e.target.files?.[0];
+    e.target.value = '';
+    if (!chosen) return;
+    file.current = chosen;
+    setPhoto(null); // a new file means a new upload
+    scan(null);
+  }
+
+  const picker = (label, secondary) => (
+    <label className={`button file${secondary ? ' secondary' : ''}`}>{label}
+      <input type="file" accept="image/*" capture="environment" onChange={onFile} />
+    </label>
+  );
 
   const options = ai ? LEVELS.filter((l) => Math.abs(LEVELS.indexOf(l) - LEVELS.indexOf(ai.complexity)) <= 1) : LEVELS;
   const points = POINTS[category][LEVELS.indexOf(complexity)];
@@ -66,10 +96,30 @@ export default function NewTaskFlow() {
         <section aria-labelledby="s1">
           <h2 id="s1" ref={heading} tabIndex={-1}>שלב 1: צילום Before</h2>
           <p>צלמו את המצב הקיים (או את המסמך או הצורך). ה־AI יציע סוג מטלה, מורכבות וניקוד, ואתם תאשרו.</p>
-          <label className="button file">📷 צילום או בחירת תמונה
-            <input type="file" accept="image/*" capture="environment" onChange={onFile} />
-          </label>
+          <ul className="tips">{TIPS.map((t) => <li key={t}>{t}</li>)}</ul>
+          {picker('📷 צילום או בחירת תמונה')}
           <p className="hint">אם המצלמה חסומה בדפדפן, אפשר לבחור תמונה מהגלריה.</p>
+        </section>
+      )}
+      {step === 'upload_failed' && (
+        <section aria-labelledby="s3">
+          <h2 id="s3" ref={heading} tabIndex={-1}>⚠️ התמונה לא הגיעה לסריקה</h2>
+          <p role="alert">{failure}</p>
+          <p>התמונה שבחרתם נשמרה כאן, ואפשר לנסות שוב בלי לצלם מחדש.</p>
+          <div className="actions">
+            <button type="button" onClick={() => scan(photo)}>נסו שוב</button>
+            {picker('בחירת תמונה אחרת', true)}
+          </div>
+        </section>
+      )}
+      {step === 'retake' && (
+        <section aria-labelledby="s4">
+          <h2 id="s4" ref={heading} tabIndex={-1}>🔄 צריך תמונה נוספת</h2>
+          {photo && <img className="photo" src={photo.preview} alt="התמונה שצולמה ולא הייתה ברורה מספיק" />}
+          <p role="status">{retakeReason}</p>
+          {retakeDemo && <p className="hint">הבדיקה הזו היא הדגמה: היא מסתמכת על גודל התמונה ולא על תוכנה.</p>}
+          <ul className="tips">{TIPS.map((t) => <li key={t}>{t}</li>)}</ul>
+          {picker('📷 צילום מחדש')}
         </section>
       )}
       {step === 'analyzing' && (

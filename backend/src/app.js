@@ -220,7 +220,8 @@ export function createApp({ sql, verify, ai }) {
     if (!photo || photo.uploaded_by !== me.id) return fail(c, 404, 'not_found');
     let result;
     try { result = await ai.analyze(photo); } catch { return fail(c, 502, 'ai_unavailable'); }
-    await sql`UPDATE photos SET analysis = ${JSON.stringify(result)}::jsonb WHERE id = ${photo.id}`;
+    await sql`UPDATE photos SET analysis = ${JSON.stringify(result.retake ? { retake: true } : result)}::jsonb WHERE id = ${photo.id}`;
+    if (result.retake) return c.json({ retake: true, reason: result.reason, demo: result.demo ?? false });
     return c.json({ ...result, points: pointsFor(result.category, result.complexity) });
   });
 
@@ -233,6 +234,8 @@ export function createApp({ sql, verify, ai }) {
     if (!photo || photo.uploaded_by !== me.id) return fail(c, 400, 'photo_required');
     const [used] = await sql`SELECT 1 FROM tasks WHERE before_photo_id = ${photo.id} OR after_photo_id = ${photo.id}`;
     if (used) return fail(c, 400, 'photo_used');
+    // A photo the AI could not read must be retaken, so the client cannot publish around that screen.
+    if (photo.analysis?.retake) return fail(c, 400, 'retake_required');
     // The AI suggestion was stored with the photo, so the client cannot invent one.
     if (photo.analysis && !withinOneLevel(photo.analysis.complexity, body.complexity)) return fail(c, 400, 'too_far_from_suggestion');
     const points = pointsFor(body.category, body.complexity);

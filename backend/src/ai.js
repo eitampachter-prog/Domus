@@ -11,6 +11,7 @@ function demoAi() {
   return {
     demo: true,
     async analyze(photo) {
+      if (photo.data.length < 3000) return { retake: true, reason: 'התמונה קטנה או לא ברורה. אפשר לצלם שוב, קצת יותר קרוב ובאור טוב?', demo: true };
       const d = digest(photo);
       return {
         category: ['cleaning', 'cleaning', 'shopping', 'bills', 'maintenance'][d[0] % 5],
@@ -56,7 +57,8 @@ function gatewayAi({ baseUrl, token, model, fetchImpl = fetch }) {
     demo: false,
     async analyze(photo) {
       const r = await ask([photo],
-        `You help roommates share chores fairly. Look at the photo and answer ONLY with JSON: {"category": one of ${CATEGORIES.join('|')}, "complexity": one of ${COMPLEXITIES.join('|')}, "area": a short Hebrew room name, "summary": one neutral Hebrew sentence about the effort}. Never judge people.`);
+        `You help roommates share chores fairly. Look at the photo and answer ONLY with JSON: {"category": one of ${CATEGORIES.join('|')}, "complexity": one of ${COMPLEXITIES.join('|')}, "area": a short Hebrew room name, "summary": one neutral Hebrew sentence about the effort}. If the photo is too dark, blurry or unclear to tell what needs doing, answer instead ONLY with {"retake": true, "reason": one short, kind Hebrew sentence on how to take a better photo}. Never judge people.`);
+      if (r.retake === true) return { retake: true, reason: String(r.reason ?? 'אפשר לצלם שוב, קרוב יותר ובאור טוב?').slice(0, 200), demo: false };
       if (!CATEGORIES.includes(r.category) || !COMPLEXITIES.includes(r.complexity)) throw new Error('unexpected AI answer');
       return { category: r.category, complexity: r.complexity, area: String(r.area ?? '').slice(0, 40), summary: String(r.summary ?? '').slice(0, 200), demo: false };
     },
