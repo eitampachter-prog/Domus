@@ -1,0 +1,281 @@
+// API tests against a temporary Neon branch (see scripts/test.mjs). Identity is faked at the
+// token boundary; everything else, including SQL, runs for real.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
+import { neon } from '@neondatabase/serverless';
+import { createApp } from '../src/app.js';
+import { createAi } from '../src/ai.js';
+
+const sql = neon(process.env.DATABASE_URL);
+const verify = async (token) => {
+  if (!token.startsWith('u:')) throw new Error('bad token');
+  return { id: token };
+};
+const app = createApp({ sql, verify, ai: createAi({}) });
+const run = Date.now();
+
+async function call(who, method, path, body, application = app) {
+  const headers = who ? { authorization: `Bearer u:${who}-${run}` } : {};
+  let payload;
+  if (Buffer.isBuffer(body)) payload = body;
+  else if (body !== undefined) { payload = JSON.stringify(body); headers['content-type'] = 'application/json'; }
+  const res = await application.request(path, { method, headers, body: payload });
+  const type = res.headers.get('content-type') ?? '';
+  return { status: res.status, body: type.includes('json') ? await res.json() : Buffer.from(await res.arrayBuffer()), type };
+}
+
+const jpeg = (size = 5000) => Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), randomBytes(size)]);
+async function photoFor(who, bytes = jpeg()) {
+  const r = await call(who, 'POST', '/api/photos', bytes);
+  assert.equal(r.status, 201);
+  return r.body.id;
+}
+
+// Two households: "a" (ann, ben, cal) and "z" (zed) to prove households stay apart.
+let task = 0;
+async function newTask(who, extra = {}) {
+  const photoId = await photoFor(who);
+  const analysis = await call(who, 'POST', '/api/ai/analyze', { photoId });
+  const r = await call(who, 'POST', '/api/tasks', { title: `בדיקה ${++task}`, category: analysis.body.category, complexity: analysis.body.complexity, photoId, ...extra });
+  assert.equal(r.status, 201, JSON.stringify(r.body));
+  return r.body.id;
+}
+
+test('signed-out and bad tokens are rejected', async () => {
+  assert.equal((await call(null, 'GET', '/api/me')).status, 401);
+  const res = await app.request('/api/me', { headers: { authorization: 'Bearer nope' } });
+  assert.equal(res.status, 401);
+  assert.equal((await app.request('/health')).status, 200);
+});
+
+test('a user with no household cannot use household routes', async () => {
+  assert.equal((await call('lonely', 'GET', '/api/dashboard')).status, 403);
+  assert.deepEqual((await call('lonely', 'GET', '/api/me')).body, { me: null });
+});
+
+let code;
+test('create a household, join it by code, and keep one account per member', async () => {
+  assert.equal((await call('ann', 'POST', '/api/households', { name: 'דירה', memberName: 'אן' })).status, 201);
+  assert.equal((await call('ann', 'POST', '/api/households', { name: 'עוד', memberName: 'אן' })).status, 409);
+  assert.equal((await call('zed', 'POST', '/api/households', { name: 'אחרת', memberName: 'זד' })).status, 201);
+  const home = (await call('ann', 'GET', '/api/household')).body;
+  code = home.household.invite_code;
+  assert.match(code, /^[A-Z2-9]{6}$/);
+  assert.equal((await call('ben', 'POST', '/api/households/join', { code: 'WRONG1', member: 'new', name: 'בן' })).status, 404);
+  assert.equal((await call('ben', 'POST', '/api/households/join', { code: code.toLowerCase(), member: 'new', name: 'בן' })).status, 200);
+  assert.equal((await call('cal', 'POST', '/api/households/join', { code, member: 'new', name: 'קל' })).status, 200);
+  assert.equal((await call('ben', 'POST', '/api/households/join', { code, member: 'new', name: 'בן' })).status, 409);
+  assert.equal((await call('ann', 'GET', '/api/household')).body.members.length, 3);
+});
+
+test('only an admin rotates the invite code', async () => {
+  assert.equal((await call('ben', 'POST', '/api/household/rotate-code')).status, 403);
+  assert.equal((await call('ann', 'POST', '/api/household/rotate-code')).status, 200);
+  assert.notEqual((await call('ann', 'GET', '/api/household')).body.household.invite_code, code);
+});
+
+test('photos: only real images, size-limited, and private to the household', async () => {
+  assert.equal((await call('ann', 'POST', '/api/photos', Buffer.from('<svg onload=alert(1)>'))).status, 415);
+  assert.equal((await call('ann', 'POST', '/api/photos', Buffer.concat([jpeg(), Buffer.alloc(2.1 * 1024 * 1024)]))).status, 413);
+  const id = await photoFor('ann');
+  const mine = await call('ben', 'GET', `/api/photos/${id}`);
+  assert.equal(mine.status, 200);
+  assert.equal(mine.type, 'image/jpeg');
+  assert.equal((await call('zed', 'GET', `/api/photos/${id}`)).status, 404);
+  assert.equal((await call('ann', 'GET', '/api/photos/not-a-uuid')).status, 404);
+});
+
+test('publishing: points come from the table; the suggestion can move one level only', async () => {
+  const photoId = await photoFor('ann');
+  const a = (await call('ann', 'POST', '/api/ai/analyze', { photoId })).body;
+  assert.equal(a.demo, true);
+  const far = a.complexity === 'low' ? 'high' : a.complexity === 'high' ? 'low' : null;
+  if (far) assert.equal((await call('ann', 'POST', '/api/tasks', { title: 'x', category: a.category, complexity: far, photoId })).status, 400);
+  const ok = await call('ann', 'POST', '/api/tasks', { title: 'כיור', category: 'cleaning', complexity: a.complexity === 'high' ? 'medium' : a.complexity, photoId });
+  assert.equal(ok.status, 201);
+  const t = (await call('ann', 'GET', `/api/tasks/${ok.body.id}`)).body.task;
+  assert.equal(t.points, { low: 10, medium: 20, high: 35 }[t.complexity]);
+  assert.equal((await call('ann', 'POST', '/api/tasks', { title: 'again', category: 'cleaning', complexity: t.complexity, photoId })).status, 400);
+  assert.equal((await call('ann', 'POST', '/api/tasks', { title: '', category: 'cleaning', complexity: 'low', photoId: await photoFor('ann') })).status, 400);
+  assert.equal((await call('ann', 'POST', '/api/tasks', { title: 'x', category: 'cleaning', complexity: 'low' })).status, 400);
+});
+
+test('a photo that skipped the AI estimate cannot be published, so points cannot be inflated', async () => {
+  const photoId = await photoFor('ann');
+  const r = await call('ann', 'POST', '/api/tasks', { title: 'x', category: 'maintenance', complexity: 'high', photoId });
+  assert.equal(r.status, 400);
+  assert.equal(r.body.error, 'analysis_required');
+});
+
+test('a Before photo the AI cannot read asks for a retake and cannot be published', async () => {
+  const tiny = await photoFor('ann', jpeg(200));
+  const r = await call('ann', 'POST', '/api/ai/analyze', { photoId: tiny });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.retake, true);
+  assert.ok(r.body.reason);
+  assert.equal(r.body.points, undefined);
+  const publish = await call('ann', 'POST', '/api/tasks', { title: 'x', category: 'cleaning', complexity: 'low', photoId: tiny });
+  assert.equal(publish.status, 400);
+  assert.equal(publish.body.error, 'retake_required');
+  // A real model that reports an unreadable photo goes the same way; a retaken photo then works.
+  const unclear = createApp({ sql, verify, ai: { demo: false, analyze: async () => ({ retake: true, reason: 'חשוך מדי' }), verify: async () => ({}) } });
+  const dark = await photoFor('ann');
+  assert.deepEqual((await call('ann', 'POST', '/api/ai/analyze', { photoId: dark }, unclear)).body, { retake: true, reason: 'חשוך מדי', demo: false });
+  assert.equal((await call('ann', 'POST', '/api/tasks', { title: 'x', category: 'cleaning', complexity: 'low', photoId: dark })).body.error, 'retake_required');
+  await newTask('ann');
+});
+
+test('households never see each other', async () => {
+  const id = await newTask('ann');
+  assert.equal((await call('zed', 'GET', `/api/tasks/${id}`)).status, 404);
+  assert.equal((await call('zed', 'POST', `/api/tasks/${id}/claim`)).status, 409);
+  assert.equal((await call('zed', 'GET', '/api/tasks')).body.tasks.length, 0);
+});
+
+test('claiming: not your own, only once, and two at once give one winner', async () => {
+  const id = await newTask('ann');
+  assert.equal((await call('ann', 'POST', `/api/tasks/${id}/claim`)).status, 409);
+  const results = await Promise.all([call('ben', 'POST', `/api/tasks/${id}/claim`), call('cal', 'POST', `/api/tasks/${id}/claim`)]);
+  assert.deepEqual(results.map((r) => r.status).sort(), [200, 409]);
+});
+
+test('the dev-only switch lets a publisher claim their own chore, and nothing else changes', async () => {
+  const solo = createApp({ sql, verify, ai: createAi({}), allowSelfClaim: true });
+  const id = await newTask('ann');
+  assert.equal((await call('ann', 'POST', `/api/tasks/${id}/claim`)).status, 409); // normal app: still refused
+  assert.equal((await call('ann', 'POST', `/api/tasks/${id}/claim`, undefined, solo)).status, 200);
+  assert.equal((await call('ann', 'GET', `/api/tasks/${id}`, undefined, solo)).body.selfClaim, true);
+  assert.equal((await call('ann', 'GET', `/api/tasks/${id}`)).body.selfClaim, false);
+  assert.equal((await call('zed', 'POST', `/api/tasks/${id}/claim`, undefined, solo)).status, 409); // other household, and already claimed
+});
+
+test('release and cancel follow ownership', async () => {
+  const id = await newTask('ann');
+  await call('ben', 'POST', `/api/tasks/${id}/claim`);
+  assert.equal((await call('cal', 'POST', `/api/tasks/${id}/release`)).status, 409);
+  assert.equal((await call('ben', 'POST', `/api/tasks/${id}/release`)).status, 200);
+  assert.equal((await call('ben', 'POST', `/api/tasks/${id}/cancel`)).status, 409);
+  assert.equal((await call('ann', 'POST', `/api/tasks/${id}/cancel`)).status, 200);
+  assert.equal((await call('cal', 'POST', `/api/tasks/${id}/claim`)).status, 409);
+});
+
+const balanceOf = async (who) => (await call(who, 'GET', '/api/ledger')).body.balance;
+
+test('verified completion credits the points once', async () => {
+  const id = await newTask('ann');
+  const points = (await call('ann', 'GET', `/api/tasks/${id}`)).body.task.points;
+  await call('ben', 'POST', `/api/tasks/${id}/claim`);
+  const before = await balanceOf('ben');
+  assert.equal((await call('cal', 'POST', `/api/tasks/${id}/submit`, { photoId: await photoFor('cal') })).status, 409);
+  const done = await call('ben', 'POST', `/api/tasks/${id}/submit`, { photoId: await photoFor('ben') });
+  assert.equal(done.body.verdict, 'approved');
+  assert.equal(done.body.task.status, 'completed');
+  assert.equal(await balanceOf('ben'), before + points);
+  assert.equal((await call('ben', 'POST', `/api/tasks/${id}/submit`, { photoId: await photoFor('ben') })).status, 409);
+  assert.equal((await call('ann', 'POST', `/api/tasks/${id}/review`, { decision: 'approve' })).status, 409);
+  assert.equal(await balanceOf('ben'), before + points);
+});
+
+test('a blurry photo asks for a retake and credits nothing', async () => {
+  const id = await newTask('ann');
+  await call('ben', 'POST', `/api/tasks/${id}/claim`);
+  const before = await balanceOf('ben');
+  const r = await call('ben', 'POST', `/api/tasks/${id}/submit`, { photoId: await photoFor('ben', jpeg(100)) });
+  assert.equal(r.body.verdict, 'retake');
+  assert.equal(r.body.task.status, 'claimed');
+  assert.equal(await balanceOf('ben'), before);
+});
+
+test('rejected, appeal, then another member decides', async () => {
+  const id = await newTask('ann');
+  await call('ben', 'POST', `/api/tasks/${id}/claim`);
+  const same = jpeg();
+  const beforeId = (await call('ben', 'GET', `/api/tasks/${id}`)).body.task.before_photo_id;
+  const identical = Buffer.from((await call('ben', 'GET', `/api/photos/${beforeId}`)).body);
+  const rejected = await call('ben', 'POST', `/api/tasks/${id}/submit`, { photoId: await photoFor('ben', identical) });
+  assert.equal(rejected.body.verdict, 'rejected');
+  assert.equal((await call('cal', 'POST', `/api/tasks/${id}/appeal`)).status, 409);
+  assert.equal((await call('ben', 'POST', `/api/tasks/${id}/appeal`)).status, 200);
+  assert.equal((await call('ben', 'POST', `/api/tasks/${id}/appeal`)).status, 409);
+  assert.equal((await call('ben', 'GET', '/api/review')).body.tasks.length, 0);
+  assert.equal((await call('cal', 'GET', '/api/review')).body.tasks.some((t) => t.id === id), true);
+  assert.equal((await call('ben', 'POST', `/api/tasks/${id}/review`, { decision: 'approve' })).status, 409);
+  assert.equal((await call('zed', 'POST', `/api/tasks/${id}/review`, { decision: 'approve' })).status, 404);
+  // The publisher is a party to the dispute, so cal is the arbiter and ann can neither see nor decide it.
+  const disputed = (await call('ann', 'GET', `/api/tasks/${id}`)).body.task;
+  assert.equal(disputed.arbiter_name, 'קל');
+  assert.equal((await call('ann', 'GET', '/api/review')).body.tasks.some((t) => t.id === id), false);
+  assert.equal((await call('ann', 'POST', `/api/tasks/${id}/review`, { decision: 'approve' })).status, 403);
+  assert.equal((await call('ann', 'GET', `/api/tasks/${id}`)).body.events.some((e) => e.type === 'arbiter_assigned' && e.member_name === 'קל'), true);
+  const points = (await call('ann', 'GET', `/api/tasks/${id}`)).body.task.points;
+  const before = await balanceOf('ben');
+  assert.equal((await call('cal', 'POST', `/api/tasks/${id}/review`, { decision: 'approve' })).status, 200);
+  assert.equal((await call('ann', 'POST', `/api/tasks/${id}/review`, { decision: 'approve' })).status, 409);
+  assert.equal(await balanceOf('ben'), before + points);
+  void same;
+});
+
+test('a rejected review ends the appeal and awards nothing', async () => {
+  const id = await newTask('ann');
+  await call('ben', 'POST', `/api/tasks/${id}/claim`);
+  const beforeId = (await call('ben', 'GET', `/api/tasks/${id}`)).body.task.before_photo_id;
+  const identical = Buffer.from((await call('ben', 'GET', `/api/photos/${beforeId}`)).body);
+  await call('ben', 'POST', `/api/tasks/${id}/submit`, { photoId: await photoFor('ben', identical) });
+  await call('ben', 'POST', `/api/tasks/${id}/appeal`);
+  const before = await balanceOf('ben');
+  assert.equal((await call('ann', 'POST', `/api/tasks/${id}/review`, { decision: 'reject' })).status, 403);
+  const decided = await call('cal', 'POST', `/api/tasks/${id}/review`, { decision: 'reject', note: 'החלון עדיין מלוכלך' });
+  assert.equal(decided.body.task.status, 'rejected');
+  assert.equal(decided.body.task.arbiter_note, 'החלון עדיין מלוכלך');
+  assert.equal((await call('ben', 'POST', `/api/tasks/${id}/submit`, { photoId: await photoFor('ben') })).status, 409);
+  assert.equal(await balanceOf('ben'), before);
+  assert.equal((await call('ben', 'POST', `/api/tasks/${id}/release`)).status, 200);
+  const reopened = (await call('ben', 'GET', `/api/tasks/${id}`)).body.task;
+  assert.equal(reopened.arbiter_id, null);
+});
+
+test('with no third member there is no arbiter, and the other member decides', async () => {
+  assert.equal((await call('pat', 'POST', '/api/households', { name: 'זוג', memberName: 'פט' })).status, 201);
+  const pair = (await call('pat', 'GET', '/api/household')).body.household.invite_code;
+  assert.equal((await call('quin', 'POST', '/api/households/join', { code: pair, member: 'new', name: 'קווין' })).status, 200);
+  const id = await newTask('pat');
+  await call('quin', 'POST', `/api/tasks/${id}/claim`);
+  const beforeId = (await call('quin', 'GET', `/api/tasks/${id}`)).body.task.before_photo_id;
+  const identical = Buffer.from((await call('quin', 'GET', `/api/photos/${beforeId}`)).body);
+  await call('quin', 'POST', `/api/tasks/${id}/submit`, { photoId: await photoFor('quin', identical) });
+  const appealed = await call('quin', 'POST', `/api/tasks/${id}/appeal`);
+  assert.equal(appealed.status, 200);
+  assert.equal(appealed.body.task.arbiter_id, null);
+  assert.equal((await call('quin', 'POST', `/api/tasks/${id}/review`, { decision: 'approve' })).status, 409);
+  assert.equal((await call('pat', 'POST', `/api/tasks/${id}/review`, { decision: 'approve' })).status, 200);
+});
+
+test('if the AI is down the task goes back to the claimer, with no points', async () => {
+  const broken = createApp({ sql, verify, ai: { demo: false, analyze: async () => { throw new Error('down'); }, verify: async () => { throw new Error('down'); } } });
+  const id = await newTask('ann');
+  await call('ben', 'POST', `/api/tasks/${id}/claim`);
+  const r = await call('ben', 'POST', `/api/tasks/${id}/submit`, { photoId: await photoFor('ben') }, broken);
+  assert.equal(r.status, 502);
+  assert.equal((await call('ben', 'GET', `/api/tasks/${id}`)).body.task.status, 'claimed');
+  assert.equal((await call('ann', 'POST', '/api/ai/analyze', { photoId: await photoFor('ann') }, broken)).status, 502);
+});
+
+test('a real AI verdict of "uncertain" goes to human review', async () => {
+  const unsure = createApp({ sql, verify, ai: { demo: false, analyze: async () => ({}), verify: async () => ({ verdict: 'uncertain', reason: 'לא בטוח' }) } });
+  const id = await newTask('ann');
+  await call('ben', 'POST', `/api/tasks/${id}/claim`);
+  const r = await call('ben', 'POST', `/api/tasks/${id}/submit`, { photoId: await photoFor('ben') }, unsure);
+  assert.equal(r.body.task.status, 'needs_review');
+});
+
+test('dashboard, ledger, and activity reflect what happened', async () => {
+  const d = (await call('ann', 'GET', '/api/dashboard')).body;
+  assert.equal(d.members.length, 3);
+  assert.ok(d.events.length > 0);
+  const act = (await call('ann', 'GET', '/api/activity')).body;
+  assert.ok(act.members.find((m) => m.completed >= 1));
+  const ledger = (await call('ben', 'GET', '/api/ledger')).body;
+  assert.ok(ledger.entries.length >= 2);
+  assert.equal(ledger.balance, ledger.opening + ledger.entries.reduce((s, e) => s + e.points, 0));
+});

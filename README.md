@@ -25,7 +25,12 @@ Domus היא אפליקציית מובייל לשותפים לדירה, שהופ
 |---|---|
 | [`spec.md`](spec.md) | האפיון המלא (25.10.2026): בעיה, משתמשים, מסע משתמש, MVP, ניקוד, אימות, סטטוסים ושאלות פתוחות |
 | [`stitch-prompts.md`](stitch-prompts.md) | פרומפטים לכל 22 מסכי אב־הטיפוס ב־Google Stitch, כולל מצבי מערכת ומסלול הבדיקה האנושית |
+| [`game/rock-paper-scissors.html`](game/rock-paper-scissors.html) | אב־טיפוס עובד של הכרעה במשחק אבן, נייר ומספריים, כשיש חוסר הסכמה על איכות הביצוע |
+| [`game/accessibility.html`](game/accessibility.html) | הצהרת נגישות (ת"י 5568, WCAG 2.0 AA) |
 | [`CLAUDE.md`](CLAUDE.md) | הנחיות עבודה ל־Claude Code: מזהי פרויקט ה־Stitch, מערכת העיצוב, נתוני הדוגמה וכללי אב־הטיפוס |
+| [`ACCESSIBILITY.md`](ACCESSIBILITY.md) | דרישות נגישות: המסגרת המשפטית בישראל ודרישות לעיצוב המסכים |
+| [`backend/`](backend/) | שרת ה־API (Hono על Neon Postgres, אימות עם Neon Auth, ניתוח תמונות ב־AI) ובדיקות |
+| [`frontend/`](frontend/) | האפליקציה (Next.js, עברית ו־RTL), מדברת רק עם ה־backend |
 
 ## אב־הטיפוס (Phase 2)
 

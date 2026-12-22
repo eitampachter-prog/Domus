@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="he">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>הצהרת נגישות – Domus</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --indigo: #3D2FB0; --ink: #1B1A2E; --muted: #5E5D72; --line: #E4E3EE; --bg: #F6F5FC; --surface: #FFFFFF; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Rubik", system-ui, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.7; }
+  :focus-visible { outline: 3px solid var(--indigo); outline-offset: 3px; border-radius: 6px; }
+  .skip-link { position: absolute; inset-inline-start: 8px; top: -100px; background: var(--indigo); color: #fff; padding: 10px 16px; border-radius: 12px; font-weight: 600; text-decoration: none; }
+  .skip-link:focus { top: 8px; }
+  header, main, footer { max-width: 720px; margin: 0 auto; padding: 16px; }
+  header { padding-top: 24px; }
+  header a, footer a, main a { color: var(--indigo); font-weight: 600; }
+  h1 { font-size: 28px; margin: 8px 0 0; }
+  h2 { font-size: 20px; margin: 32px 0 8px; }
+  main:focus { outline: none; }
+  section { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 4px 20px 16px; margin-bottom: 16px; }
+  ul { padding-inline-start: 20px; margin: 0; }
+  .meta { color: var(--muted); font-size: 15px; }
+  .todo { background: #FFF4DE; color: #6B4600; border-radius: 8px; padding: 2px 6px; font-weight: 600; }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main-content">דלג לתוכן הראשי</a>
+<header>
+  <nav aria-label="ניווט ראשי"><a href="rock-paper-scissors.html">חזרה לאב־הטיפוס</a></nav>
+  <h1>הצהרת נגישות</h1>
+  <p class="meta">עודכנה לאחרונה: 29 בנובמבר 2026</p>
+</header>
+
+<main id="main-content" tabindex="-1">
+  <section>
+    <h2>על Domus ועל ההצהרה</h2>
+    <p>Domus הוא פרויקט אקדמי בקורס "נתונים וטכנולוגיה": אב־טיפוס של אפליקציה לשותפים לדירה. אב־הטיפוס אינו שירות מסחרי פעיל ואינו פתוח לציבור הרחב.</p>
+    <p>אנחנו רוצים שכל אחד ואחת יוכלו להשתמש ב־Domus, ולכן אנחנו פועלים לפי התקן הישראלי ת"י 5568 חלק 1, המבוסס על הנחיות WCAG 2.0 ברמה AA, גם כשאין חובה חוקית לכך.</p>
+    <p>אב־הטיפוס לא נבדק על ידי מורשה נגישות שירות. ההצהרה מתארת את מה שעשינו ואת מה שעוד חסר, ואינה אישור התאמה לתקן.</p>
+  </section>
+
+  <section>
+    <h2>מה עשינו כדי להנגיש</h2>
+    <ul>
+      <li>כל הממשק בעברית, עם הגדרת שפה (<span lang="en" dir="ltr">lang="he"</span>) וכיווניות מימין לשמאל.</li>
+      <li>אפשר להפעיל הכול מהמקלדת: Tab למעבר, Enter או רווח להפעלה. המיקוד מסומן במסגרת בולטת.</li>
+      <li>קישור "דלג לתוכן הראשי" בתחילת כל עמוד.</li>
+      <li>כשעוברים מסך, המיקוד עובר לכותרת המסך החדש, וקוראי מסך מקריאים אותה.</li>
+      <li>תוצאות כל סיבוב במשחק, והסכמת המשתתפים, מוקראות אוטומטית לקוראי מסך.</li>
+      <li>מבנה כותרות היררכי, ציוני דרך (כותרת, תוכן ראשי, כותרת תחתונה) וטבלת סיכום עם כותרות שורה ועמודה.</li>
+      <li>ניגודיות של 4.5:1 לפחות לכל טקסט רגיל. גוון המנטה הבהיר משמש לקישוט בלבד, ולטקסט משתמשים בגוון כהה יותר.</li>
+      <li>מידע לא מועבר בצבע בלבד. כל תגית סטטוס כוללת גם טקסט, וכל יד במשחק מוצגת גם בשם המהלך (אבן, נייר או מספריים).</li>
+      <li>סמלי אמוג'י דקורטיביים מוסתרים מקוראי מסך, כדי שלא יוקראו באנגלית.</li>
+      <li>מי שהגדיר במכשיר "הפחתת תנועה" יקבל את המשחק בלי אנימציות.</li>
+      <li>אפשר להגדיל את הטקסט עד 200% בלי לאבד תוכן, ואין חסימה של הגדלה בטלפון.</li>
+      <li>במשחק אין מגבלת זמן לבחירה.</li>
+      <li>אין באתר תוסף או "סרגל נגישות" חיצוני. ההנגשה בנויה ישירות בקוד.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>מגבלות ידועות</h2>
+    <ul>
+      <li>טרם בדקנו את אב־הטיפוס עם קוראי המסך NVDA ו־VoiceOver. הבדיקות שבוצעו עד כה הן בדיקות קוד, ניגודיות ומקלדת.</li>
+      <li>המשחק בנוי למכשיר אחד שעובר מיד ליד. משתמש בקורא מסך יכול לשמוע את הבחירה שלו, ולכן מומלץ להשתמש באוזניות.</li>
+      <li>שאר מסכי האפליקציה קיימים כרגע רק כעיצוב ב־Google Stitch, ועוד לא נבנו כקוד נגיש.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>נתקלתם בבעיית נגישות?</h2>
+    <p>נשמח לשמוע ולתקן. אפשר לפנות אלינו כדי לדווח על בעיה, לבקש התאמה או לקבל את המידע בדרך אחרת:</p>
+    <ul>
+      <li>דוא"ל של הצוות: [להשלמה]</li>
+      <li>פתיחת Issue בריפוזיטורי הפרויקט: <a href="https://github.com/eitampachter-prog/domus/issues">github.com/eitampachter-prog/domus/issues</a></li>
+    </ul>
+    <p>כדאי לציין באיזה עמוד או מסך נתקלתם בבעיה, מה ניסיתם לעשות, ובאיזה דפדפן, מכשיר או טכנולוגיה מסייעת השתמשתם. נשתדל לענות בתוך שבוע.</p>
+  </section>
+</main>
+
+<footer>
+  <p class="meta">צוות Domus: מעיין לוביץ, איתם פכטר ועמיחי פרידלנד.</p>
+</footer>
+</body>
+</html>
