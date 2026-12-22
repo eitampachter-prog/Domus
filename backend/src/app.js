@@ -1,0 +1,388 @@
+import { randomInt, randomUUID } from 'node:crypto';
+import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
+import { CATEGORIES, COMPLEXITIES, pointsFor, withinOneLevel } from './points.js';
+import { MAX_PHOTO_BYTES, fromBytea, sniffMime, toHex } from './photo.js';
+
+const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const newCode = () => Array.from({ length: 6 }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join('');
+const clean = (value, max) => String(value ?? '').trim().slice(0, max);
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * @param {{ sql: any, verify: (token: string) => Promise<{id: string}>, ai: any }} deps
+ */
+// allowSelfClaim is a test switch for dev environments only: it lets one person try the whole flow alone.
+export function createApp({ sql, verify, ai, allowSelfClaim = false }) {
+  const app = new Hono();
+  app.get('/health', (c) => c.json({ ok: true }));
+
+  const api = new Hono();
+  const fail = (c, status, error) => c.json({ error }, status);
+
+  // Every /api request needs a valid Neon Auth token.
+  api.use('*', async (c, next) => {
+    const header = c.req.header('authorization') ?? '';
+    const token = header.startsWith('Bearer ') ? header.slice(7) : '';
+    const user = token ? await verify(token).catch(() => null) : null;
+    if (!user) return fail(c, 401, 'unauthorized');
+    c.set('userId', user.id);
+    await next();
+  });
+
+  // Routes that act inside a household resolve the member from the token, never from input.
+  const member = async (c, next) => {
+    const [me] = await sql`SELECT id, name, household_id, is_admin FROM members WHERE user_id = ${c.get('userId')}`;
+    if (!me) return fail(c, 403, 'no_household');
+    c.set('me', me);
+    await next();
+  };
+
+  // One fixed query with optional filters (Neon's tagged template cannot be composed).
+  // `reviewer` keeps only the chores this member may decide: the arbiter's own, or ones with no arbiter.
+  const tasksOf = (hid, { id = null, status = null, notClaimedBy = null, reviewer = null } = {}) => sql`
+    SELECT t.id, t.title, t.category, t.complexity, t.points, t.status, t.area, t.appealed,
+      t.verdict_note, t.published_by, t.claimed_by, t.before_photo_id, t.after_photo_id, t.created_at,
+      t.arbiter_id, t.arbiter_note, pm.name AS published_by_name, cm.name AS claimed_by_name, am.name AS arbiter_name
+    FROM tasks t JOIN members pm ON pm.id = t.published_by
+      LEFT JOIN members cm ON cm.id = t.claimed_by LEFT JOIN members am ON am.id = t.arbiter_id
+    WHERE t.household_id = ${hid}
+      AND (${id}::int IS NULL OR t.id = ${id})
+      AND (${status}::text IS NULL OR t.status = ${status})
+      AND (${notClaimedBy}::text IS NULL OR t.claimed_by <> ${notClaimedBy})
+      AND (${reviewer}::text IS NULL OR t.arbiter_id IS NULL OR t.arbiter_id = ${reviewer})
+    ORDER BY t.id DESC`;
+  const oneTask = async (hid, id) => (await tasksOf(hid, { id }))[0] ?? null;
+  const log = (hid, taskId, memberId, type, note = null) =>
+    sql`INSERT INTO events (household_id, task_id, member_id, type, note) VALUES (${hid}, ${taskId}, ${memberId}, ${type}, ${note})`;
+  const taskId = (c) => (/^\d{1,9}$/.test(c.req.param('id')) ? Number(c.req.param('id')) : null);
+
+  // ---- who am I -------------------------------------------------------------------
+  api.get('/me', async (c) => {
+    const [me] = await sql`
+      SELECT m.id, m.name, m.is_admin, h.id AS household_id, h.name AS household_name
+      FROM members m JOIN households h ON h.id = m.household_id WHERE m.user_id = ${c.get('userId')}`;
+    return c.json({ me: me ?? null });
+  });
+
+  api.patch('/me', member, async (c) => {
+    const name = clean((await c.req.json().catch(() => ({}))).name, 40);
+    if (!name) return fail(c, 400, 'invalid');
+    await sql`UPDATE members SET name = ${name} WHERE id = ${c.get('me').id}`;
+    return c.json({ ok: true });
+  });
+
+  // ---- households -----------------------------------------------------------------
+  api.post('/households', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const name = clean(body.name, 60);
+    const myName = clean(body.memberName, 40);
+    if (!name || !myName) return fail(c, 400, 'invalid');
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const id = randomUUID();
+      try {
+        await sql.transaction([
+          sql`INSERT INTO households (id, name, invite_code) VALUES (${id}, ${name}, ${newCode()})`,
+          sql`INSERT INTO members (id, name, household_id, user_id, is_admin) VALUES (${randomUUID()}, ${myName}, ${id}, ${c.get('userId')}, true)`,
+        ]);
+        return c.json({ ok: true }, 201);
+      } catch (e) {
+        if (String(e.message).includes('members_user_id_key')) return fail(c, 409, 'already_member');
+        if (!String(e.message).includes('invite_code')) throw e;
+      }
+    }
+    return fail(c, 500, 'try_again');
+  });
+
+  api.get('/households/preview', async (c) => {
+    const [h] = await sql`SELECT id, name FROM households WHERE invite_code = ${clean(c.req.query('code'), 20).toUpperCase()}`;
+    if (!h) return fail(c, 404, 'bad_code');
+    const free = await sql`SELECT id, name FROM members WHERE household_id = ${h.id} AND user_id IS NULL ORDER BY name`;
+    return c.json({ household: h, free });
+  });
+
+  api.post('/households/join', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const [h] = await sql`SELECT id FROM households WHERE invite_code = ${clean(body.code, 20).toUpperCase()}`;
+    if (!h) return fail(c, 404, 'bad_code');
+    const userId = c.get('userId');
+    let ok;
+    if (body.member && body.member !== 'new') {
+      ok = (await sql`UPDATE members SET user_id = ${userId}
+        WHERE id = ${String(body.member)} AND household_id = ${h.id} AND user_id IS NULL
+          AND NOT EXISTS (SELECT 1 FROM members WHERE user_id = ${userId}) RETURNING id`).length === 1;
+    } else {
+      const name = clean(body.name, 40);
+      if (!name) return fail(c, 400, 'invalid');
+      ok = (await sql`INSERT INTO members (id, name, household_id, user_id) VALUES (${randomUUID()}, ${name}, ${h.id}, ${userId})
+        ON CONFLICT (user_id) DO NOTHING RETURNING id`).length === 1;
+    }
+    return ok ? c.json({ ok: true }) : fail(c, 409, 'unavailable');
+  });
+
+  api.get('/household', member, async (c) => {
+    const { household_id: hid } = c.get('me');
+    const [h] = await sql`SELECT id, name, invite_code FROM households WHERE id = ${hid}`;
+    const members = await sql`SELECT id, name, is_admin FROM members WHERE household_id = ${hid} ORDER BY created_at, name`;
+    return c.json({ household: h, members });
+  });
+
+  api.post('/household/rotate-code', member, async (c) => {
+    const me = c.get('me');
+    if (!me.is_admin) return fail(c, 403, 'admin_only');
+    await sql`UPDATE households SET invite_code = ${newCode()} WHERE id = ${me.household_id}`;
+    return c.json({ ok: true });
+  });
+
+  // ---- dashboard, board, ledger, activity -------------------------------------------
+  const balances = (hid) => sql`
+    SELECT m.id, m.name, m.is_admin, (m.opening_balance + COALESCE(SUM(l.points), 0))::int AS balance
+    FROM members m LEFT JOIN points_ledger l ON l.member_id = m.id
+    WHERE m.household_id = ${hid} GROUP BY m.id ORDER BY balance DESC, m.name`;
+  const activity = (hid, limit) => sql`
+    SELECT e.id, e.type, e.note, e.created_at, e.task_id, m.name AS member_name, t.title AS task_title
+    FROM events e LEFT JOIN members m ON m.id = e.member_id LEFT JOIN tasks t ON t.id = e.task_id
+    WHERE e.household_id = ${hid} ORDER BY e.id DESC LIMIT ${limit}`;
+
+  api.get('/dashboard', member, async (c) => {
+    const me = c.get('me');
+    const [members, open, events, [review]] = await Promise.all([
+      balances(me.household_id),
+      tasksOf(me.household_id, { status: 'open' }),
+      activity(me.household_id, 5),
+      sql`SELECT count(*)::int AS n FROM tasks WHERE household_id = ${me.household_id} AND status = 'needs_review' AND claimed_by <> ${me.id}
+        AND (arbiter_id IS NULL OR arbiter_id = ${me.id})`,
+    ]);
+    return c.json({ me, members, open: open.slice(0, 5), events, toReview: review.n });
+  });
+
+  api.get('/tasks', member, async (c) => {
+    return c.json({ tasks: await tasksOf(c.get('me').household_id, { status: c.req.query('status') ?? null }) });
+  });
+
+  api.get('/tasks/:id', member, async (c) => {
+    const id = taskId(c);
+    const me = c.get('me');
+    const task = id && (await oneTask(me.household_id, id));
+    if (!task) return fail(c, 404, 'not_found');
+    const events = await sql`SELECT e.type, e.note, e.created_at, m.name AS member_name FROM events e
+      LEFT JOIN members m ON m.id = e.member_id WHERE e.task_id = ${id} ORDER BY e.id`;
+    return c.json({ task, events, me, selfClaim: allowSelfClaim });
+  });
+
+  api.get('/ledger', member, async (c) => {
+    const me = c.get('me');
+    const [row] = await sql`SELECT opening_balance FROM members WHERE id = ${me.id}`;
+    const entries = await sql`SELECT l.id, l.points, l.created_at, t.id AS task_id, t.title FROM points_ledger l
+      JOIN tasks t ON t.id = l.task_id WHERE l.member_id = ${me.id} ORDER BY l.id DESC LIMIT 100`;
+    const total = entries.reduce((sum, e) => sum + e.points, 0);
+    return c.json({ opening: row.opening_balance, balance: row.opening_balance + total, entries });
+  });
+
+  api.get('/activity', member, async (c) => {
+    const hid = c.get('me').household_id;
+    const [members, events] = await Promise.all([balances(hid), activity(hid, 50)]);
+    const done = await sql`SELECT claimed_by AS member_id, count(*)::int AS n FROM tasks
+      WHERE household_id = ${hid} AND status = 'completed' GROUP BY claimed_by`;
+    return c.json({ members: members.map((m) => ({ ...m, completed: done.find((d) => d.member_id === m.id)?.n ?? 0 })), events });
+  });
+
+  // ---- photos -----------------------------------------------------------------------
+  api.post('/photos', member, bodyLimit({ maxSize: MAX_PHOTO_BYTES, onError: (c) => fail(c, 413, 'too_large') }), async (c) => {
+    const bytes = Buffer.from(await c.req.arrayBuffer());
+    const mime = sniffMime(bytes);
+    if (!mime) return fail(c, 415, 'not_an_image');
+    const me = c.get('me');
+    const [photo] = await sql`INSERT INTO photos (household_id, uploaded_by, mime, data)
+      VALUES (${me.household_id}, ${me.id}, ${mime}, ${toHex(bytes)}::bytea) RETURNING id`;
+    return c.json({ id: photo.id }, 201);
+  });
+
+  const loadPhoto = async (hid, id) => {
+    if (!UUID.test(String(id))) return null;
+    const [p] = await sql`SELECT id, uploaded_by, mime, data, analysis FROM photos WHERE id = ${id} AND household_id = ${hid}`;
+    return p ? { ...p, data: fromBytea(p.data) } : null;
+  };
+
+  // Photos are private to the household: the member's household must own the photo.
+  api.get('/photos/:id', member, async (c) => {
+    const photo = await loadPhoto(c.get('me').household_id, c.req.param('id'));
+    if (!photo) return fail(c, 404, 'not_found');
+    return new Response(photo.data, { headers: {
+      'content-type': photo.mime, 'cache-control': 'private, max-age=300',
+      'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; sandbox",
+    } });
+  });
+
+  // ---- publishing -------------------------------------------------------------------
+  api.post('/ai/analyze', member, async (c) => {
+    const me = c.get('me');
+    const photo = await loadPhoto(me.household_id, (await c.req.json().catch(() => ({}))).photoId);
+    if (!photo || photo.uploaded_by !== me.id) return fail(c, 404, 'not_found');
+    let result;
+    try { result = await ai.analyze(photo); } catch { return fail(c, 502, 'ai_unavailable'); }
+    await sql`UPDATE photos SET analysis = ${JSON.stringify(result.retake ? { retake: true } : result)}::jsonb WHERE id = ${photo.id}`;
+    if (result.retake) return c.json({ retake: true, reason: result.reason, demo: result.demo ?? false });
+    return c.json({ ...result, points: pointsFor(result.category, result.complexity) });
+  });
+
+  api.post('/tasks', member, async (c) => {
+    const me = c.get('me');
+    const body = await c.req.json().catch(() => ({}));
+    const title = clean(body.title, 120);
+    if (!title || !CATEGORIES.includes(body.category) || !COMPLEXITIES.includes(body.complexity)) return fail(c, 400, 'invalid');
+    const photo = await loadPhoto(me.household_id, body.photoId);
+    if (!photo || photo.uploaded_by !== me.id) return fail(c, 400, 'photo_required');
+    const [used] = await sql`SELECT 1 FROM tasks WHERE before_photo_id = ${photo.id} OR after_photo_id = ${photo.id}`;
+    if (used) return fail(c, 400, 'photo_used');
+    // Points come from the AI estimate the user may move one level, so the photo must have been analysed.
+    if (!photo.analysis) return fail(c, 400, 'analysis_required');
+    // A photo the AI could not read must be retaken, so the client cannot publish around that screen.
+    if (photo.analysis?.retake) return fail(c, 400, 'retake_required');
+    // The AI suggestion was stored with the photo, so the client cannot invent one.
+    if (photo.analysis && !withinOneLevel(photo.analysis.complexity, body.complexity)) return fail(c, 400, 'too_far_from_suggestion');
+    const points = pointsFor(body.category, body.complexity);
+    const [task] = await sql`INSERT INTO tasks (title, category, complexity, points, published_by, household_id, area, before_photo_id)
+      VALUES (${title}, ${body.category}, ${body.complexity}, ${points}, ${me.id}, ${me.household_id}, ${clean(photo.analysis?.area ?? body.area, 40) || null}, ${photo.id}) RETURNING id`;
+    await log(me.household_id, task.id, me.id, 'published');
+    return c.json({ id: task.id }, 201);
+  });
+
+  // ---- lifecycle --------------------------------------------------------------------
+  // Each transition is one conditional UPDATE, so two people cannot both succeed.
+  const transition = (type, run) => async (c) => {
+    const id = taskId(c);
+    const me = c.get('me');
+    if (!id) return fail(c, 404, 'not_found');
+    const changed = await run(id, me, c);
+    if (!changed) return fail(c, 409, 'not_allowed');
+    await log(me.household_id, id, me.id, type);
+    return c.json({ task: await oneTask(me.household_id, id) });
+  };
+
+  api.post('/tasks/:id/claim', member, transition('claimed', async (id, me) => (await sql`
+    UPDATE tasks SET status = 'claimed', claimed_by = ${me.id}
+    WHERE id = ${id} AND household_id = ${me.household_id} AND status = 'open' AND (published_by <> ${me.id} OR ${allowSelfClaim}::boolean) RETURNING id`).length === 1));
+
+  api.post('/tasks/:id/release', member, transition('released', async (id, me) => (await sql`
+    UPDATE tasks SET status = 'open', claimed_by = NULL, after_photo_id = NULL, verdict_note = NULL, appealed = false,
+      arbiter_id = NULL, arbiter_note = NULL
+    WHERE id = ${id} AND household_id = ${me.household_id} AND status IN ('claimed', 'rejected') AND claimed_by = ${me.id} RETURNING id`).length === 1));
+
+  api.post('/tasks/:id/cancel', member, transition('cancelled', async (id, me) => (await sql`
+    UPDATE tasks SET status = 'cancelled'
+    WHERE id = ${id} AND household_id = ${me.household_id} AND status IN ('open', 'claimed') AND published_by = ${me.id} RETURNING id`).length === 1));
+
+  // An appeal is a dispute with the publisher, so it goes to an arbiter: a member who is neither the
+  // publisher nor the person who did the chore. The member who has arbitrated least goes first, so
+  // the role rotates. Only members with an account can be chosen, since others cannot decide.
+  // With no such member (a two-person home) there is no arbiter and any other member may decide.
+  api.post('/tasks/:id/appeal', member, async (c) => {
+    const id = taskId(c);
+    const me = c.get('me');
+    if (!id) return fail(c, 404, 'not_found');
+    const [task] = await sql`
+      UPDATE tasks SET status = 'needs_review', appealed = true, arbiter_id = (
+        SELECT m.id FROM members m
+        WHERE m.household_id = tasks.household_id AND m.user_id IS NOT NULL
+          AND m.id <> tasks.published_by AND m.id <> tasks.claimed_by
+        ORDER BY (SELECT count(*) FROM tasks a WHERE a.arbiter_id = m.id), random() LIMIT 1)
+      WHERE id = ${id} AND household_id = ${me.household_id} AND status = 'rejected' AND appealed = false AND claimed_by = ${me.id}
+      RETURNING id, arbiter_id`;
+    if (!task) return fail(c, 409, 'not_allowed');
+    await log(me.household_id, id, me.id, 'appealed');
+    if (task.arbiter_id) await log(me.household_id, id, task.arbiter_id, 'arbiter_assigned');
+    return c.json({ task: await oneTask(me.household_id, id) });
+  });
+
+  // Points are credited by this one statement, and task_id is UNIQUE in the ledger.
+  const credit = async (id, hid, note) => (await sql`
+    WITH done AS (
+      UPDATE tasks SET status = 'completed', verdict_note = ${note}
+      WHERE id = ${id} AND household_id = ${hid} AND status IN ('pending_verification', 'needs_review')
+      RETURNING id, claimed_by, points)
+    INSERT INTO points_ledger (task_id, member_id, points) SELECT id, claimed_by, points FROM done RETURNING task_id`).length === 1;
+
+  api.post('/tasks/:id/submit', member, async (c) => {
+    const id = taskId(c);
+    const me = c.get('me');
+    if (!id) return fail(c, 404, 'not_found');
+    const photo = await loadPhoto(me.household_id, (await c.req.json().catch(() => ({}))).photoId);
+    if (!photo || photo.uploaded_by !== me.id) return fail(c, 400, 'photo_required');
+    const [used] = await sql`SELECT 1 FROM tasks WHERE before_photo_id = ${photo.id} OR after_photo_id = ${photo.id}`;
+    if (used) return fail(c, 400, 'photo_used');
+
+    const [task] = await sql`
+      UPDATE tasks SET status = 'pending_verification', after_photo_id = ${photo.id}, verdict_note = NULL
+      WHERE id = ${id} AND household_id = ${me.household_id} AND claimed_by = ${me.id}
+        AND status IN ('claimed', 'rejected') AND appealed = false RETURNING id, title, before_photo_id`;
+    if (!task) return fail(c, 409, 'not_allowed');
+    await log(me.household_id, id, me.id, 'submitted');
+
+    let result;
+    try {
+      const before = await loadPhoto(me.household_id, task.before_photo_id);
+      result = await ai.verify(before, photo, task);
+    } catch {
+      await sql`UPDATE tasks SET status = 'claimed', after_photo_id = NULL WHERE id = ${id} AND status = 'pending_verification'`;
+      return fail(c, 502, 'ai_unavailable');
+    }
+
+    const { verdict, reason } = result;
+    if (verdict === 'approved') {
+      await credit(id, me.household_id, reason);
+      await log(me.household_id, id, me.id, 'completed', reason);
+    } else if (verdict === 'retake') {
+      await sql`UPDATE tasks SET status = 'claimed', after_photo_id = NULL, verdict_note = ${reason} WHERE id = ${id}`;
+      await log(me.household_id, id, me.id, 'retake', reason);
+    } else if (verdict === 'rejected') {
+      await sql`UPDATE tasks SET status = 'rejected', verdict_note = ${reason} WHERE id = ${id}`;
+      await log(me.household_id, id, me.id, 'rejected', reason);
+    } else {
+      await sql`UPDATE tasks SET status = 'needs_review', verdict_note = ${reason} WHERE id = ${id}`;
+      await log(me.household_id, id, me.id, 'needs_review', reason);
+    }
+    return c.json({ verdict, reason, demo: result.demo ?? false, task: await oneTask(me.household_id, id) });
+  });
+
+  // ---- human review -----------------------------------------------------------------
+  api.get('/review', member, async (c) => {
+    const me = c.get('me');
+    return c.json({ tasks: await tasksOf(me.household_id, { status: 'needs_review', notClaimedBy: me.id, reviewer: me.id }) });
+  });
+
+  // The arbiter decides a dispute. A chore with no arbiter (the AI was unsure, or the home has no
+  // third member) can be decided by any member except the person who did it.
+  api.post('/tasks/:id/review', member, async (c) => {
+    const id = taskId(c);
+    const me = c.get('me');
+    const body = await c.req.json().catch(() => ({}));
+    const decision = body.decision;
+    const note = clean(body.note, 200) || null;
+    if (!id || !['approve', 'reject'].includes(decision)) return fail(c, 400, 'invalid');
+    const [task] = await sql`SELECT claimed_by, status, arbiter_id FROM tasks WHERE id = ${id} AND household_id = ${me.household_id}`;
+    if (!task) return fail(c, 404, 'not_found');
+    if (task.status !== 'needs_review' || task.claimed_by === me.id) return fail(c, 409, 'not_allowed');
+    if (task.arbiter_id && task.arbiter_id !== me.id) return fail(c, 403, 'not_arbiter');
+    if (decision === 'approve') {
+      if (!(await credit(id, me.household_id, note ?? 'אושר בבדיקה אנושית'))) return fail(c, 409, 'not_allowed');
+      if (note) await sql`UPDATE tasks SET arbiter_note = ${note} WHERE id = ${id}`;
+      await log(me.household_id, id, me.id, 'review_approved', note);
+      await log(me.household_id, id, task.claimed_by, 'completed');
+    } else {
+      const rows = await sql`UPDATE tasks SET status = 'rejected', verdict_note = ${note ?? 'לא אושר בבדיקה אנושית'}, arbiter_note = ${note}
+        WHERE id = ${id} AND status = 'needs_review' AND claimed_by <> ${me.id}
+          AND (arbiter_id IS NULL OR arbiter_id = ${me.id}) RETURNING id`;
+      if (rows.length !== 1) return fail(c, 409, 'not_allowed');
+      await log(me.household_id, id, me.id, 'review_rejected');
+    }
+    return c.json({ task: await oneTask(me.household_id, id) });
+  });
+
+  app.route('/api', api);
+  app.onError((err, c) => {
+    console.error(err);
+    return c.json({ error: 'server_error' }, 500);
+  });
+  return app;
+}

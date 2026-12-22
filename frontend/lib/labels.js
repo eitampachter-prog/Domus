@@ -1,0 +1,53 @@
+export const CATEGORIES = { cleaning: 'ניקיון', shopping: 'קניות', bills: 'חשבונות', maintenance: 'תחזוקה', other: 'אחר' };
+export const COMPLEXITY = { low: 'נמוכה', medium: 'בינונית', high: 'גבוהה' };
+export const LEVELS = ['low', 'medium', 'high'];
+
+// Every status has an icon and text, never color alone.
+export const STATUS = {
+  open: ['🟢', 'פתוחה', 'open'],
+  claimed: ['👤', 'נלקחה', 'claimed'],
+  pending_verification: ['⏳', 'ממתינה לאימות', 'claimed'],
+  needs_review: ['🔎', 'בבדיקה נוספת', 'claimed'],
+  completed: ['✅', 'הושלמה', 'completed'],
+  rejected: ['↩️', 'לא אושרה', 'rejected'],
+  cancelled: ['✖️', 'בוטלה', 'completed'],
+};
+
+export const MESSAGES = {
+  published: 'המטלה פורסמה',
+  claimed: 'לקחתם את המטלה',
+  released: 'המטלה חזרה ללוח',
+  cancelled: 'המטלה בוטלה',
+  appealed: 'ביקשתם בדיקה נוספת. שותף שלא מעורב במחלוקת יכריע בה',
+  reviewed: 'ההחלטה נשמרה',
+  taken: 'המטלה כבר נלקחה על ידי שותף אחר, או שאי אפשר לקחת אותה',
+  failed: 'הפעולה לא בוצעה. ייתכן שמישהו כבר טיפל במטלה',
+  renamed: 'השם עודכן',
+  rotated: 'קוד ההזמנה הוחלף',
+  invalid: 'חסרים פרטים',
+};
+
+// Neutral wording: events describe what happened, never who was right or wrong.
+export function eventText(e) {
+  const who = e.member_name ?? 'שותף';
+  const task = e.task_title ? ` "${e.task_title}"` : '';
+  switch (e.type) {
+    case 'published': return `${who} פרסם/ה את המטלה${task}`;
+    case 'claimed': return `${who} לקח/ה את המטלה${task}`;
+    case 'released': return `${who} החזיר/ה את המטלה${task} ללוח`;
+    case 'cancelled': return `${who} ביטל/ה את המטלה${task}`;
+    case 'submitted': return `${who} הגיש/ה תמונת After${task ? ` למטלה${task}` : ''}`;
+    case 'retake': return `נדרשת תמונה נוספת${task ? ` במטלה${task}` : ''}`;
+    case 'rejected': return `הבדיקה לא אישרה את הביצוע${task ? ` של${task}` : ''}`;
+    case 'needs_review': return `המטלה${task} ממתינה לבדיקה אנושית`;
+    case 'appealed': return `${who} ביקש/ה בדיקה נוספת${task ? ` על${task}` : ''}`;
+    case 'arbiter_assigned': return `${who} נבחר/ה לבורר${task ? ` במטלה${task}` : ''}`;
+    case 'review_approved': return `${who} אישר/ה בבדיקה את המטלה${task}`;
+    case 'review_rejected': return `${who} בדק/ה את המטלה${task} והיא לא אושרה`;
+    case 'completed': return `המטלה${task} הושלמה והנקודות נזקפו`;
+    default: return `${who}: ${e.type}`;
+  }
+}
+
+export const when = (iso) =>
+  new Date(iso).toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem', dateStyle: 'short', timeStyle: 'short' });
