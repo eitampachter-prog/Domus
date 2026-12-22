@@ -133,6 +133,16 @@ test('claiming: not your own, only once, and two at once give one winner', async
   assert.deepEqual(results.map((r) => r.status).sort(), [200, 409]);
 });
 
+test('the dev-only switch lets a publisher claim their own chore, and nothing else changes', async () => {
+  const solo = createApp({ sql, verify, ai: createAi({}), allowSelfClaim: true });
+  const id = await newTask('ann');
+  assert.equal((await call('ann', 'POST', `/api/tasks/${id}/claim`)).status, 409); // normal app: still refused
+  assert.equal((await call('ann', 'POST', `/api/tasks/${id}/claim`, undefined, solo)).status, 200);
+  assert.equal((await call('ann', 'GET', `/api/tasks/${id}`, undefined, solo)).body.selfClaim, true);
+  assert.equal((await call('ann', 'GET', `/api/tasks/${id}`)).body.selfClaim, false);
+  assert.equal((await call('zed', 'POST', `/api/tasks/${id}/claim`, undefined, solo)).status, 409); // other household, and already claimed
+});
+
 test('release and cancel follow ownership', async () => {
   const id = await newTask('ann');
   await call('ben', 'POST', `/api/tasks/${id}/claim`);

@@ -21,7 +21,7 @@ export default async function TaskPage({ params, searchParams }) {
   const { msg } = await searchParams;
   const r = await api(`/tasks/${/^\d{1,9}$/.test(id) ? id : 0}`);
   if (!r.ok) notFound();
-  const { task: t, events, me } = r.data;
+  const { task: t, events, me, selfClaim } = r.data;
   const mine = t.claimed_by === me.id;
   const publisher = t.published_by === me.id;
   // The arbiter decides a dispute. With no arbiter, anyone but the person who did the chore may.
@@ -41,7 +41,9 @@ export default async function TaskPage({ params, searchParams }) {
       </div>
 
       <div className="actions">
-        {t.status === 'open' && !publisher && <Act id={t.id} action={claimTask}>לקחת משימה</Act>}
+        {t.status === 'open' && (!publisher || selfClaim) && <Act id={t.id} action={claimTask}>לקחת משימה</Act>}
+        {t.status === 'open' && publisher && selfClaim && <p className="notice">מצב בדיקה (סביבת dev): אפשר לקחת מטלה שפרסמתם בעצמכם. בגרסה האמיתית שותף אחר לוקח אותה.</p>}
+        {t.status === 'open' && publisher && !selfClaim && <p>שותף אחר בבית צריך לקחת את המטלה. אפשר להזמין אותו עם קוד ההזמנה במסך ההגדרות.</p>}
         {['open', 'claimed'].includes(t.status) && publisher && <Act id={t.id} action={cancelTask} secondary>ביטול המטלה</Act>}
         {t.status === 'claimed' && mine && <a className="button" href={`/tasks/${t.id}/complete`}>סיימתי: תמונת After</a>}
         {t.status === 'rejected' && mine && !t.appealed && (

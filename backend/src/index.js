@@ -8,6 +8,7 @@ const app = createApp({
   sql: neon(process.env.DATABASE_URL),
   verify: createVerifier({ jwksUrl: process.env.NEON_AUTH_JWKS_URL, issuer: process.env.AUTH_ISSUER }),
   ai: createAi(),
+  allowSelfClaim: process.env.ALLOW_SELF_CLAIM === '1',
 });
 
 const port = Number(process.env.PORT ?? 4000);

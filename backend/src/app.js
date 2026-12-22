@@ -12,7 +12,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /**
  * @param {{ sql: any, verify: (token: string) => Promise<{id: string}>, ai: any }} deps
  */
-export function createApp({ sql, verify, ai }) {
+// allowSelfClaim is a test switch for dev environments only: it lets one person try the whole flow alone.
+export function createApp({ sql, verify, ai, allowSelfClaim = false }) {
   const app = new Hono();
   app.get('/health', (c) => c.json({ ok: true }));
 
@@ -166,7 +167,7 @@ export function createApp({ sql, verify, ai }) {
     if (!task) return fail(c, 404, 'not_found');
     const events = await sql`SELECT e.type, e.note, e.created_at, m.name AS member_name FROM events e
       LEFT JOIN members m ON m.id = e.member_id WHERE e.task_id = ${id} ORDER BY e.id`;
-    return c.json({ task, events, me });
+    return c.json({ task, events, me, selfClaim: allowSelfClaim });
   });
 
   api.get('/ledger', member, async (c) => {
@@ -259,7 +260,7 @@ export function createApp({ sql, verify, ai }) {
 
   api.post('/tasks/:id/claim', member, transition('claimed', async (id, me) => (await sql`
     UPDATE tasks SET status = 'claimed', claimed_by = ${me.id}
-    WHERE id = ${id} AND household_id = ${me.household_id} AND status = 'open' AND published_by <> ${me.id} RETURNING id`).length === 1));
+    WHERE id = ${id} AND household_id = ${me.household_id} AND status = 'open' AND (published_by <> ${me.id} OR ${allowSelfClaim}::boolean) RETURNING id`).length === 1));
 
   api.post('/tasks/:id/release', member, transition('released', async (id, me) => (await sql`
     UPDATE tasks SET status = 'open', claimed_by = NULL, after_photo_id = NULL, verdict_note = NULL, appealed = false,
