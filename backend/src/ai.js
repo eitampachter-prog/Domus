@@ -81,7 +81,7 @@ export function createAi(env = process.env, fetchImpl = fetch) {
   if (env.GEMINI_API_KEY) {
     return gatewayAi({
       baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', path: '/chat/completions',
-      token: env.GEMINI_API_KEY, model: env.AI_MODEL ?? 'gemini-2.5-flash-lite', fetchImpl,
+      token: env.GEMINI_API_KEY, model: env.AI_MODEL ?? 'gemini-3.5-flash-lite', fetchImpl,
     });
   }
   return demoAi();
