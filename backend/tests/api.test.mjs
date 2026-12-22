@@ -101,6 +101,13 @@ test('publishing: points come from the table; the suggestion can move one level 
   assert.equal((await call('ann', 'POST', '/api/tasks', { title: 'x', category: 'cleaning', complexity: 'low' })).status, 400);
 });
 
+test('a photo that skipped the AI estimate cannot be published, so points cannot be inflated', async () => {
+  const photoId = await photoFor('ann');
+  const r = await call('ann', 'POST', '/api/tasks', { title: 'x', category: 'maintenance', complexity: 'high', photoId });
+  assert.equal(r.status, 400);
+  assert.equal(r.body.error, 'analysis_required');
+});
+
 test('a Before photo the AI cannot read asks for a retake and cannot be published', async () => {
   const tiny = await photoFor('ann', jpeg(200));
   const r = await call('ann', 'POST', '/api/ai/analyze', { photoId: tiny });

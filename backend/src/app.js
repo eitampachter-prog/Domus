@@ -235,6 +235,8 @@ export function createApp({ sql, verify, ai, allowSelfClaim = false }) {
     if (!photo || photo.uploaded_by !== me.id) return fail(c, 400, 'photo_required');
     const [used] = await sql`SELECT 1 FROM tasks WHERE before_photo_id = ${photo.id} OR after_photo_id = ${photo.id}`;
     if (used) return fail(c, 400, 'photo_used');
+    // Points come from the AI estimate the user may move one level, so the photo must have been analysed.
+    if (!photo.analysis) return fail(c, 400, 'analysis_required');
     // A photo the AI could not read must be retaken, so the client cannot publish around that screen.
     if (photo.analysis?.retake) return fail(c, 400, 'retake_required');
     // The AI suggestion was stored with the photo, so the client cannot invent one.
