@@ -9,7 +9,7 @@ Status: ✅ = in the project, ⏳ = not created yet. Screens 23–25 cover the d
 
 ### 01 Onboarding ⏳
 HTML מקומי (כחול, לא ב־Stitch): [`design/onboarding/`](design/onboarding/)
-Domus app – Onboarding welcome screen. Hebrew, fully RTL (dir="rtl"). Playful illustration of three roommates in a cozy apartment with a mint "⚡ +35" badge. Logo "Domus". Headline "הבית המשותף, הוגן יותר". Body "מתעדים מטלות בתמונה, ה־AI מעריך את המאמץ, וכל אחד מקבל נקודות על התרומה שלו." Feature rows: "📸 צלמו לפני ואחרי", "🤖 הערכת מאמץ חכמה", "🏆 זירת קארמה ביתית". Button "בואו נתחיל", link "כבר יש לי חשבון – התחברות".
+Domus app – Onboarding welcome screen. Hebrew, fully RTL (dir="rtl"). Playful illustration of three roommates in a cozy apartment with a mint "⚡ +35" badge. Logo "Domus". Headline "שותפים, על מלא". Body "מתעדים מטלות בתמונה, ה־AI מעריך את המאמץ, וכל אחד מקבל נקודות על התרומה שלו." Feature rows: "📸 צלמו לפני ואחרי", "🤖 הערכת מאמץ חכמה", "🏆 זירת קארמה ביתית". Button "בואו נתחיל", link "כבר יש לי חשבון – התחברות".
 
 ### 02 Sign up ⏳
 Domus app – Sign up screen. Hebrew, fully RTL (dir="rtl"). Back arrow on the right. Title "יצירת חשבון", subtitle "רק כמה פרטים ואתם בפנים 🏡". Round avatar picker with camera badge. Fields with right-aligned Hebrew labels: "שם פרטי" (נועה), "אימייל" (noa@example.com, LTR), "סיסמה" (masked, eye icon). Checkbox "אני מסכים/ה לתנאי השימוש ולמדיניות הפרטיות". Primary button "המשך". Divider "או". Buttons "המשך עם Google", "המשך עם Apple". Bottom link "כבר רשומים? התחברות".
