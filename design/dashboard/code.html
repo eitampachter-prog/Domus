@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+
+<html class="light" dir="rtl" lang="he"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Domus</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "outline-variant": "#c3c6d5",
+            "error-container": "#ffdad6",
+            "on-tertiary": "#ffffff",
+            "secondary-fixed": "#dae2ff",
+            "on-error": "#ffffff",
+            "on-error-container": "#93000a",
+            "surface-tint": "#2459bd",
+            "primary-fixed-dim": "#b1c5ff",
+            "on-tertiary-fixed-variant": "#624000",
+            "surface-container-low": "#f2f3fc",
+            "inverse-on-surface": "#eff0f9",
+            "on-secondary-fixed-variant": "#37466c",
+            "tertiary": "#825500",
+            "on-surface-variant": "#434653",
+            "on-secondary-fixed": "#081a3e",
+            "tertiary-fixed-dim": "#ffb94e",
+            "surface-dim": "#d8d9e2",
+            "surface-variant": "#e1e2eb",
+            "surface-bright": "#f9f9ff",
+            "on-tertiary-fixed": "#291800",
+            "on-secondary": "#ffffff",
+            "on-tertiary-container": "#0a0400",
+            "on-surface": "#191c22",
+            "on-background": "#191c22",
+            "primary": "#2157bb",
+            "secondary-fixed-dim": "#b6c6f3",
+            "surface-container-lowest": "#ffffff",
+            "primary-container": "#4170d5",
+            "on-primary": "#ffffff",
+            "outline": "#737784",
+            "surface-container": "#ecedf6",
+            "background": "#f9f9ff",
+            "tertiary-fixed": "#ffddb2",
+            "inverse-surface": "#2e3037",
+            "secondary-container": "#c2d1ff",
+            "on-primary-fixed-variant": "#00419e",
+            "on-secondary-container": "#4a5980",
+            "primary-fixed": "#dae2ff",
+            "error": "#ba1a1a",
+            "surface-container-high": "#e7e8f1",
+            "inverse-primary": "#b1c5ff",
+            "secondary": "#4f5d85",
+            "on-primary-container": "#fefcff",
+            "tertiary-container": "#a26c00",
+            "on-primary-fixed": "#001946",
+            "surface": "#f9f9ff",
+            "surface-container-highest": "#e1e2eb"
+          },
+          "borderRadius": {
+            "DEFAULT": "1rem",
+            "lg": "2rem",
+            "xl": "3rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin": "1.5rem",
+            "margin-mobile": "1rem",
+            "space-xs": "0.25rem",
+            "gutter": "1rem",
+            "space-lg": "1.5rem",
+            "space-xl": "2rem",
+            "gutter-mobile": "0.75rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem"
+          },
+          "fontFamily": {
+            "title-md": ["Rubik"],
+            "headline-lg": ["Rubik"],
+            "body-lg": ["Rubik"],
+            "body-md": ["Rubik"],
+            "headline-xl-mobile": ["Rubik"],
+            "headline-lg-mobile": ["Rubik"],
+            "headline-xl": ["Rubik"],
+            "label-sm": ["Rubik"],
+            "title-lg": ["Rubik"],
+            "label-lg": ["Rubik"],
+            "label-md": ["Rubik"],
+            "headline-md": ["Rubik"]
+          },
+          "fontSize": {
+            "title-md": ["16px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "headline-lg": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-xl-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "headline-lg-mobile": ["22px", { "lineHeight": "30px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "headline-xl": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "title-lg": ["18px", { "lineHeight": "26px", "fontWeight": "600" }],
+            "label-lg": ["14px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "label-md": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
+            "headline-md": ["20px", { "lineHeight": "28px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Rubik', sans-serif;
+    }
+    .card-resting {
+      box-shadow: 0 4px 16px -2px rgba(117, 119, 127, 0.04), 0 2px 6px -1px rgba(117, 119, 127, 0.02);
+    }
+    .hero-glow {
+      box-shadow: 0 12px 28px -4px rgba(68, 115, 216, 0.08), 0 4px 12px -2px rgba(117, 119, 127, 0.03);
+    }
+    .amber-glow {
+      box-shadow: 0 8px 20px -2px rgba(209, 140, 0, 0.2);
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface text-on-surface min-h-screen pb-28 antialiased">
+<!-- TopAppBar -->
+<header class="sticky top-0 z-40 w-full bg-surface dark:bg-inverse-surface flex justify-between items-center px-4 py-3">
+<a aria-label="פרופיל נועה" class="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full hover:bg-surface-container active:scale-95 transition-all duration-200" href="#profile">
+<img class="w-10 h-10 rounded-full object-cover ring-2 ring-primary-fixed" data-alt="A warm, friendly portrait of a young woman in her mid-twenties with a gentle smile, soft natural morning light in a cozy modern apartment living room, wearing a casual light blue sweater. The aesthetic is bright, airy, and inviting with a clean contemporary light-mode color palette of soft whites and warm blues." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCTexZedWqdtfSrRo6WLpPtzLVon_n5mmevcYYD-3eScIG5akxE5qCfXC6sgPKr8RwktXuTDU5IRI2VCkl8pX0N_6_YuERp6EDWM4Yem_3Q_PCIL57QjxjhYQnQkWbHVaLP9bC7MdKf-dLzpLnIVtgtEy_qAPsVsBqUXi9O5tMT35Lfj8wjCF4oR3dfaj5HhZgd4BJJga3Gy74btGWkMsE24XbaDo-RJHESXylWLBc"/>
+</a>
+<span class="font-headline-lg-mobile text-headline-lg-mobile text-primary dark:text-inverse-primary tracking-tight">Domus</span>
+<button aria-label="הגדרות" class="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container hover:text-on-surface active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined">settings</span>
+</button>
+</header>
+<main class="max-w-md mx-auto px-margin-mobile pt-2 space-y-6">
+<!-- 1. Greeting & Household Badge -->
+<section class="space-y-2">
+<div class="inline-flex items-center gap-1.5 bg-secondary-fixed text-on-secondary-fixed px-3 py-1 rounded-full">
+<span class="material-symbols-outlined text-[16px]">home</span>
+<span class="font-label-md text-label-md">דירת הרצל 12</span>
+</div>
+<h1 class="font-headline-xl-mobile text-headline-xl-mobile text-on-surface">היי נועה, איזה כיף שחזרת!</h1>
+</section>
+<!-- 2. Prominent "הנקודות שלי" Hero Card -->
+<section class="bg-surface-container-lowest rounded-3xl p-5 border border-outline-variant/40 hero-glow space-y-4">
+<div class="flex items-center justify-between gap-4">
+<div class="space-y-1">
+<h2 class="font-title-md text-title-md text-on-surface-variant">הנקודות שלי</h2>
+<div class="font-headline-xl-mobile text-headline-xl-mobile text-primary">120 נק׳</div>
+<p class="font-body-md text-body-md text-on-surface-variant">רמה 7 · עוד 30 נק׳ לרמה 8</p>
+</div>
+<!-- Circular Progress Ring (~80%) with Star Icon -->
+<div class="relative w-20 h-20 flex items-center justify-center shrink-0">
+<svg class="w-20 h-20 -rotate-90" viewbox="0 0 80 80">
+<circle class="stroke-surface-container-high" cx="40" cy="40" fill="none" r="34" stroke-width="7"></circle>
+<circle class="stroke-primary" cx="40" cy="40" fill="none" r="34" stroke-dasharray="213.6" stroke-dashoffset="42.7" stroke-linecap="round" stroke-width="7"></circle>
+</svg>
+<div class="absolute inset-0 flex items-center justify-center">
+<span class="material-symbols-outlined text-tertiary text-[28px]" style="font-variation-settings: 'FILL' 1;">star</span>
+</div>
+</div>
+</div>
+<!-- Roommate Chips & Action Link -->
+<div class="flex items-center justify-between pt-2 border-t border-surface-container">
+<div class="flex items-center gap-2">
+<span class="inline-flex items-center gap-1 bg-surface-container-low text-on-surface px-3 py-1 rounded-full font-label-md text-label-md">
+            איתי 95
+          </span>
+<span class="inline-flex items-center gap-1 bg-surface-container-low text-on-surface px-3 py-1 rounded-full font-label-md text-label-md">
+            מאיה 80
+          </span>
+</div>
+<a class="min-h-[44px] inline-flex items-center gap-1 text-primary font-label-lg text-label-lg hover:bg-primary-fixed/40 px-2.5 rounded-full active:scale-95 transition-all" href="#points-history">
+<span>להיסטוריית הניקוד</span>
+<span class="material-symbols-outlined text-[18px]">chevron_left</span>
+</a>
+</div>
+</section>
+<!-- 3. Three Compact Stats Row -->
+<section class="grid grid-cols-3 gap-gutter-mobile">
+<div class="bg-surface-container-lowest rounded-2xl p-3 border border-outline-variant/40 card-resting flex flex-col items-center justify-center text-center gap-1.5">
+<span class="material-symbols-outlined text-primary text-[22px]">radio_button_unchecked</span>
+<span class="font-label-md text-label-md text-on-surface">1 פתוחה</span>
+</div>
+<div class="bg-surface-container-lowest rounded-2xl p-3 border border-outline-variant/40 card-resting flex flex-col items-center justify-center text-center gap-1.5">
+<span class="material-symbols-outlined text-tertiary text-[22px]">schedule</span>
+<span class="font-label-md text-label-md text-on-surface">2 בביצוע</span>
+</div>
+<div class="bg-surface-container-lowest rounded-2xl p-3 border border-outline-variant/40 card-resting flex flex-col items-center justify-center text-center gap-1.5">
+<span class="material-symbols-outlined text-secondary text-[22px]">check_circle</span>
+<span class="font-label-md text-label-md text-on-surface">22 הושלמו החודש</span>
+</div>
+</section>
+<!-- 4. Section "המטלות שלי" -->
+<section class="space-y-3">
+<h2 class="font-headline-md text-headline-md text-on-surface">המטלות שלי</h2>
+<div class="bg-surface-container-low rounded-3xl p-5 text-center space-y-4 border border-outline-variant/30">
+<div class="w-12 h-12 mx-auto rounded-full bg-primary-fixed text-on-primary-fixed flex items-center justify-center">
+<span class="material-symbols-outlined">task_alt</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant">אין לך כרגע מטלות. אפשר לבחור אחת מהלוח</p>
+<a class="min-h-[44px] inline-flex items-center justify-center bg-primary text-on-primary font-label-lg text-label-lg px-6 py-2.5 rounded-full hover:bg-primary-container active:scale-95 transition-all" href="#tasks-board">
+          ללוח המטלות
+        </a>
+</div>
+</section>
+<!-- 5. Section "מטלות בדירה" -->
+<section class="space-y-3">
+<div class="flex items-center justify-between">
+<h2 class="font-headline-md text-headline-md text-on-surface">מטלות בדירה</h2>
+<a class="min-h-[44px] inline-flex items-center gap-0.5 text-primary font-label-lg text-label-lg px-2 rounded-full hover:bg-primary-fixed/40 active:scale-95 transition-all" href="#all-tasks">
+<span>לכל המטלות</span>
+<span class="material-symbols-outlined text-[18px]">chevron_left</span>
+</a>
+</div>
+<div class="space-y-3">
+<!-- Row 1 -->
+<div class="bg-surface-container-lowest rounded-3xl p-4 border border-outline-variant/40 card-resting space-y-3">
+<div class="flex items-start justify-between gap-2">
+<a class="min-h-[44px] flex-1 flex items-center justify-between gap-2 group" href="#task-1">
+<div class="space-y-1">
+<h3 class="font-title-md text-title-md text-on-surface group-hover:text-primary transition-colors">קניות שבועיות בסופר</h3>
+<div class="flex items-center gap-2 flex-wrap">
+<span class="inline-flex items-center gap-1 bg-tertiary-fixed text-on-tertiary-fixed px-2.5 py-1 rounded-full font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px]">diamond</span>
+                    25 נק׳
+                  </span>
+<span class="inline-flex items-center gap-1 bg-secondary-fixed text-on-secondary-fixed px-2.5 py-1 rounded-full font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px]">radio_button_unchecked</span>
+                    פתוחה
+                  </span>
+</div>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant shrink-0">chevron_left</span>
+</a>
+</div>
+<div class="flex justify-end">
+<button class="min-h-[44px] inline-flex items-center justify-center bg-primary text-on-primary font-label-lg text-label-lg px-5 rounded-full hover:bg-primary-container active:scale-95 transition-all" type="button">
+              לקחת
+            </button>
+</div>
+</div>
+<!-- Row 2 -->
+<a class="min-h-[44px] bg-surface-container-lowest rounded-3xl p-4 border border-outline-variant/40 card-resting flex items-center justify-between gap-3 hover:border-primary/40 active:scale-[0.99] transition-all" href="#task-2">
+<div class="space-y-1.5">
+<h3 class="font-title-md text-title-md text-on-surface">תשלום ארנונה</h3>
+<div class="flex items-center gap-2 flex-wrap">
+<span class="inline-flex items-center gap-1 bg-tertiary-fixed text-on-tertiary-fixed px-2.5 py-1 rounded-full font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px]">diamond</span>
+                20 נק׳
+              </span>
+<span class="inline-flex items-center gap-1 bg-primary-fixed text-on-primary-fixed px-2.5 py-1 rounded-full font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px]">person</span>
+                נלקחה ע״י מאיה
+              </span>
+</div>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant shrink-0">chevron_left</span>
+</a>
+<!-- Row 3 -->
+<a class="min-h-[44px] bg-surface-container-lowest rounded-3xl p-4 border border-outline-variant/40 card-resting flex items-center justify-between gap-3 hover:border-primary/40 active:scale-[0.99] transition-all" href="#task-3">
+<div class="space-y-1.5">
+<h3 class="font-title-md text-title-md text-on-surface">ניקוי יסודי של האמבטיה</h3>
+<div class="flex items-center gap-2 flex-wrap">
+<span class="inline-flex items-center gap-1 bg-tertiary-fixed text-on-tertiary-fixed px-2.5 py-1 rounded-full font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px]">diamond</span>
+                35 נק׳
+              </span>
+<span class="inline-flex items-center gap-1 bg-tertiary-fixed text-on-tertiary-fixed px-2.5 py-1 rounded-full font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px]">schedule</span>
+                בביצוע ע״י איתי
+              </span>
+</div>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant shrink-0">chevron_left</span>
+</a>
+</div>
+</section>
+<!-- 6. Section "מה קורה בבית" -->
+<section class="space-y-3 pb-4">
+<h2 class="font-headline-md text-headline-md text-on-surface">מה קורה בבית</h2>
+<div class="space-y-2">
+<div class="bg-surface-container-lowest rounded-2xl p-3.5 border border-outline-variant/30 flex items-center justify-between gap-3">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-full bg-tertiary-fixed text-on-tertiary-fixed flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[18px]">cleaning_services</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface">איתי לקח אחריות על ניקוי יסודי של האמבטיה</p>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant shrink-0">לפני 10 דק׳</span>
+</div>
+<div class="bg-surface-container-lowest rounded-2xl p-3.5 border border-outline-variant/30 flex items-center justify-between gap-3">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-full bg-primary-fixed text-on-primary-fixed flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[18px]">add_task</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface">נועה פרסמה מטלה חדשה: ניקוי יסודי של האמבטיה</p>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant shrink-0">לפני 20 דק׳</span>
+</div>
+<div class="bg-surface-container-lowest rounded-2xl p-3.5 border border-outline-variant/30 flex items-center justify-between gap-3">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-full bg-secondary-fixed text-on-secondary-fixed flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[18px]">receipt_long</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface">מאיה לקחה את המטלה תשלום ארנונה</p>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant shrink-0">אתמול</span>
+</div>
+</div>
+</section>
+</main>
+<!-- 7. Fixed Bottom Tab Bar (ordered right to left in RTL) -->
+<nav aria-label="ניווט ראשי" class="fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-2 py-2 bg-surface-container-lowest dark:bg-inverse-surface rounded-t-lg shadow-lg dark:shadow-none">
+<!-- בית (Active) -->
+<a aria-current="page" class="min-w-[44px] min-h-[44px] flex flex-col items-center justify-center bg-primary-fixed dark:bg-primary-container text-on-primary-fixed dark:text-on-primary-container rounded-full px-3 py-1.5 active:scale-95 transition-all duration-200" href="#home">
+<span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;">home</span>
+<span class="font-label-sm text-label-sm">בית</span>
+</a>
+<!-- לוח מטלות -->
+<a class="min-w-[44px] min-h-[44px] flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-3 py-1.5 rounded-full hover:bg-surface-container active:scale-95 transition-all duration-200" href="#tasks">
+<span class="material-symbols-outlined text-[22px]">assignment</span>
+<span class="font-label-sm text-label-sm">לוח מטלות</span>
+</a>
+<!-- Central Raised "+" FAB -->
+<button aria-label="הוספת מטלה חדשה" class="w-12 h-12 min-w-[48px] min-h-[48px] -mt-5 flex items-center justify-center bg-primary text-on-primary rounded-full shadow-lg hover:bg-primary-container active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[28px]">add</span>
+</button>
+<!-- נקודות -->
+<a class="min-w-[44px] min-h-[44px] flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-3 py-1.5 rounded-full hover:bg-surface-container active:scale-95 transition-all duration-200" href="#points">
+<span class="material-symbols-outlined text-[22px]">stars</span>
+<span class="font-label-sm text-label-sm">נקודות</span>
+</a>
+<!-- פרופיל -->
+<a class="min-w-[44px] min-h-[44px] flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-3 py-1.5 rounded-full hover:bg-surface-container active:scale-95 transition-all duration-200" href="#profile">
+<span class="material-symbols-outlined text-[22px]">person</span>
+<span class="font-label-sm text-label-sm">פרופיל</span>
+</a>
+</nav>
+</body></html>

@@ -17,6 +17,7 @@ Domus app – Sign up screen. Hebrew, fully RTL (dir="rtl"). Back arrow on the r
 Domus app – Create or Join a Home screen. Hebrew, fully RTL (dir="rtl"). Stepper "שלב 2 מתוך 2". Title "איפה גרים? 🏠", subtitle "צרו בית חדש או הצטרפו לשותפים שלכם". Two big selectable cards: (1) "יצירת בית חדש" (selected) with house illustration, field "שם הבית: דירת הרצל 12" and type chips "דירת שותפים" (selected), "מעונות", "צוות / קבוצה". (2) "הצטרפות לבית קיים" with key icon and a 6-box invite code input "HRZ12K" (LTR). Info note "לאחר יצירת הבית תקבלו קוד הזמנה לשתף עם השותפים". Primary button "יצירת הבית".
 
 ### 04 Home Dashboard ✅ (two copies exist; keep one)
+עיצוב עדכני (בפרויקט Stitch "Domus AI Chore Tracker"): [`design/dashboard/`](design/dashboard/)
 
 ### 05 Before camera ⏳
 Domus app – Create Task: Before photo camera screen. Hebrew, fully RTL (dir="rtl"). Full-bleed camera viewfinder showing a messy bathroom sink with stained tiles. Top bar: close X, title "מטלה חדשה · צילום Before", flash icon. Corner framing guides and hint chip "מסגרו את האזור שצריך טיפול". Segmented toggle "📸 צילום מצב" (selected) / "🧾 מסמך / קבלה". Bottom: gallery button "מהגלריה", big white shutter button, link "ללא תמונה – יצירה ידנית". Stepper "1 צילום · 2 ניתוח AI · 3 אישור" step 1 active.
