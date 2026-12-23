@@ -20,6 +20,7 @@ HTML מקומי (כחול, לא ב־Stitch): [`design/home-setup/`](design/home-
 Domus app – Create or Join a Home screen. Hebrew, fully RTL (dir="rtl"). Stepper "שלב 2 מתוך 2". Title "איפה גרים?", subtitle "כדי לנהל מטלות ולצבור נקודות יחד עם השותפים, יוצרים דירה או מצטרפים לדירה קיימת.". Two equal cards: "יוצרים דירה חדשה" (house illustration, button "יצירת דירה") and "מצטרפים לדירה קיימת" (people illustration, button "הצטרפות לדירה"). Create flow: field "שם הדירה" (example "דירת הרצל 12"), optional photo, success with invite code "HRZ12K", copy and share. Join flow: title "מצטרפים לבית שלכם", 6-character code field, back link, friendly error; success with members נועה, איתי, מאיה. Both end at "כניסה למסך הבית".
 
 ### 04 Home Dashboard ✅ (two copies exist; keep one)
+עיצוב עדכני (בפרויקט Stitch "Domus AI Chore Tracker"): [`design/dashboard/`](design/dashboard/)
 
 ### 05 Before camera ⏳
 Domus app – Create Task: Before photo camera screen. Hebrew, fully RTL (dir="rtl"). Full-bleed camera viewfinder showing a messy bathroom sink with stained tiles. Top bar: close X, title "מטלה חדשה · צילום Before", flash icon. Corner framing guides and hint chip "מסגרו את האזור שצריך טיפול". Segmented toggle "📸 צילום מצב" (selected) / "🧾 מסמך / קבלה". Bottom: gallery button "מהגלריה", big white shutter button, link "ללא תמונה – יצירה ידנית". Stepper "1 צילום · 2 ניתוח AI · 3 אישור" step 1 active.
