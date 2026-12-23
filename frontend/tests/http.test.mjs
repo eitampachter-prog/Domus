@@ -26,7 +26,7 @@ after(() => server?.kill());
 const get = (path) => fetch(base + path, { redirect: 'manual' });
 
 test('every app page sends a signed-out visitor to sign-in', async () => {
-  for (const path of ['/', '/board', '/tasks/new', '/tasks/1', '/tasks/1/complete', '/review', '/points', '/activity', '/settings', '/join']) {
+  for (const path of ['/', '/board', '/tasks/new', '/tasks/1', '/tasks/1/complete', '/review', '/points', '/activity', '/settings', '/join', '/created']) {
     const r = await get(path);
     assert.equal(r.status, 307, path);
     assert.match(r.headers.get('location'), /\/auth\/sign-in$/, path);
@@ -41,7 +41,7 @@ test('photo routes need a session', async () => {
 });
 
 test('public pages render in Hebrew, right to left, with a skip link', async () => {
-  for (const path of ['/auth/sign-in', '/auth/sign-up', '/accessibility']) {
+  for (const path of ['/welcome', '/auth/sign-in', '/auth/sign-up', '/accessibility']) {
     const html = await (await get(path)).text();
     assert.match(html, /<html[^>]*lang="he"[^>]*dir="rtl"|<html[^>]*dir="rtl"[^>]*lang="he"/, path);
     assert.match(html, /href="#main"/, `${path} skip link`);

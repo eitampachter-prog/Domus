@@ -22,6 +22,7 @@ export async function signUp(_previous, form) {
   const name = text(form, 'name');
   const password = String(form.get('password'));
   if (password.length < 8) return { email, name, error: 'הסיסמה צריכה להכיל לפחות 8 תווים.' };
+  if (password !== String(form.get('confirm'))) return { email, name, error: 'שתי הסיסמאות לא זהות.' };
   const { error } = await auth.signUp.email({ email, name, password });
   if (error) return { email, name, error: message(error, 'ההרשמה לא הצליחה. ייתכן שכבר יש חשבון עם האימייל הזה.') };
   redirect('/join');

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { api } from '../../../lib/api.js';
-import { requireMe } from '../../../lib/session.js';
+import { requireMe, requireUser } from '../../../lib/session.js';
 import { renameMe, rotateCode } from '../../actions.js';
 import { signOut } from '../../auth/actions.js';
 import { Flash } from '../../components.js';
@@ -9,28 +9,51 @@ export const dynamic = 'force-dynamic';
 
 export default async function Settings({ searchParams }) {
   const me = await requireMe();
+  const user = await requireUser();
   const { msg } = await searchParams;
-  const { data } = await api('/household');
+  const [{ data }, dash] = await Promise.all([api('/household'), api('/dashboard')]);
+  const balance = dash.data.members.find((m) => m.id === me.id)?.balance ?? 0;
   return (
     <>
-      <h1>פרופיל והגדרות הבית</h1>
+      <h1 className="sr">פרופיל והגדרות הבית</h1>
       <Flash code={msg} />
-      <section aria-labelledby="prof">
-        <h2 id="prof">הפרופיל שלי</h2>
-        <form action={renameMe} className="new">
-          <label>השם שלי <input name="name" defaultValue={me.name} required maxLength={40} /></label>
-          <button>שמירה</button>
-        </form>
+      <section aria-labelledby="prof" className="box">
+        <div className="who">
+          <span className="av" aria-hidden="true">{me.name[0]}</span>
+          <div><h2 id="prof">{me.name}</h2><p dir="ltr">{user.email}</p></div>
+        </div>
+        <details>
+          <summary className="button soft">עריכת פרופיל</summary>
+          <form action={renameMe} className="new">
+            <label>השם שלי <input name="name" defaultValue={me.name} required maxLength={40} /></label>
+            <button>שמירה</button>
+          </form>
+        </details>
       </section>
-      <section aria-labelledby="home">
+      <section aria-labelledby="home" className="box">
         <h2 id="home">{data.household.name}</h2>
+        <p>{data.members.length} שותפים בדירה</p>
+        <ul className="people">
+          {data.members.map((m) => (
+            <li key={m.id} className="pill">
+              <span className="av soft" aria-hidden="true">{m.name[0]}</span>
+              {m.name}{m.id === me.id ? ' (אני)' : ''}{m.is_admin ? ' · מנהל/ת הבית' : ''}
+            </li>
+          ))}
+        </ul>
         <p>קוד הזמנה לשותפים חדשים: <strong className="code" dir="ltr">{data.household.invite_code}</strong></p>
-        {me.is_admin && <form action={rotateCode}><button className="secondary">החלפת קוד ההזמנה</button></form>}
-        <h3>חברי הבית</h3>
-        <ul>{data.members.map((m) => <li key={m.id}>{m.name}{m.is_admin ? ' (מנהל/ת הבית)' : ''}</li>)}</ul>
-        <p><Link href="/activity">פעילות הבית</Link> · <Link href="/review">בדיקות ממתינות</Link></p>
+        {me.is_admin && <form action={rotateCode}><button className="soft">החלפת קוד ההזמנה</button></form>}
       </section>
-      <form action={signOut}><button className="secondary">התנתקות</button></form>
+      <section aria-labelledby="pts" className="box row amber">
+        <div><h2 id="pts">יתרת הנקודות שלי</h2><p className="total">{balance} נק׳</p></div>
+        <Link className="button secondary" href="/points">לפירוט הנקודות</Link>
+      </section>
+      <nav aria-label="עוד בדירה" className="box menu">
+        <Link href="/activity"><span>פעילות הדירה</span><span aria-hidden="true">‹</span></Link>
+        <Link href="/review"><span>בדיקות ממתינות</span><span aria-hidden="true">‹</span></Link>
+        <Link href="/accessibility"><span>הצהרת נגישות</span><span aria-hidden="true">‹</span></Link>
+      </nav>
+      <form action={signOut}><button className="secondary wide">התנתקות</button></form>
     </>
   );
 }
