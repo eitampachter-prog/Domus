@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Domus - פרופיל והגדרות</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{--primary:#2559be;--pill:#dae2ff;--ink:#1a1b25;--muted:#434654;--amber:#fdecd2;--line:#e6e6f0}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Rubik,sans-serif;background:#f9f8ff;color:var(--ink)}
+  main{max-width:430px;margin:0 auto;padding:12px 16px 112px;display:flex;flex-direction:column;gap:12px}
+  h1{color:var(--primary);text-align:center;font-size:22px;margin:4px 0}
+  h2{font-size:18px;margin:0}
+  p{margin:2px 0;color:var(--muted);font-size:14px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:14px}
+  .row{display:flex;align-items:center;gap:12px}
+  .grow{flex:1;min-width:0}
+  .av{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;background:var(--pill);font-weight:700;flex:none}
+  .av.big{width:56px;height:56px;font-size:24px;background:var(--primary);color:#fff}
+  button{font:inherit;cursor:pointer;min-height:44px;border-radius:999px;border:0;padding:0 16px;background:var(--pill);color:var(--ink);font-weight:500}
+  button.main{background:var(--primary);color:#fff}
+  .members{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;padding:0;list-style:none}
+  .members li{display:flex;align-items:center;gap:6px;background:#f2f2fb;border-radius:999px;padding:4px 10px}
+  .points{background:var(--amber)}
+  .points strong{display:block;font-size:24px}
+  .list{padding:4px 14px}
+  .list button{display:flex;width:100%;justify-content:space-between;align-items:center;background:none;border-radius:0;padding:0;border-bottom:1px solid var(--line);min-height:52px}
+  .list button:last-child{border-bottom:0}
+  .logout{background:#fff;border:1px solid #c5c6d6}
+  .nav{position:fixed;inset-inline:0;bottom:0;max-width:430px;margin:0 auto;display:flex;justify-content:space-around;align-items:center;padding:8px;background:#fff;border-radius:16px 16px 0 0;box-shadow:0 -4px 16px rgba(20,20,60,.08)}
+  .nav a{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:56px;min-height:44px;justify-content:center;padding:6px 8px;border-radius:999px;color:var(--muted);text-decoration:none;font-size:12px}
+  .nav a[aria-current]{background:var(--pill);color:var(--ink);font-weight:700}
+  .nav a.add{margin-top:-20px;color:var(--ink);padding:0 4px}
+  .nav a.add span{display:flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:50%;background:var(--primary);color:#fff;font-size:28px}
+  .nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  dialog{width:min(92vw,398px);border:0;border-radius:24px;padding:20px;color:var(--ink)}
+  dialog::backdrop{background:rgba(26,27,37,.45)}
+  dialog label{display:block;margin:12px 0;font-size:14px}
+  dialog label.check{display:flex;justify-content:space-between;min-height:44px;align-items:center}
+  input:not([type=checkbox]){display:block;width:100%;min-height:44px;margin-top:4px;padding:0 12px;border:1px solid #c5c6d6;border-radius:12px;font:inherit}
+  input[type=checkbox]{width:22px;height:22px;accent-color:var(--primary)}
+  .actions{display:flex;gap:8px;margin-top:16px}
+  .actions button{flex:1}
+  :focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+  #toast{position:fixed;bottom:96px;left:16px;right:16px;max-width:398px;margin:0 auto;background:var(--ink);color:#fff;border-radius:12px;padding:12px;text-align:center}
+  [hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+  <h1>Domus</h1>
+
+  <section class="card" aria-label="פרטים אישיים">
+    <div class="row">
+      <span class="av big" aria-hidden="true">נ</span>
+      <div class="grow"><h2 id="name">נועה</h2><p dir="ltr" style="text-align:right;overflow-wrap:anywhere" id="email">noa@example.com</p></div>
+    </div>
+    <button type="button" data-open="edit" style="width:100%;margin-top:12px">עריכת פרופיל</button>
+  </section>
+
+  <section class="card">
+    <div class="row">
+      <div class="grow"><h2>דירת הרצל 12</h2><p>3 שותפים בדירה</p></div>
+      <button type="button" data-open="home">פרטי הדירה</button>
+    </div>
+    <ul class="members">
+      <li><span class="av" aria-hidden="true">נ</span>נועה (את)</li>
+      <li><span class="av" aria-hidden="true">א</span>איתי</li>
+      <li><span class="av" aria-hidden="true">מ</span>מאיה</li>
+    </ul>
+  </section>
+
+  <section class="card points row">
+    <div class="grow"><p>יתרת הנקודות שלי</p><strong>120 נק׳</strong></div>
+    <button type="button" data-open="ledger" style="background:#fff">לפירוט הנקודות</button>
+  </section>
+
+  <section class="card list" aria-label="הגדרות">
+    <button type="button" data-open="edit">עריכת פרטים אישיים<span aria-hidden="true">‹</span></button>
+    <button type="button" data-open="alerts">ניהול התראות<span aria-hidden="true">‹</span></button>
+    <button type="button" data-open="privacy">הגדרות פרטיות<span aria-hidden="true">‹</span></button>
+    <button type="button" data-open="help">עזרה ותמיכה<span aria-hidden="true">‹</span></button>
+    <button type="button" data-open="terms">תנאי שימוש ומדיניות פרטיות<span aria-hidden="true">‹</span></button>
+  </section>
+
+  <button type="button" class="logout" data-open="logout">התנתקות</button>
+</main>
+
+<dialog id="edit" aria-labelledby="t-edit"><form method="dialog">
+  <h2 id="t-edit">עריכת פרופיל</h2>
+  <label>שם<input id="in-name" value="נועה" required></label>
+  <label>דוא"ל<input id="in-email" type="email" dir="ltr" value="noa@example.com" required></label>
+  <div class="actions"><button class="main" value="save">שמירה</button><button value="cancel" formnovalidate>ביטול</button></div>
+</form></dialog>
+
+<dialog id="home" aria-labelledby="t-home"><form method="dialog">
+  <h2 id="t-home">דירת הרצל 12</h2>
+  <p>נועה, איתי ומאיה</p><p>קוד הזמנה: <bdi dir="ltr">HRZ12K</bdi></p><p>ניהול החברות בדירה (מצב לדוגמה)</p>
+  <div class="actions"><button class="main">סגירה</button></div>
+</form></dialog>
+
+<dialog id="ledger" aria-labelledby="t-ledger"><form method="dialog">
+  <h2 id="t-ledger">מאזן הנקודות</h2>
+  <p>היתרה שלך: 120 נק׳</p><p>מסך פירוט הנקודות עדיין לא נבנה.</p>
+  <div class="actions"><button class="main">סגירה</button></div>
+</form></dialog>
+
+<dialog id="alerts" aria-labelledby="t-alerts"><form method="dialog">
+  <h2 id="t-alerts">ניהול התראות</h2>
+  <label class="check">מטלה חדשה בדירה<input type="checkbox" checked></label>
+  <label class="check">אימות ביצוע<input type="checkbox" checked></label>
+  <div class="actions"><button class="main">סגירה</button></div>
+</form></dialog>
+
+<dialog id="privacy" aria-labelledby="t-privacy"><form method="dialog">
+  <h2 id="t-privacy">הגדרות פרטיות</h2>
+  <label class="check">הצגת תמונת הפרופיל לשותפים<input type="checkbox" checked></label>
+  <div class="actions"><button class="main">סגירה</button></div>
+</form></dialog>
+
+<dialog id="help" aria-labelledby="t-help"><form method="dialog">
+  <h2 id="t-help">עזרה ותמיכה</h2><p>איך מקבלים נקודות? מצלמים, מבצעים ומאמתים.</p>
+  <div class="actions"><button class="main">סגירה</button></div>
+</form></dialog>
+
+<dialog id="terms" aria-labelledby="t-terms"><form method="dialog">
+  <h2 id="t-terms">תנאי שימוש ומדיניות פרטיות</h2><p>נוסח זמני לאב-טיפוס.</p>
+  <div class="actions"><button class="main">סגירה</button></div>
+</form></dialog>
+
+<dialog id="logout" aria-labelledby="t-logout"><form method="dialog">
+  <h2 id="t-logout">להתנתק מהחשבון?</h2>
+  <div class="actions"><button class="main" value="confirm">התנתקות</button><button value="cancel" autofocus>ביטול</button></div>
+</form></dialog>
+
+<div id="toast" role="status" hidden></div>
+
+<nav class="nav" aria-label="ניווט ראשי">
+  <a href="#home-screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg>בית</a>
+  <a href="#tasks"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v3H9zM7 5H5v16h14V5h-2M9 12h6M9 16h6"/></svg>לוח מטלות</a>
+  <a href="#new" class="add"><span aria-hidden="true">+</span>מטלה חדשה</a>
+  <a href="#points"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7l1.5 3.2 3.5.4-2.6 2.4.7 3.5-3.1-1.8-3.1 1.8.7-3.5L7 10.6l3.5-.4z"/></svg>נקודות</a>
+  <a href="#profile" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>פרופיל</a>
+</nav>
+<script>
+  const $=id=>document.getElementById(id);
+  function toast(text){$('toast').textContent=text;$('toast').hidden=false;clearTimeout(window.t);window.t=setTimeout(()=>$('toast').hidden=true,2500)}
+  document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{const d=$(b.dataset.open);d.returnValue='';d.showModal()});
+  $('edit').addEventListener('close',()=>{
+    if($('edit').returnValue==='save'){$('name').textContent=$('in-name').value;$('email').textContent=$('in-email').value;toast('הפרטים עודכנו (מצב הדגמה)')}
+    else{$('in-name').value=$('name').textContent;$('in-email').value=$('email').textContent}
+  });
+  $('logout').addEventListener('close',()=>{if($('logout').returnValue==='confirm')toast('התנתקת מהחשבון (מצב הדגמה)')});
+</script>
+</body>
+</html>
