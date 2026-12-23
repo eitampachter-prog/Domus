@@ -14,7 +14,8 @@ Domus app – Onboarding welcome screen. Hebrew, fully RTL (dir="rtl"). Playful 
 Domus app – Sign up screen. Hebrew, fully RTL (dir="rtl"). Back arrow on the right. Title "יצירת חשבון", subtitle "רק כמה פרטים ואתם בפנים 🏡". Round avatar picker with camera badge. Fields with right-aligned Hebrew labels: "שם פרטי" (נועה), "אימייל" (noa@example.com, LTR), "סיסמה" (masked, eye icon). Checkbox "אני מסכים/ה לתנאי השימוש ולמדיניות הפרטיות". Primary button "המשך". Divider "או". Buttons "המשך עם Google", "המשך עם Apple". Bottom link "כבר רשומים? התחברות".
 
 ### 03 Create / Join a home ⏳
-Domus app – Create or Join a Home screen. Hebrew, fully RTL (dir="rtl"). Stepper "שלב 2 מתוך 2". Title "איפה גרים? 🏠", subtitle "צרו בית חדש או הצטרפו לשותפים שלכם". Two big selectable cards: (1) "יצירת בית חדש" (selected) with house illustration, field "שם הבית: דירת הרצל 12" and type chips "דירת שותפים" (selected), "מעונות", "צוות / קבוצה". (2) "הצטרפות לבית קיים" with key icon and a 6-box invite code input "HRZ12K" (LTR). Info note "לאחר יצירת הבית תקבלו קוד הזמנה לשתף עם השותפים". Primary button "יצירת הבית".
+HTML מקומי (כחול, לא ב־Stitch): [`design/home-setup/`](design/home-setup/)
+Domus app – Create or Join a Home screen. Hebrew, fully RTL (dir="rtl"). Stepper "שלב 2 מתוך 2". Title "איפה גרים?", subtitle "כדי לנהל מטלות ולצבור נקודות יחד עם השותפים, יוצרים דירה או מצטרפים לדירה קיימת.". Two equal cards: "יוצרים דירה חדשה" (house illustration, button "יצירת דירה") and "מצטרפים לדירה קיימת" (people illustration, button "הצטרפות לדירה"). Create flow: field "שם הדירה" (example "דירת הרצל 12"), optional photo, success with invite code "HRZ12K", copy and share. Join flow: title "מצטרפים לבית שלכם", 6-character code field, back link, friendly error; success with members נועה, איתי, מאיה. Both end at "כניסה למסך הבית".
 
 ### 04 Home Dashboard ✅ (two copies exist; keep one)
 
