@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Domus - לוח מטלות (מצב ריק)</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{--primary:#2559be;--pill:#dae2ff;--ink:#1a1b25;--muted:#434654}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Rubik,sans-serif;background:#f9f8ff;color:var(--ink)}
+  .screen{max-width:430px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding:16px 20px 104px}
+  .brand{color:var(--primary);font-weight:700;font-size:22px;text-align:center;margin:0 0 12px}
+  h1{font-size:24px;margin:0}
+  main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;padding:24px 0}
+  main svg{width:min(56vw,220px);height:auto}
+  h2{font-size:22px;margin:8px 0 0}
+  p{margin:0;color:var(--muted);line-height:1.6;max-width:300px}
+  .cta{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;max-width:320px;min-height:48px;margin-top:8px;border-radius:999px;background:var(--primary);color:#fff;font-weight:700;text-decoration:none}
+  .second{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;color:var(--primary);font-weight:500;text-decoration:none}
+  .nav{position:fixed;inset-inline:0;bottom:0;max-width:430px;margin:0 auto;display:flex;justify-content:space-around;align-items:center;padding:8px;background:#fff;border-radius:16px 16px 0 0;box-shadow:0 -4px 16px rgba(20,20,60,.08)}
+  .nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:56px;min-height:44px;padding:6px 8px;border-radius:999px;color:var(--muted);text-decoration:none;font-size:12px}
+  .nav a[aria-current]{background:var(--pill);color:var(--ink);font-weight:700}
+  .nav a.add{margin-top:-20px;color:var(--ink);padding:0 4px}
+  .nav a.add span{display:flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:50%;background:var(--primary);color:#fff;font-size:28px}
+  .nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  a:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+  #new{position:fixed;bottom:100px;left:16px;right:16px;max-width:398px;margin:0 auto;background:var(--ink);color:#fff;border-radius:12px;padding:12px;text-align:center;display:none}
+  #new:target{display:block}
+</style>
+</head>
+<body>
+<div class="screen">
+  <p class="brand" style="max-width:none">Domus</p>
+  <h1>לוח מטלות</h1>
+  <main>
+    <svg viewBox="0 0 220 180" aria-hidden="true">
+      <circle cx="110" cy="94" r="84" fill="#eeeefb"/>
+      <path d="M40 84L110 30l70 54v74H40z" fill="#fff" stroke="#2559be" stroke-width="5" stroke-linejoin="round"/>
+      <rect x="72" y="84" width="76" height="60" rx="8" fill="#f4f6ff" stroke="#b9c7f3" stroke-width="3"/>
+      <g stroke="#2559be" stroke-width="3" fill="none"><circle cx="87" cy="101" r="4"/><circle cx="87" cy="115" r="4"/><circle cx="87" cy="129" r="4"/></g>
+      <path d="M99 101h34M99 115h26M99 129h30" stroke="#c9d0e8" stroke-width="5" stroke-linecap="round"/>
+      <path d="M184 40l4 10 10 4-10 4-4 10-4-10-10-4 10-4z" fill="#ffb020"/>
+    </svg>
+    <h2>אין מטלות פתוחות כרגע!</h2>
+    <p>נראה שהכול בשליטה. יש משהו חדש שכדאי להוסיף ללוח?</p>
+    <a class="cta" href="#new"><span aria-hidden="true">+</span>יצירת מטלה חדשה</a>
+    <a class="second" href="../dashboard/code.html">חזרה למסך הבית</a>
+  </main>
+</div>
+<div id="new" role="status">תהליך יצירת המטלה עדיין לא חלק מהמאגר (מצב הדגמה)</div>
+<nav class="nav" aria-label="ניווט ראשי">
+  <a href="../dashboard/code.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg>בית</a>
+  <a href="#tasks" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v3H9zM7 5H5v16h14V5h-2M9 12h6M9 16h6"/></svg>לוח מטלות</a>
+  <a href="#new" class="add"><span aria-hidden="true">+</span>מטלה חדשה</a>
+  <a href="#points"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7l1.5 3.2 3.5.4-2.6 2.4.7 3.5-3.1-1.8-3.1 1.8.7-3.5L7 10.6l3.5-.4z"/></svg>נקודות</a>
+  <a href="../profile/code.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>פרופיל</a>
+</nav>
+</body>
+</html>
