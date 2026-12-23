@@ -8,6 +8,7 @@ Status: ✅ = in the project, ⏳ = not created yet. Screens 23–25 cover the d
 ## Main flow
 
 ### 01 Onboarding ⏳
+HTML מקומי (כחול, לא ב־Stitch): [`design/onboarding/`](design/onboarding/)
 Domus app – Onboarding welcome screen. Hebrew, fully RTL (dir="rtl"). Playful illustration of three roommates in a cozy apartment with a mint "⚡ +35" badge. Logo "Domus". Headline "הבית המשותף, הוגן יותר". Body "מתעדים מטלות בתמונה, ה־AI מעריך את המאמץ, וכל אחד מקבל נקודות על התרומה שלו." Feature rows: "📸 צלמו לפני ואחרי", "🤖 הערכת מאמץ חכמה", "🏆 זירת קארמה ביתית". Button "בואו נתחיל", link "כבר יש לי חשבון – התחברות".
 
 ### 02 Sign up ⏳
