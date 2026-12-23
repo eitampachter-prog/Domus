@@ -46,7 +46,7 @@ export async function submitAfter(id, photoId) {
 export async function createHome(form) {
   await requireUser();
   const r = await api('/households', { method: 'POST', body: { name: text(form, 'name'), memberName: text(form, 'memberName') } });
-  redirect(r.ok ? '/' : `/join?error=${r.data.error ?? 'failed'}`);
+  redirect(r.ok ? '/created' : `/join?mode=create&error=${r.data.error ?? 'failed'}`);
 }
 
 export async function joinHome(form) {

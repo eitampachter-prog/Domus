@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { api } from '../../../lib/api.js';
 import { Empty, TaskCard } from '../../components.js';
+import { EMPTY_BOARD } from '../../art.js';
+import { Art } from '../../brand.js';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,9 +21,10 @@ export default async function Board({ searchParams }) {
         ))}
       </nav>
       {data.tasks.length ? <ul className="cards">{data.tasks.map((t) => <TaskCard key={t.id} task={t} />)}</ul> : (
-        <Empty title="אין כאן מטלות עדיין">
-          <p>הלוח ריק. מי יפתח את האתגר הראשון?</p>
-          <Link className="button" href="/tasks/new">מטלה חדשה</Link>
+        <Empty title={safe && safe !== 'open' ? 'אין כאן מטלות עדיין' : 'אין מטלות פתוחות כרגע!'} art={<Art svg={EMPTY_BOARD} width={220} />}>
+          <p>נראה שהכול בשליטה. יש משהו חדש שכדאי להוסיף ללוח?</p>
+          <Link className="button wide" href="/tasks/new">+ יצירת מטלה חדשה</Link>
+          <p><Link href="/">חזרה למסך הבית</Link></p>
         </Empty>
       )}
     </>

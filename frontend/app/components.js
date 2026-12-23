@@ -1,4 +1,5 @@
 import { CATEGORIES, COMPLEXITY, MESSAGES, STATUS, eventText, when } from '../lib/labels.js';
+import { claimTask } from './actions.js';
 
 export function Flash({ code }) {
   return <p role="status" className="message">{MESSAGES[code] ?? ''}</p>;
@@ -13,12 +14,16 @@ export function Points({ value }) {
   return <strong className="points"><span aria-hidden="true">⚡</span> {value} נק׳</strong>;
 }
 
-export function TaskCard({ task }) {
+// With meId, an open chore published by someone else can be claimed from the card.
+export function TaskCard({ task, meId }) {
   return (
     <li className="card">
       <h3><a href={`/tasks/${task.id}`}>{task.title}</a></h3>
       <p>{CATEGORIES[task.category]} · מורכבות {COMPLEXITY[task.complexity]} · <Points value={task.points} /></p>
       <p><StatusChip status={task.status} />{task.claimed_by_name ? ` · ${task.claimed_by_name}` : ''} · פורסם ע״י {task.published_by_name}</p>
+      {meId && task.status === 'open' && task.published_by !== meId && (
+        <form action={claimTask}><input type="hidden" name="id" value={task.id} /><button>לקחת</button></form>
+      )}
     </li>
   );
 }
@@ -41,10 +46,10 @@ export function Photo({ id, alt }) {
   return <img className="photo" src={`/photos/${id}`} alt={alt} loading="lazy" />;
 }
 
-export function Empty({ title, children }) {
+export function Empty({ title, art, children }) {
   return (
     <div className="empty">
-      <p className="empty-icon" aria-hidden="true">🏠</p>
+      {art ?? <p className="empty-icon" aria-hidden="true">🏠</p>}
       <h2>{title}</h2>
       {children}
     </div>
