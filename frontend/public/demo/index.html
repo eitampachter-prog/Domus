@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Domus · דמו אינטראקטיבי</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --indigo:#3D2FB0; --indigo-soft:#ECE9FB; --mint:#2EC4A0; --coral:#FF6B5B; --amber:#FFB020;
+  --mint-text:#0E7A60; --coral-text:#B23A2D; --amber-text:#8A5A00;
+  --ink:#1B1740; --muted:#5B5878; --line:#E3E0F2; --bg:#F4F2FB; --card:#fff;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Rubik,system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--indigo);outline-offset:2px}
+.skip{position:absolute;inset-inline-start:8px;top:-60px;background:var(--ink);color:#fff;padding:8px 12px;border-radius:8px;z-index:10}
+.skip:focus{top:8px}
+
+.stage{display:flex;gap:32px;justify-content:center;align-items:flex-start;padding:24px 16px;flex-wrap:wrap}
+.phone{width:390px;max-width:100%;height:800px;background:#fff;border:10px solid var(--ink);border-radius:38px;display:flex;flex-direction:column;overflow:hidden;position:relative}
+.phone main{flex:1;overflow-y:auto;padding:20px 18px 24px}
+h1{font-size:1.45rem;margin:0 0 4px;line-height:1.25}
+h1:focus{outline:none}
+h2{font-size:1.05rem;margin:22px 0 10px}
+p{margin:0 0 10px}
+.muted{color:var(--muted);font-size:.92rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px}
+.row{display:flex;align-items:center;gap:10px}
+.between{justify-content:space-between}
+.grow{flex:1;min-width:0}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;padding:10px 16px;border-radius:14px;border:2px solid var(--indigo);background:var(--indigo);color:#fff;font-weight:700;cursor:pointer;margin-top:10px}
+.btn.secondary{background:#fff;color:var(--indigo)}
+.btn.small{width:auto;min-height:44px;margin:0}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:.82rem;font-weight:700;padding:3px 10px;border-radius:999px;color:var(--ink);white-space:nowrap}
+.chip.open{background:#D5F4EC}
+.chip.claimed{background:var(--amber)}
+.chip.done{background:var(--mint)}
+.chip.info{background:var(--indigo-soft);color:var(--indigo)}
+.pts{font-weight:700;color:var(--mint-text)}
+.avatar{width:38px;height:38px;border-radius:50%;background:var(--indigo-soft);color:var(--indigo);display:grid;place-items:center;font-weight:700;flex:none}
+.hero{background:var(--indigo);color:#fff;border-radius:22px;padding:18px;margin:12px 0}
+.hero .big{font-size:2.4rem;font-weight:700;line-height:1}
+.hero .muted{color:#D9D5F7}
+.task{display:block;width:100%;text-align:start;cursor:pointer;background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:10px}
+.task:hover{border-color:var(--indigo)}
+.photo{height:150px;border-radius:16px;background:linear-gradient(135deg,#DDF6EF,#E4E0FA);display:grid;place-items:center;text-align:center;border:1px dashed #B9B3E6;margin:8px 0}
+.photo .ic{font-size:2.6rem;display:block}
+.tabbar{display:flex;border-top:1px solid var(--line);background:#fff;padding:6px 4px 8px}
+.tab{flex:1;min-height:56px;border:0;background:none;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:.74rem;color:var(--muted);cursor:pointer}
+.tab[aria-current=page]{color:var(--indigo);font-weight:700}
+.tab .ic{font-size:1.25rem}
+.tab.plus .ic{background:var(--indigo);color:#fff;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:1.6rem;margin-top:-18px;box-shadow:0 4px 10px rgba(61,47,176,.35)}
+.spinner{width:46px;height:46px;border-radius:50%;border:5px solid var(--indigo-soft);border-top-color:var(--indigo);animation:spin 1s linear infinite;margin:30px auto 14px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spinner{animation:none}}
+.opt{display:flex;align-items:center;gap:10px;min-height:48px;border:2px solid var(--line);border-radius:14px;padding:8px 12px;margin-bottom:8px;cursor:pointer;background:#fff;width:100%;text-align:start}
+.opt[aria-checked=true]{border-color:var(--indigo);background:var(--indigo-soft)}
+.opt[aria-disabled=true]{opacity:.5;cursor:not-allowed}
+input[type=text]{width:100%;min-height:48px;border:2px solid var(--line);border-radius:12px;padding:8px 12px;background:#fff}
+label{display:block;font-weight:500;margin:10px 0 4px}
+.tabs{display:flex;gap:8px;margin:10px 0 14px}
+.pill{min-height:44px;padding:6px 14px;border-radius:999px;border:2px solid var(--line);background:#fff;cursor:pointer}
+.pill[aria-pressed=true]{border-color:var(--indigo);background:var(--indigo-soft);color:var(--indigo);font-weight:700}
+.ledger{list-style:none;margin:0;padding:0}
+.ledger li{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.success{text-align:center;padding-top:26px}
+.success .badge{width:84px;height:84px;border-radius:50%;background:var(--mint);display:grid;place-items:center;font-size:2.6rem;margin:0 auto 12px}
+.count{font-size:3rem;font-weight:700;color:var(--mint-text)}
+
+.guide{width:340px;max-width:100%;background:#fff;border:1px solid var(--line);border-radius:22px;padding:20px}
+.guide h2{margin-top:0}
+.guide ol{list-style:none;margin:0;padding:0}
+.guide li{border:2px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px}
+.guide li.now{border-color:var(--indigo);background:var(--indigo-soft)}
+.guide li.done{border-color:var(--mint)}
+.guide .btn{margin-top:8px}
+.guide a{color:var(--indigo)}
+.toast{position:absolute;inset-inline:16px;bottom:78px;background:var(--ink);color:#fff;border-radius:14px;padding:10px 14px;font-size:.9rem}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">דלג לתוכן הראשי</a>
+<div class="stage">
+  <div class="phone" id="phone">
+    <main id="main" tabindex="-1"></main>
+    <nav class="tabbar" aria-label="ניווט ראשי" id="tabbar"></nav>
+  </div>
+  <aside class="guide" aria-labelledby="gt">
+    <h2 id="gt">מדריך הדגמה</h2>
+    <p class="muted">הדגמה מקומית עם נתוני דוגמה, בלי שרת. סיפור מלא בארבעה שלבים, או לחצו חופשי באפליקציה.</p>
+    <ol id="steps"></ol>
+    <button class="btn secondary" data-act="reset">איפוס ההדגמה</button>
+    <p class="muted" style="margin-top:14px">האפליקציה האמיתית:
+      <a href="https://frontend-production-cfb4e7ec.up.railway.app">production</a> ·
+      <a href="https://frontend-dev-c7c97400.up.railway.app">dev</a></p>
+  </aside>
+</div>
+
+<script>
+const CAT = {
+  cleaning: { name: 'ניקיון', icon: '🧽', pts: [10, 20, 35] },
+  shopping: { name: 'קניות', icon: '🛒', pts: [10, 15, 25] },
+  bills:    { name: 'חשבונות', icon: '🧾', pts: [15, 20, 30] },
+};
+const LEVEL = ['קלה', 'בינונית', 'גדולה'];
+const FLAGSHIP = 'ניקוי יסודי של האמבטיה';
+const NAMES = { noa: 'נועה', itai: 'איתי', maya: 'מאיה' };
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function fresh() {
+  return {
+    user: 'noa', screen: 'home', param: null, tab: 'all', flow: null, after: null, toast: '',
+    pts: { noa: 120, itai: 95, maya: 80 },
+    tasks: [
+      { id: 1, title: 'קניות שבועיות בסופר', cat: 'shopping', level: 2, pts: 25, status: 'open', by: 'maya', claimer: null },
+      { id: 2, title: 'תשלום ארנונה', cat: 'bills', level: 1, pts: 20, status: 'claimed', by: 'noa', claimer: 'maya' },
+    ],
+    nextId: 3,
+    ledger: [
+      { who: 'noa', delta: 20, text: 'ניקוי הסלון' },
+      { who: 'maya', delta: 15, text: 'קניות לשבת' },
+      { who: 'itai', delta: 20, text: 'תשלום חשבון מים' },
+    ],
+    activity: ['מאיה לקחה את "תשלום ארנונה"', 'מאיה פרסמה את "קניות שבועיות בסופר"'],
+  };
+}
+let S = fresh();
+const $ = (sel) => document.querySelector(sel);
+const flagship = () => S.tasks.find((t) => t.flagship);
+const task = (id) => S.tasks.find((t) => t.id === Number(id));
+
+function chip(t) {
+  if (t.status === 'open') return '<span class="chip open"><span aria-hidden="true">○</span> פתוחה</span>';
+  if (t.status === 'claimed') return '<span class="chip claimed"><span aria-hidden="true">◐</span> בביצוע</span>';
+  return '<span class="chip done"><span aria-hidden="true">✓</span> הושלמה</span>';
+}
+const photo = (label, icon) => `<div class="photo" role="img" aria-label="${esc(label)}"><div><span class="ic" aria-hidden="true">${icon}</span><span class="muted">${esc(label)}</span></div></div>`;
+const taskCard = (t) => `
+  <button class="task" data-act="open" data-id="${t.id}">
+    <div class="row between"><strong>${esc(t.title)}</strong><span class="pts">${t.pts} נק׳</span></div>
+    <div class="row between" style="margin-top:8px">${chip(t)}
+      <span class="muted">${CAT[t.cat].name} · ${esc(NAMES[t.by])}${t.claimer ? ' ← ' + esc(NAMES[t.claimer]) : ''}</span></div>
+  </button>`;
+
+/* ---------- screens ---------- */
+const screens = {
+  home() {
+    const mine = S.tasks.filter((t) => t.claimer === S.user && t.status === 'claimed');
+    const open = S.tasks.filter((t) => t.status === 'open' && t.by !== S.user);
+    return `
+      <p class="muted" style="margin:0">דירת הרצל 12</p>
+      <h1 data-focus tabindex="-1">שלום, ${esc(NAMES[S.user])}</h1>
+      <section class="hero" aria-label="הניקוד שלך">
+        <div class="muted">הניקוד שלך</div>
+        <div class="big">${S.pts[S.user]} <span style="font-size:1rem">נק׳</span></div>
+      </section>
+      <h2>המטלות שלי</h2>
+      ${mine.length ? mine.map(taskCard).join('') : '<p class="muted">אין מטלות בביצוע כרגע.</p>'}
+      <h2>מחכות בלוח</h2>
+      ${open.length ? open.map(taskCard).join('') : '<p class="muted">הלוח ריק כרגע, ואפשר לפרסם מטלה חדשה.</p>'}
+      <h2>פעילות בבית</h2>
+      <ul class="ledger">${S.activity.slice(0, 4).map((a) => `<li><span>${esc(a)}</span></li>`).join('')}</ul>`;
+  },
+  board() {
+    const list = S.tasks.filter((t) => S.tab === 'all' || (S.tab === 'open' && t.status === 'open') || (S.tab === 'mine' && (t.claimer === S.user || t.by === S.user)));
+    return `
+      <h1 data-focus tabindex="-1">לוח מטלות</h1>
+      <div class="tabs" role="group" aria-label="סינון">
+        ${[['all', 'הכול'], ['open', 'פתוחות'], ['mine', 'שלי']].map(([k, l]) => `<button class="pill" data-act="tab" data-k="${k}" aria-pressed="${S.tab === k}">${l}</button>`).join('')}
+      </div>
+      ${list.length ? list.map(taskCard).join('') : '<div class="card"><strong>אין כאן מטלות</strong><p class="muted">אפשר לפרסם מטלה חדשה בכפתור ה־+ למטה.</p></div>'}`;
+  },
+  new() {
+    const f = S.flow || (S.flow = { step: 'photo' });
+    if (f.step === 'photo') return `
+      <h1 data-focus tabindex="-1">צילום לפני</h1>
+      <p class="muted">צלמו את האזור לפני הניקוי. ה־AI יזהה את סוג המטלה ואת הכמות.</p>
+      ${photo('תמונה לדוגמה: אמבטיה לפני ניקוי', '🛁')}
+      <div class="card"><strong>טיפים לצילום טוב</strong>
+        <ul class="muted" style="margin:6px 0 0;padding-inline-start:18px"><li>תאורה טובה</li><li>קרוב מספיק לראות את הכלים</li><li>כל האזור בתוך הפריים</li></ul></div>
+      <button class="btn" data-act="shoot"><span aria-hidden="true">📷</span> צילום</button>`;
+    if (f.step === 'analyzing') return `
+      <h1 data-focus tabindex="-1">ה־AI בוחן את התמונה</h1>
+      <div class="spinner" role="status" aria-label="מנתח"></div>
+      <p class="muted" style="text-align:center">מזהה סוג מטלה וכמות…</p>`;
+    const first = !flagship();
+    const sug = first ? { title: FLAGSHIP, cat: 'cleaning', level: 2, amount: 'הרבה' } : { title: 'ניקוי המטבח', cat: 'cleaning', level: 1, amount: 'בינונית' };
+    f.sug = sug; if (f.level == null) f.level = sug.level; if (f.title == null) f.title = sug.title;
+    const pts = CAT[sug.cat].pts;
+    return `
+      <h1 data-focus tabindex="-1">אישור ניקוד</h1>
+      <div class="card">
+        <div class="row between"><span class="chip info"><span aria-hidden="true">✨</span> זיהוי AI</span>
+          <span class="muted">${CAT[sug.cat].name} · כמות: ${sug.amount}</span></div>
+        <label for="ttl">שם המטלה (אפשר לערוך)</label>
+        <input id="ttl" type="text" value="${esc(f.title)}" maxlength="60">
+      </div>
+      <h2 style="margin-top:6px">רמת מאמץ</h2>
+      <p class="muted">אפשר לשנות רמה אחת מההצעה של ה־AI, לא יותר.</p>
+      <div role="radiogroup" aria-label="רמת מאמץ">
+      ${pts.map((p, i) => {
+        const far = Math.abs(i - sug.level) > 1;
+        return `<button class="opt" role="radio" aria-checked="${f.level === i}" aria-disabled="${far}" data-act="level" data-l="${i}" ${far ? 'tabindex="-1"' : ''}>
+          <span class="grow">${LEVEL[i]}${i === sug.level ? ' <span class="chip info">הצעת AI</span>' : ''}${far ? ' <span class="muted">(רחוק מדי מההצעה)</span>' : ''}</span>
+          <span class="pts">${p} נק׳</span></button>`;
+      }).join('')}</div>
+      <button class="btn" data-act="publish">פרסום המטלה · ${pts[f.level]} נק׳</button>
+      <button class="btn secondary" data-act="go" data-to="home">ביטול</button>`;
+  },
+  task() {
+    const t = task(S.param); const me = S.user;
+    let actions = '';
+    if (t.status === 'open') {
+      actions = t.by === me
+        ? '<div class="card"><span class="chip info"><span aria-hidden="true">ℹ</span> שימו לב</span><p class="muted" style="margin:8px 0 0">אי אפשר לקחת מטלה שפרסמתם בעצמכם. מחכים שמישהו מהבית ייקח אותה.</p></div>'
+        : `<button class="btn" data-act="claim" data-id="${t.id}">לקחת את המטלה</button>`;
+    } else if (t.status === 'claimed') {
+      actions = t.claimer === me
+        ? `<button class="btn" data-act="after" data-id="${t.id}"><span aria-hidden="true">📷</span> צילום אחרי והגשה</button>
+           <button class="btn secondary" data-act="release" data-id="${t.id}">שחרור חזרה ללוח</button>`
+        : `<div class="card"><p class="muted" style="margin:0">${esc(NAMES[t.claimer])} בביצוע המטלה.</p></div>`;
+    } else {
+      actions = `<div class="card"><span class="chip done"><span aria-hidden="true">✓</span> אומתה</span><p class="muted" style="margin:8px 0 0">${t.pts} נקודות נוספו ל${esc(NAMES[t.claimer])}.</p></div>`;
+    }
+    return `
+      <button class="pill" data-act="go" data-to="board" style="margin-bottom:8px">→ חזרה ללוח</button>
+      <h1 data-focus tabindex="-1">${esc(t.title)}</h1>
+      <div class="row" style="margin:6px 0 10px">${chip(t)}<span class="pts">${t.pts} נק׳</span></div>
+      ${photo('תמונה לדוגמה: לפני', CAT[t.cat].icon)}
+      <div class="card"><div class="muted">פורסמה על ידי ${esc(NAMES[t.by])}${t.claimer ? ' · נלקחה על ידי ' + esc(NAMES[t.claimer]) : ''}</div>
+        <div class="muted">${CAT[t.cat].name} · רמה ${LEVEL[t.level]}</div></div>
+      ${actions}`;
+  },
+  complete() {
+    const t = task(S.param); const a = S.after || (S.after = { step: 'photo' });
+    if (a.step === 'photo') return `
+      <h1 data-focus tabindex="-1">צילום אחרי</h1>
+      <p class="muted">צלמו את אותו אזור אחרי הניקוי: ${esc(t.title)}.</p>
+      ${photo('תמונה לדוגמה: אחרי הניקוי', '✨')}
+      <button class="btn" data-act="submitAfter"><span aria-hidden="true">📷</span> צילום והגשה</button>`;
+    if (a.step === 'verifying') return `
+      <h1 data-focus tabindex="-1">בודקים את התוצאה</h1>
+      <div class="spinner" role="status" aria-label="בודק"></div>
+      <p class="muted" style="text-align:center">משווים בין לפני לאחרי…</p>`;
+    return `
+      <div class="success">
+        <div class="badge" aria-hidden="true">✓</div>
+        <h1 data-focus tabindex="-1">המטלה אומתה</h1>
+        <p class="muted">עבודה יפה, ${esc(NAMES[t.claimer])}. הניקוד התעדכן.</p>
+        <div class="card"><div class="muted">הניקוד של ${esc(NAMES[t.claimer])}</div>
+          <div class="count" id="count" aria-live="polite">${a.from}</div>
+          <div class="muted">+${t.pts} נק׳</div></div>
+      </div>
+      <button class="btn" data-act="go" data-to="points">לראות את הניקוד</button>
+      <button class="btn secondary" data-act="go" data-to="board">חזרה ללוח</button>`;
+  },
+  points() {
+    const rows = Object.keys(NAMES);
+    return `
+      <h1 data-focus tabindex="-1">נקודות</h1>
+      <p class="muted">הניקוד של כולם בבית. אין כאן מי ש"מנצח", הכול כדי לחלוק את העבודה.</p>
+      ${rows.map((k) => `<div class="card row"><div class="avatar" aria-hidden="true">${NAMES[k][0]}</div>
+        <div class="grow"><strong>${esc(NAMES[k])}${k === S.user ? ' (אני)' : ''}</strong></div><span class="pts">${S.pts[k]} נק׳</span></div>`).join('')}
+      <h2>יומן נקודות</h2>
+      <ul class="ledger">${S.ledger.map((l) => `<li><span>${esc(NAMES[l.who])} · ${esc(l.text)}</span><span class="pts">+${l.delta}</span></li>`).join('')}</ul>`;
+  },
+  profile() {
+    return `
+      <h1 data-focus tabindex="-1">פרופיל</h1>
+      <div class="card row"><div class="avatar" aria-hidden="true">${NAMES[S.user][0]}</div>
+        <div class="grow"><strong>${esc(NAMES[S.user])}</strong><div class="muted">דירת הרצל 12</div></div></div>
+      <h2>החלפת משתמש (להדגמה)</h2>
+      <p class="muted">באפליקציה האמיתית כל אחד מתחבר עם חשבון משלו.</p>
+      <div role="group" aria-label="החלפת משתמש">
+      ${Object.keys(NAMES).map((k) => `<button class="opt" role="radio" aria-checked="${S.user === k}" data-act="user" data-u="${k}"><span class="grow">${esc(NAMES[k])}</span>${S.user === k ? '<span class="chip info">מחובר/ת</span>' : ''}</button>`).join('')}
+      </div>`;
+  },
+};
+
+/* ---------- rendering ---------- */
+function render(focus = true) {
+  $('#main').innerHTML = screens[S.screen]() + (S.toast ? `<div class="toast" role="status">${esc(S.toast)}</div>` : '');
+  const cur = { home: 'home', board: 'board', task: 'board', new: 'new', complete: 'board', points: 'points', profile: 'profile' }[S.screen];
+  $('#tabbar').innerHTML = [['home', '🏠', 'בית'], ['board', '📋', 'לוח מטלות'], ['new', '+', 'מטלה חדשה', 'plus'], ['points', '⭐', 'נקודות'], ['profile', '👤', 'פרופיל']]
+    .map(([k, ic, l, c]) => `<button class="tab ${c || ''}" data-act="go" data-to="${k}" ${cur === k ? 'aria-current="page"' : ''}><span class="ic" aria-hidden="true">${ic}</span><span>${l}</span></button>`).join('');
+  renderGuide();
+  if (focus) { const h = $('[data-focus]'); if (h) h.focus({ preventScroll: true }); $('#main').scrollTop = 0; }
+  const c = $('#count'); if (c && S.after && S.after.animate) { S.after.animate = false; countUp(c, S.after.from, S.after.to); }
+}
+function go(to, param = null) {
+  if (to !== 'new') S.flow = null;
+  if (to !== 'complete') S.after = null;
+  S.screen = to; S.param = param; S.toast = ''; render();
+}
+function countUp(el, from, to) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = to; return; }
+  const t0 = performance.now();
+  const tick = (n) => { const p = Math.min(1, (n - t0) / 1100); el.textContent = Math.round(from + (to - from) * p); if (p < 1) requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+}
+function renderGuide() {
+  const f = flagship();
+  const done = [!!f, !!(f && f.claimer), !!(f && f.status === 'done'), !!(f && f.status === 'done')];
+  const now = done.indexOf(false);
+  const steps = [
+    ['נועה מפרסמת מטלה', 'צילום, זיהוי AI ואישור ניקוד', 'g1', 'התחלה'],
+    ['איתי לוקח את המטלה', 'בלוח, פרטי המטלה, לקיחה', 'g2', 'מעבר'],
+    ['איתי מגיש צילום אחרי', 'ה־AI מאמת והניקוד מתעדכן', 'g3', 'מעבר'],
+    ['הניקוד של איתי: 95 ← 130', 'יומן הנקודות', 'g4', 'מעבר'],
+  ];
+  $('#steps').innerHTML = steps.map(([t, d, k, b], i) => `<li class="${done[i] ? 'done' : i === now ? 'now' : ''}">
+    <strong>${done[i] ? '✓ ' : ''}${i + 1}. ${t}</strong><div class="muted">${d}</div>
+    <button class="btn secondary small" data-act="${k}">${b}</button></li>`).join('');
+}
+function say(msg) { S.toast = msg; }
+
+/* ---------- actions ---------- */
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const d = el.dataset;
+  switch (d.act) {
+    case 'go': return go(d.to);
+    case 'open': return go('task', d.id);
+    case 'tab': S.tab = d.k; return render(false);
+    case 'user': S.user = d.u; return render(false);
+    case 'shoot':
+      S.flow = { step: 'analyzing' }; render();
+      return void setTimeout(() => { if (S.screen === 'new' && S.flow && S.flow.step === 'analyzing') { S.flow = { step: 'confirm' }; render(); } }, 1600);
+    case 'level': if (el.getAttribute('aria-disabled') === 'true') return; S.flow.level = Number(d.l); return render(false);
+    case 'publish': {
+      const f = S.flow, sug = f.sug, title = (f.title || '').trim() || sug.title;
+      const t = { id: S.nextId++, title, cat: sug.cat, level: f.level, pts: CAT[sug.cat].pts[f.level], status: 'open', by: S.user, claimer: null, flagship: !flagship() && title === FLAGSHIP };
+      S.tasks.unshift(t); S.activity.unshift(`${NAMES[S.user]} פרסמה את "${title}"`);
+      S.flow = null; S.screen = 'task'; S.param = t.id; say('המטלה פורסמה בלוח'); return render();
+    }
+    case 'claim': { const t = task(d.id); t.status = 'claimed'; t.claimer = S.user; S.activity.unshift(`${NAMES[S.user]} לקח את "${t.title}"`); say('המטלה נלקחה'); return render(false); }
+    case 'release': { const t = task(d.id); t.status = 'open'; t.claimer = null; say('המטלה חזרה ללוח'); return render(false); }
+    case 'after': return go('complete', d.id);
+    case 'submitAfter': {
+      S.after = { step: 'verifying' }; render();
+      return void setTimeout(() => {
+        if (S.screen !== 'complete' || !S.after) return;
+        const t = task(S.param), who = t.claimer, from = S.pts[who];
+        S.pts[who] += t.pts; t.status = 'done'; S.ledger.unshift({ who, delta: t.pts, text: t.title });
+        S.activity.unshift(`${NAMES[who]} השלים את "${t.title}" ו־${t.pts} נק׳ נוספו`);
+        S.after = { step: 'success', from, to: S.pts[who], animate: true }; render();
+      }, 1800);
+    }
+    case 'reset': S = fresh(); return render();
+    case 'g1': S.user = 'noa'; return go('new');
+    case 'g2': { const f = flagship(); if (!f) return say2('קודם נועה מפרסמת את המטלה (שלב 1)'); S.user = 'itai'; return go('task', f.id); }
+    case 'g3': { const f = flagship(); if (!f || !f.claimer) return say2('קודם איתי לוקח את המטלה (שלב 2)'); S.user = f.claimer; return go('complete', f.id); }
+    case 'g4': S.user = 'itai'; return go('points');
+  }
+});
+function say2(m) { S.toast = m; render(false); setTimeout(() => { S.toast = ''; render(false); }, 2200); }
+document.addEventListener('input', (e) => { if (e.target.id === 'ttl' && S.flow) S.flow.title = e.target.value; });
+render();
+</script>
+</body>
+</html>
