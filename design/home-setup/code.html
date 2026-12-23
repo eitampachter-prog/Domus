@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Domus – איפה גרים?</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --primary: #2559be; --on-primary: #ffffff; --primary-soft: #dae2ff;
+    --amber-soft: #ffddb2; --amber-ink: #3d2800; --slate: #4e5d85; --slate-soft: #c1d1ff;
+    --bg: #faf8ff; --card: #ffffff; --ink: #191b22; --muted: #434653; --line: #c7c4d8;
+    --error: #ba1a1a; --error-soft: #fff1ef;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  [hidden] { display: none !important; }
+  body { font-family: Rubik, system-ui, sans-serif; background: var(--bg); color: var(--ink); }
+  main { width: 100%; max-width: 390px; min-height: 100vh; margin: 0 auto; padding: 12px 20px; display: flex; flex-direction: column; }
+  a, button, input { font: inherit; }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  h1:focus { outline: none; }
+
+  header { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; }
+  .back { width: 44px; height: 44px; display: grid; place-items: center; color: var(--ink); background: none; border: 0; border-radius: 999px; cursor: pointer; }
+  .brand { display: flex; justify-content: center; align-items: center; gap: 8px; font-size: 20px; font-weight: 800; color: var(--primary); }
+  .step { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 12px; font-weight: 600; color: var(--muted); }
+  .bars { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .bars i { height: 6px; border-radius: 999px; background: var(--primary); }
+
+  section { flex: 1; display: flex; flex-direction: column; }
+  h1 { font-size: 26px; line-height: 34px; font-weight: 800; margin-top: 16px; }
+  .lead { font-size: 14px; line-height: 21px; color: var(--muted); margin-top: 4px; }
+  .center { text-align: center; }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: 16px; margin-top: 14px; }
+  .option { display: flex; flex-direction: column; }
+  .option .top { display: flex; align-items: center; gap: 14px; }
+  .option svg { flex: none; }
+  .option h2 { font-size: 18px; font-weight: 700; line-height: 24px; }
+  .option p { font-size: 14px; line-height: 20px; color: var(--muted); margin-top: 2px; }
+  .option .button { margin-top: 14px; }
+
+  .button { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; border: 0; border-radius: 999px; background: var(--primary); color: var(--on-primary); font-size: 17px; font-weight: 600; text-decoration: none; cursor: pointer; box-shadow: 0 8px 20px -4px rgba(37, 89, 190, .35); }
+  .button.soft { background: var(--primary-soft); color: #19377a; box-shadow: none; font-size: 15px; min-height: 46px; }
+  .link { min-height: 44px; margin-top: 6px; padding: 0 12px; border: 0; background: none; color: var(--primary); font-weight: 600; font-size: 14px; cursor: pointer; }
+  .push { margin-top: auto; padding-top: 16px; text-align: center; }
+
+  label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+  input[type="text"] { width: 100%; height: 50px; padding: 0 14px; border: 1.5px solid var(--line); border-radius: 16px; background: var(--bg); color: var(--ink); }
+  input[type="text"]:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 89, 190, .18); }
+  input[aria-invalid="true"] { border-color: var(--error) !important; background: var(--error-soft) !important; }
+  input#code { height: 68px; text-align: center; font-size: 28px; font-weight: 700; letter-spacing: .3em; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .error { display: flex; gap: 6px; font-size: 13px; font-weight: 500; line-height: 18px; color: var(--error); margin-top: 6px; }
+  .error::before { content: "!"; flex: none; width: 18px; height: 18px; border-radius: 999px; background: var(--error); color: #fff; font-size: 12px; font-weight: 700; display: grid; place-items: center; }
+
+  .photo { display: flex; align-items: center; gap: 12px; margin-top: 16px; min-height: 64px; padding: 8px; border: 1.5px dashed var(--line); border-radius: 16px; cursor: pointer; font-weight: 500; }
+  .photo:focus-within { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .photo .thumb { flex: none; width: 48px; height: 48px; border-radius: 14px; background: var(--primary-soft) center / cover; color: var(--primary); display: grid; place-items: center; }
+  .photo small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  .mark { width: 76px; height: 76px; margin: 26px auto 0; border-radius: 999px; background: var(--slate); display: grid; place-items: center; box-shadow: 0 0 0 12px var(--primary-soft); }
+  .code { font-size: 34px; font-weight: 800; letter-spacing: .24em; color: var(--primary); }
+  .url { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  [role="status"] { min-height: 20px; margin-top: 6px; font-size: 13px; font-weight: 500; }
+  .members { display: flex; justify-content: center; gap: 18px; list-style: none; }
+  .members li { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 13px; font-weight: 500; }
+  .avatar { width: 48px; height: 48px; border-radius: 999px; display: grid; place-items: center; font-size: 19px; font-weight: 700; }
+  .a1 { background: var(--primary); color: #fff; }
+  .a2 { background: var(--slate-soft); color: #19294f; }
+  .a3 { background: var(--amber-soft); color: var(--amber-ink); }
+  .empty { border: 2px dashed var(--line); color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <button type="button" class="back" id="back" aria-label="חזרה">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+    </button>
+    <div class="brand">
+      <svg width="28" height="28" viewBox="0 0 40 40" aria-hidden="true">
+        <rect width="40" height="40" rx="13" fill="#2559be"/>
+        <path d="M9 20 20 10.5 31 20M12.5 18v12h15V18" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="m16.5 23.5 2.6 2.6 4.6-4.8" fill="none" stroke="#ffddb2" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span lang="en" dir="ltr">Domus</span>
+    </div>
+  </header>
+  <div class="step"><span>שלב 2 מתוך 2</span><span class="bars" aria-hidden="true"><i></i><i></i></span></div>
+
+  <section data-view="choose">
+    <h1 tabindex="-1">איפה גרים?</h1>
+    <p class="lead">כדי לנהל מטלות ולצבור נקודות יחד עם השותפים, יוצרים דירה או מצטרפים לדירה קיימת.</p>
+
+    <article class="card option">
+      <div class="top">
+        <svg width="84" height="84" viewBox="0 0 84 84" aria-hidden="true">
+          <circle cx="42" cy="42" r="42" fill="#eef0ff"/>
+          <path d="M22 41v25h40V41L42 24Z" fill="#fff" stroke="#4e5d85" stroke-width="2.5" stroke-linejoin="round"/>
+          <path d="M16 43 42 21l26 22" fill="none" stroke="#2559be" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="35" y="50" width="14" height="16" rx="3" fill="#ffc96b"/>
+          <circle cx="65" cy="24" r="11" fill="#ffddb2" stroke="#fff" stroke-width="3"/>
+          <path d="M65 19v10m-5-5h10" stroke="#3d2800" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+        <div>
+          <h2>יוצרים דירה חדשה</h2>
+          <p>פותחים בית חדש ומזמינים את השותפים להצטרף.</p>
+        </div>
+      </div>
+      <button type="button" class="button" data-go="create">יצירת דירה</button>
+    </article>
+
+    <article class="card option">
+      <div class="top">
+        <svg width="84" height="84" viewBox="0 0 84 84" aria-hidden="true">
+          <circle cx="42" cy="42" r="42" fill="#eef0ff"/>
+          <g stroke="#fff" stroke-width="3">
+            <circle cx="24" cy="38" r="9" fill="#c1d1ff"/><path d="M10 64c0-20 28-20 28 0Z" fill="#c1d1ff"/>
+            <circle cx="60" cy="38" r="9" fill="#ffddb2"/><path d="M46 64c0-20 28-20 28 0Z" fill="#ffddb2"/>
+            <circle cx="42" cy="32" r="12" fill="#2559be"/><path d="M23 68c0-27 38-27 38 0Z" fill="#2559be"/>
+          </g>
+        </svg>
+        <div>
+          <h2>מצטרפים לדירה קיימת</h2>
+          <p>כבר יש לכם דירה ב־Domus? הצטרפו אליה בקלות.</p>
+        </div>
+      </div>
+      <button type="button" class="button" data-go="join">הצטרפות לדירה</button>
+    </article>
+  </section>
+
+  <section data-view="create" hidden>
+    <h1 tabindex="-1">נותנים לבית שם</h1>
+    <p class="lead">ככה השותפים יזהו אותו כשיצטרפו.</p>
+    <form id="create-form" class="card" novalidate>
+      <label for="name">שם הדירה</label>
+      <input type="text" id="name" maxlength="40" autocomplete="off" aria-describedby="name-hint name-error">
+      <p class="hint" id="name-hint">למשל: דירת הרצל 12</p>
+      <p class="error" id="name-error" role="alert" hidden></p>
+      <label class="photo">
+        <span class="thumb" id="thumb">
+          <svg id="camera" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.500"/></svg>
+        </span>
+        <span><span id="photo-label">הוספת תמונה של הדירה</span><small>לא חובה</small></span>
+        <input type="file" id="photo" accept="image/*" class="sr">
+      </label>
+    </form>
+    <div class="push"><button type="submit" form="create-form" class="button">יצירת דירה</button></div>
+  </section>
+
+  <section data-view="created" class="center" hidden>
+    <div class="mark"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.500 4.500 4.500L19 7.500"/></svg></div>
+    <h1 tabindex="-1" style="margin-top:28px">הדירה נוצרה בהצלחה!</h1>
+    <p class="lead"><b id="new-name">דירת הרצל 12</b> מוכנה. עכשיו מזמינים את השותפים.</p>
+    <div class="card">
+      <p class="hint">קוד ההזמנה שלכם</p>
+      <p class="code" dir="ltr">HRZ12K</p>
+      <p class="url" dir="ltr">domus.example/join/HRZ12K</p>
+      <div class="row">
+        <button type="button" class="button soft" id="copy">העתקת הקוד</button>
+        <button type="button" class="button soft" id="share">שיתוף קישור</button>
+      </div>
+      <p role="status" id="status"></p>
+    </div>
+    <ul class="members" style="margin-top:16px" aria-label="חברי הדירה">
+      <li><span class="avatar a1">נ</span>נועה</li>
+      <li><span class="avatar empty" aria-hidden="true">+</span>מקום פנוי</li>
+      <li><span class="avatar empty" aria-hidden="true">+</span>מקום פנוי</li>
+    </ul>
+    <div class="push"><a class="button" href="#dashboard">כניסה למסך הבית</a></div>
+  </section>
+
+  <section data-view="join" hidden>
+    <h1 tabindex="-1">מצטרפים לבית שלכם</h1>
+    <p class="lead">מזינים את קוד ההזמנה שקיבלתם מאחד מחברי הדירה.</p>
+    <form id="join-form" class="card" novalidate>
+      <label for="code">קוד הזמנה</label>
+      <input type="text" id="code" dir="ltr" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="code-hint code-error">
+      <p class="hint" id="code-hint">6 אותיות ומספרים</p>
+      <p class="error" id="code-error" role="alert" hidden></p>
+    </form>
+    <div class="push">
+      <button type="submit" form="join-form" class="button">הצטרפות לדירה</button>
+      <button type="button" class="link" data-go="choose">חזרה לבחירה</button>
+    </div>
+  </section>
+
+  <section data-view="joined" class="center" hidden>
+    <div class="mark"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.500 4.500 4.500L19 7.500"/></svg></div>
+    <h1 tabindex="-1" style="margin-top:28px">ברוכים הבאים הביתה!</h1>
+    <p class="lead">ההצטרפות אל <b>דירת הרצל 12</b> הושלמה בהצלחה.</p>
+    <div class="card">
+      <ul class="members" aria-label="חברי הדירה">
+        <li><span class="avatar a1">נ</span>נועה</li>
+        <li><span class="avatar a2">א</span>איתי</li>
+        <li><span class="avatar a3">מ</span>מאיה</li>
+      </ul>
+    </div>
+    <div class="push"><a class="button" href="#dashboard">כניסה למסך הבית</a></div>
+  </section>
+</main>
+
+<script>
+  // Design prototype only: nothing is created, sent or stored.
+  const $ = id => document.getElementById(id);
+  const CODE = 'HRZ12K';
+  const views = ['choose', 'create', 'created', 'join', 'joined'];
+  const NAME_ERROR = 'עוד חסר שם לדירה. גם שם קצר יעשה את העבודה';
+  let current = 'choose';
+
+  function show(view) {
+    current = view;
+    document.querySelectorAll('[data-view]').forEach(s => s.hidden = s.dataset.view !== view);
+    document.querySelector(`[data-view="${view}"] h1`).focus({ preventScroll: true });
+    scrollTo(0, 0);
+  }
+  function setError(id, text) {
+    $(id).setAttribute('aria-invalid', Boolean(text));
+    $(id + '-error').textContent = text;
+    $(id + '-error').hidden = !text;
+    $(id + '-hint').hidden = Boolean(text);
+  }
+
+  document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => show(b.dataset.go)));
+  $('back').addEventListener('click', () => {
+    if (current !== 'choose') show('choose');
+    else location.href = '../signup/code.html#success';
+  });
+
+  $('create-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const name = $('name').value.trim();
+    setError('name', name ? '' : NAME_ERROR);
+    if (!name) return $('name').focus();
+    $('new-name').textContent = name;
+    show('created');
+  });
+  $('name').addEventListener('input', () => setError('name', ''));
+
+  $('photo').addEventListener('change', () => {
+    const file = $('photo').files[0];
+    if (!file) return;
+    $('thumb').style.backgroundImage = `url(${URL.createObjectURL(file)})`;
+    $('camera').style.display = 'none';
+    $('photo-label').textContent = 'החלפת התמונה';
+  });
+
+  $('join-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const code = $('code').value;
+    const text = !code ? 'צריך להזין את קוד ההזמנה'
+      : code.length < 6 ? 'חסרים כמה תווים, בקוד יש 6'
+      : code !== CODE ? 'לא מצאנו דירה עם הקוד הזה. כדאי לבדוק מול מי ששלח אותו ולנסות שוב' : '';
+    setError('code', text);
+    if (text) $('code').focus(); else show('joined');
+  });
+  $('code').addEventListener('input', () => {
+    $('code').value = $('code').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    setError('code', '');
+  });
+
+  async function copy(text, done) {
+    try { await navigator.clipboard.writeText(text); $('status').textContent = done; }
+    catch { $('status').textContent = 'ההעתקה לא הצליחה, אפשר לסמן ולהעתיק ידנית'; }
+  }
+  const link = 'https://domus.example/join/' + CODE;
+  $('copy').addEventListener('click', () => copy(CODE, 'הקוד הועתק'));
+  $('share').addEventListener('click', () => {
+    if (navigator.share) navigator.share({ title: 'Domus', text: 'בואו להצטרף לדירה שלנו ב־Domus', url: link }).catch(() => {});
+    else copy(link, 'הקישור הועתק, אפשר לשלוח אותו לשותפים');
+  });
+
+  // Preview states: #create, #create-error, #created, #join, #join-error, #joined.
+  const hash = location.hash.slice(1);
+  const view = hash.replace('-error', '');
+  if (views.includes(view)) show(view);
+  if (hash === 'create-error') setError('name', NAME_ERROR);
+  if (hash === 'join-error') {
+    $('code').value = 'ABC123';
+    setError('code', 'לא מצאנו דירה עם הקוד הזה. כדאי לבדוק מול מי ששלח אותו ולנסות שוב');
+  }
+</script>
+</body>
+</html>
