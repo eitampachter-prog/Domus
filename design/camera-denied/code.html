@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Domus - הרשאה למצלמה נדחתה</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{--primary:#2559be;--pill:#dae2ff;--ink:#1a1b25;--muted:#434654}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Rubik,sans-serif;background:#f9f8ff;color:var(--ink)}
+  .screen{max-width:430px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding:12px 20px 24px}
+  .back{align-self:flex-start;width:44px;height:44px;border:0;background:none;font-size:26px;cursor:pointer;color:var(--ink)}
+  main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px}
+  main svg{width:min(52vw,200px);height:auto}
+  h1{font-size:22px;margin:8px 0 0}
+  p{margin:0;color:var(--muted);line-height:1.6;max-width:320px}
+  .btn{width:100%;max-width:340px;min-height:48px;border-radius:999px;font:inherit;font-weight:700;cursor:pointer;border:1px solid #c5c6d6;background:#fff;color:var(--primary)}
+  .btn.main{background:var(--primary);border-color:var(--primary);color:#fff;margin-top:12px}
+  small{color:var(--muted);max-width:280px;margin-top:4px}
+  :focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+  dialog{width:min(92vw,398px);border:0;border-radius:24px;padding:20px;color:var(--ink)}
+  dialog::backdrop{background:rgba(26,27,37,.45)}
+  dialog h2{font-size:18px;margin:0 0 8px}
+  dialog label{display:flex;justify-content:space-between;align-items:center;min-height:52px}
+  dialog input{width:24px;height:24px;accent-color:var(--primary)}
+  #toast{position:fixed;bottom:20px;left:16px;right:16px;max-width:398px;margin:0 auto;background:var(--ink);color:#fff;border-radius:12px;padding:12px;text-align:center}
+  [hidden]{display:none}
+</style>
+</head>
+<body>
+<div class="screen">
+  <button type="button" class="back" aria-label="חזרה למסך הקודם" data-back>→</button>
+  <main>
+    <svg viewBox="0 0 200 170" aria-hidden="true">
+      <circle cx="100" cy="85" r="80" fill="#eeeefb"/>
+      <path d="M76 52l8-12h32l8 12h20a10 10 0 0 1 10 10v54a10 10 0 0 1-10 10H56a10 10 0 0 1-10-10V62a10 10 0 0 1 10-10z" fill="#fff" stroke="#2559be" stroke-width="5" stroke-linejoin="round"/>
+      <circle cx="100" cy="90" r="22" fill="#dae2ff" stroke="#2559be" stroke-width="4"/>
+      <circle cx="138" cy="68" r="4" fill="#2559be"/>
+      <circle cx="146" cy="122" r="22" fill="#2559be" stroke="#fff" stroke-width="4"/>
+      <rect x="136" y="120" width="20" height="15" rx="3" fill="#fff"/>
+      <path d="M140 120v-5a6 6 0 0 1 12 0v5" fill="none" stroke="#fff" stroke-width="3"/>
+    </svg>
+    <h1>אופס, אין לנו גישה למצלמה</h1>
+    <p>כדי לצלם תמונה של המטלה ולתעד את ההתקדמות, <bdi>Domus</bdi> צריכה הרשאה להשתמש במצלמה שלך.</p>
+    <button type="button" class="btn main" id="open">פתיחת הגדרות</button>
+    <button type="button" class="btn" data-back>חזרה למסך הקודם</button>
+    <small>אפשר לשנות את הרשאת המצלמה בכל עת דרך הגדרות המכשיר.</small>
+  </main>
+</div>
+<dialog id="settings" aria-labelledby="t"><form method="dialog">
+  <h2 id="t">הגדרות המכשיר (הדמיה)</h2>
+  <label>מצלמה עבור <bdi>Domus</bdi><input type="checkbox" id="cam"></label>
+  <button class="btn main" value="done">סיום</button>
+</form></dialog>
+<div id="toast" role="status" hidden></div>
+<script>
+  const $=id=>document.getElementById(id);
+  function toast(text){$('toast').textContent=text;$('toast').hidden=false;clearTimeout(window.t);window.t=setTimeout(()=>$('toast').hidden=true,3000)}
+  $('open').onclick=()=>{$('settings').returnValue='';$('settings').showModal()};
+  $('settings').addEventListener('close',()=>{if($('settings').returnValue==='done'&&$('cam').checked)toast('הגישה למצלמה אופשרה')});
+  document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{
+    if(history.length>1)history.back();else toast('חזרה למסך הקודם (מצב הדגמה)');
+  });
+</script>
+</body>
+</html>
