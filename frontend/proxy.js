@@ -1,6 +1,6 @@
 import { auth } from './lib/auth.js';
 
-export default auth.middleware({ loginUrl: '/auth/sign-in', publicRoutes: ['/accessibility'] });
+export default auth.middleware({ loginUrl: '/auth/sign-in', publicRoutes: ['/accessibility', '/welcome', '/demo', '/demo/index.html'] });
 
 export const config = {
   matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],

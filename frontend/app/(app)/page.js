@@ -1,51 +1,60 @@
 import Link from 'next/link';
 import { api } from '../../lib/api.js';
 import { requireMe } from '../../lib/session.js';
-import { Empty, Events, Flash, Points, TaskCard } from '../components.js';
+import { Events, Flash, TaskCard } from '../components.js';
 
 export const dynamic = 'force-dynamic';
+
+const MINE = ['claimed', 'rejected', 'pending_verification', 'needs_review'];
 
 export default async function Dashboard({ searchParams }) {
   const me = await requireMe();
   const { msg } = await searchParams;
-  const { data } = await api('/dashboard');
-  const mine = data.members.find((m) => m.id === me.id);
-  const top = Math.max(1, ...data.members.map((m) => m.balance));
+  const [{ data }, all] = await Promise.all([api('/dashboard'), api('/tasks')]);
+  const tasks = all.data.tasks;
+  const balance = data.members.find((m) => m.id === me.id)?.balance ?? 0;
+  const mine = tasks.filter((t) => t.claimed_by === me.id && MINE.includes(t.status));
+  const house = tasks.filter((t) => t.claimed_by !== me.id && !['completed', 'cancelled'].includes(t.status)).slice(0, 5);
+  const count = (status) => tasks.filter((t) => t.status === status).length;
 
   return (
     <>
-      <h1>הבית שלנו</h1>
+      <p className="pill"><span aria-hidden="true">🏠</span> {me.household_name}</p>
+      <h1>היי {me.name}, איזה כיף שחזרת!</h1>
       <Flash code={msg} />
-      <section aria-labelledby="bal" className="hero">
-        <h2 id="bal">היתרה שלך</h2>
-        <p className="big"><Points value={mine?.balance ?? 0} /></p>
+      <section aria-labelledby="bal" className="box">
+        <div className="row">
+          <div><h2 id="bal">הנקודות שלי</h2><p className="total">{balance} נק׳</p></div>
+          <span className="star" aria-hidden="true">★</span>
+        </div>
+        <div className="row">
+          {data.members.filter((m) => m.id !== me.id).map((m) => <span key={m.id} className="pill">{m.name} {m.balance}</span>)}
+          <Link href="/points">להיסטוריית הניקוד ‹</Link>
+        </div>
       </section>
       {data.toReview > 0 && (
         <p className="notice"><span aria-hidden="true">🔎</span> {data.toReview} מטלות מחכות לבדיקה שלך. <Link href="/review">לבדיקה</Link></p>
       )}
-      <section aria-labelledby="karma">
-        <h2 id="karma">זירת קארמה</h2>
-        <ol className="balances">
-          {data.members.map((m) => (
-            <li key={m.id}>
-              <span>{m.name}{m.id === me.id ? ' (אני)' : ''}</span>
-              <Points value={m.balance} />
-              <span className="bar" aria-hidden="true"><span style={{ width: `${Math.round((m.balance / top) * 100)}%` }} /></span>
-            </li>
-          ))}
-        </ol>
-      </section>
-      <section aria-labelledby="open">
-        <h2 id="open">מטלות פתוחות</h2>
-        {data.open.length ? <ul className="cards">{data.open.map((t) => <TaskCard key={t.id} task={t} />)}</ul> : (
-          <Empty title="אין מטלות פתוחות">
-            <p>הבית מסודר! אפשר לפרסם אתגר ראשון.</p>
-            <Link className="button" href="/tasks/new">מטלה חדשה</Link>
-          </Empty>
+      <ul className="stats">
+        <li><b>{count('open')}</b> פתוחות</li>
+        <li><b>{count('claimed')}</b> בביצוע</li>
+        <li><b>{count('completed')}</b> הושלמו</li>
+      </ul>
+      <section aria-labelledby="mine">
+        <h2 id="mine">המטלות שלי</h2>
+        {mine.length ? <ul className="cards">{mine.map((t) => <TaskCard key={t.id} task={t} />)}</ul> : (
+          <div className="box center">
+            <p>אין לך כרגע מטלות. אפשר לבחור אחת מהלוח.</p>
+            <Link className="button" href="/board">ללוח המטלות</Link>
+          </div>
         )}
       </section>
+      <section aria-labelledby="house">
+        <div className="row"><h2 id="house">מטלות בדירה</h2><Link href="/board">לכל המטלות ‹</Link></div>
+        {house.length ? <ul className="cards">{house.map((t) => <TaskCard key={t.id} task={t} meId={me.id} />)}</ul> : <p>אין מטלות פתוחות בדירה.</p>}
+      </section>
       <section aria-labelledby="recent">
-        <h2 id="recent">פעילות אחרונה</h2>
+        <h2 id="recent">מה קורה בבית</h2>
         <Events events={data.events} />
         <p><Link href="/activity">כל הפעילות</Link></p>
       </section>

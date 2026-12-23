@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import Link from 'next/link';
 import { api } from '../../../../lib/api.js';
 import { CATEGORIES, COMPLEXITY } from '../../../../lib/labels.js';
 import { appealTask, cancelTask, claimTask, releaseTask, reviewTask } from '../../../actions.js';
@@ -26,6 +27,23 @@ export default async function TaskPage({ params, searchParams }) {
   const publisher = t.published_by === me.id;
   // The arbiter decides a dispute. With no arbiter, anyone but the person who did the chore may.
   const canDecide = !mine && (t.arbiter_id ? t.arbiter_id === me.id : true);
+
+  // Someone else claimed it between opening the task and pressing the button.
+  if (msg === 'taken' && t.claimed_by && !mine) {
+    return (
+      <div className="center">
+        <div className="hero-icon" aria-hidden="true">👥</div>
+        <h1>המטלה הזו כבר נתפסה!</h1>
+        <p>נראה שאחד השותפים כבר לקח את המטלה הזו. אפשר לבחור מטלה אחרת מלוח המטלות.</p>
+        <div className="box">
+          <div className="row"><strong>{t.title}</strong><Points value={t.points} /></div>
+          <div className="row"><span>{t.claimed_by_name}</span><StatusChip status={t.status} /></div>
+        </div>
+        <Link className="button wide" href="/board">בחירת מטלה אחרת</Link>
+        <p><Link href="/">חזרה לבית</Link></p>
+      </div>
+    );
+  }
 
   return (
     <>

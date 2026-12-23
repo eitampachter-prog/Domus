@@ -1,13 +1,16 @@
 import Link from 'next/link';
+import { Brand } from '../../brand.js';
 import { signIn } from '../actions.js';
 import AuthForm from '../AuthForm.js';
 
 export default function SignInPage() {
   return (
     <main id="main">
+      <Brand />
       <h1>התחברות ל־Domus</h1>
-      <AuthForm action={signIn} />
-      <p>אין לכם חשבון? <Link href="/auth/sign-up">להרשמה</Link></p>
+      <div className="box"><AuthForm action={signIn} /></div>
+      <p className="center">אין לכם חשבון? <Link href="/auth/sign-up">להרשמה</Link></p>
+      <p className="center"><Link href="/welcome">מה זה Domus?</Link></p>
     </main>
   );
 }
