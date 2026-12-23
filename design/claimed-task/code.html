@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Domus - מטלה שכבר נתפסה</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{--primary:#2559be;--pill:#dae2ff;--ink:#1a1b25;--muted:#434654;--amber:#fdecd2}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Rubik,sans-serif;background:#f9f8ff;color:var(--ink)}
+  .screen{max-width:430px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding:16px 20px 104px}
+  .brand{color:var(--primary);font-weight:700;font-size:22px;text-align:center;margin:0;max-width:none}
+  main{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:12px;padding:16px 0}
+  .hero{width:88px;height:88px;border-radius:50%;background:var(--pill);display:flex;align-items:center;justify-content:center;color:var(--primary)}
+  h1{font-size:23px;margin:4px 0 0}
+  p{margin:0;color:var(--muted);line-height:1.6;max-width:320px}
+  .card{width:100%;background:#fff;border:1px solid #c5c6d6;border-radius:20px;padding:14px;text-align:start;margin:4px 0}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .card h2{font-size:18px;margin:0}
+  .card small{color:var(--muted);font-size:14px}
+  .chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:6px 12px;font-size:14px;font-weight:500;background:var(--amber)}
+  .chip.status{background:var(--pill)}
+  hr{border:0;border-top:1px solid #e6e6f0;margin:12px 0}
+  .who{display:flex;align-items:center;gap:8px}
+  .av{width:36px;height:36px;border-radius:50%;background:var(--pill);display:flex;align-items:center;justify-content:center;font-weight:700}
+  .btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;border-radius:999px;font-weight:700;text-decoration:none;color:var(--primary)}
+  .btn.main{background:var(--primary);color:#fff}
+  svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .nav{position:fixed;inset-inline:0;bottom:0;max-width:430px;margin:0 auto;display:flex;justify-content:space-around;align-items:center;padding:8px;background:#fff;border-radius:16px 16px 0 0;box-shadow:0 -4px 16px rgba(20,20,60,.08)}
+  .nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:56px;min-height:44px;padding:6px 8px;border-radius:999px;color:var(--muted);text-decoration:none;font-size:12px}
+  .nav a[aria-current]{background:var(--pill);color:var(--ink);font-weight:700}
+  .nav a.add{margin-top:-20px;color:var(--ink);padding:0 4px}
+  .nav a.add span{display:flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:50%;background:var(--primary);color:#fff;font-size:28px}
+  .nav svg{width:22px;height:22px}
+  a:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+  .demo{position:fixed;bottom:100px;left:16px;right:16px;max-width:398px;margin:0 auto;background:var(--ink);color:#fff;border-radius:12px;padding:12px;text-align:center;display:none}
+  .demo:target{display:block}
+</style>
+</head>
+<body>
+<div class="screen">
+  <p class="brand">Domus</p>
+  <main>
+    <span class="hero" aria-hidden="true"><svg width="44" height="44" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21c1-4 3-6 7-6s6 2 7 6M16 4a4 4 0 0 1 0 8M18 15c2 1 3 3 4 6"/></svg></span>
+    <h1>המטלה הזו כבר נתפסה!</h1>
+    <p>נראה שאחד השותפים כבר לקח את המטלה הזו. אפשר לבחור מטלה אחרת מלוח המטלות.</p>
+    <section class="card" aria-label="פרטי המטלה">
+      <div class="row">
+        <div><h2>תשלום ארנונה</h2><small>סטטוס: בתהליך</small></div>
+        <span class="chip"><span aria-hidden="true">★</span>20 נקודות</span>
+      </div>
+      <hr>
+      <div class="row">
+        <div class="who"><span class="av" aria-hidden="true">מ</span>מאיה</div>
+        <span class="chip status"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>נתפסה על ידי מאיה</span>
+      </div>
+    </section>
+    <a class="btn main" href="#tasks">בחירת מטלה אחרת</a>
+    <a class="btn" href="../dashboard/code.html">חזרה לבית</a>
+  </main>
+</div>
+<div class="demo" id="tasks" role="status">מסך לוח המטלות עדיין לא במאגר (מצב הדגמה)</div>
+<div class="demo" id="new" role="status">תהליך יצירת המטלה עדיין לא במאגר (מצב הדגמה)</div>
+<nav class="nav" aria-label="ניווט ראשי">
+  <a href="../dashboard/code.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg>בית</a>
+  <a href="#tasks" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v3H9zM7 5H5v16h14V5h-2M9 12h6M9 16h6"/></svg>לוח מטלות</a>
+  <a href="#new" class="add"><span aria-hidden="true">+</span>מטלה חדשה</a>
+  <a href="#points"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7l1.5 3.2 3.5.4-2.6 2.4.7 3.5-3.1-1.8-3.1 1.8.7-3.5L7 10.6l3.5-.4z"/></svg>נקודות</a>
+  <a href="../profile/code.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>פרופיל</a>
+</nav>
+</body>
+</html>
