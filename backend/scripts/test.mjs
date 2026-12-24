@@ -12,7 +12,7 @@ try {
   neon('branches', 'create', '--name', name, '--expires-at', expires);
   const url = neon('connection-string', name, '--pooled').trim().split(/\s+/).pop();
   const env = { ...process.env, DATABASE_URL: url, DATABASE_URL_UNPOOLED: url };
-  for (const args of [['scripts/migrate.mjs'], ['--test', '--test-concurrency=1', 'tests/']]) {
+  for (const args of [['scripts/migrate.mjs'], ['--test', '--test-concurrency=1', 'tests/*.test.mjs']]) {
     status = spawnSync(process.execPath, args, { env, stdio: 'inherit' }).status ?? 1;
     if (status !== 0) break;
   }

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import PhotoPicker from '../../../PhotoPicker.js';
 import { analyzePhoto, publishTask } from '../../../actions.js';
 import { uploadError, uploadPhoto } from '../../../upload.js';
 import { CATEGORIES, COMPLEXITY, LEVELS } from '../../../../lib/labels.js';
@@ -34,6 +35,9 @@ export default function NewTaskFlow() {
   const file = useRef(null); // the chosen file, kept so a failed step can be retried without choosing again
   const heading = useRef(null);
   useEffect(() => heading.current?.focus(), [step]);
+  useEffect(() => () => {
+    if (photo?.preview) URL.revokeObjectURL(photo.preview);
+  }, [photo]);
 
   // Uploads the file (unless it is already uploaded), then asks the AI about it.
   async function scan(uploaded) {
@@ -63,20 +67,13 @@ export default function NewTaskFlow() {
     }
   }
 
-  function onFile(e) {
-    const chosen = e.target.files?.[0];
-    e.target.value = '';
-    if (!chosen) return;
+  function onFile(chosen) {
     file.current = chosen;
-    setPhoto(null); // a new file means a new upload
+    setPhoto(null);
     scan(null);
   }
 
-  const picker = (label, secondary) => (
-    <label className={`button file${secondary ? ' secondary' : ''}`}>{label}
-      <input type="file" accept="image/*" capture="environment" onChange={onFile} />
-    </label>
-  );
+  const picker = label => <PhotoPicker label={label} onChoose={onFile} />;
 
   const options = ai ? LEVELS.filter((l) => Math.abs(LEVELS.indexOf(l) - LEVELS.indexOf(ai.complexity)) <= 1) : LEVELS;
   const points = POINTS[category][LEVELS.indexOf(complexity)];
@@ -96,11 +93,10 @@ export default function NewTaskFlow() {
       <p role="alert" className="error">{error}</p>
       {step === 'photo' && (
         <section aria-labelledby="s1">
-          <h2 id="s1" ref={heading} tabIndex={-1}>שלב 1: צילום Before</h2>
+          <h2 id="s1" ref={heading} tabIndex={-1}>שלב 1: צילום לפני הביצוע</h2>
           <p>צלמו את המצב הקיים (או את המסמך או הצורך). ה־AI יציע סוג מטלה, מורכבות וניקוד, ואתם תאשרו.</p>
           <ul className="tips">{TIPS.map((t) => <li key={t}>{t}</li>)}</ul>
-          {picker('📷 צילום או בחירת תמונה')}
-          <p className="hint">אם המצלמה חסומה בדפדפן, אפשר לבחור תמונה מהגלריה.</p>
+          {picker('צילום במצלמה')}
         </section>
       )}
       {step === 'upload_failed' && (
@@ -110,7 +106,7 @@ export default function NewTaskFlow() {
           <p>התמונה שבחרתם נשמרה כאן, ואפשר לנסות שוב בלי לצלם מחדש.</p>
           <div className="actions">
             <button type="button" onClick={() => scan(photo)}>נסו שוב</button>
-            {picker('בחירת תמונה אחרת', true)}
+            {picker('צילום תמונה אחרת')}
           </div>
         </section>
       )}

@@ -70,3 +70,10 @@ test('forged action posts from a signed-out client are stopped', async () => {
     assert.match(r.headers.get('location'), /\/auth\/sign-in$/);
   }
 });
+
+test('the demo shortcut opens the public walkthrough', async () => {
+  const page = await fetch(base + '/demo');
+  assert.equal(new URL(page.url).pathname, '/demo/index.html');
+  assert.equal(page.status, 200);
+  assert.match(await page.text(), /Domus/);
+});

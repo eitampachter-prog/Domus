@@ -40,7 +40,7 @@ export function createApp({ sql, verify, ai, allowSelfClaim = false }) {
 
   // One fixed query with optional filters (Neon's tagged template cannot be composed).
   // `reviewer` keeps only the chores this member may decide: the arbiter's own, or ones with no arbiter.
-  const tasksOf = (hid, { id = null, status = null, notClaimedBy = null, reviewer = null } = {}) => sql`
+  const tasksOf = (hid, { id = null, status = null, notClaimedBy = null, reviewer = null, limit = null } = {}) => sql`
     SELECT t.id, t.title, t.category, t.complexity, t.points, t.status, t.area, t.appealed,
       t.verdict_note, t.published_by, t.claimed_by, t.before_photo_id, t.after_photo_id, t.created_at,
       t.arbiter_id, t.arbiter_note, pm.name AS published_by_name, cm.name AS claimed_by_name, am.name AS arbiter_name
@@ -51,7 +51,7 @@ export function createApp({ sql, verify, ai, allowSelfClaim = false }) {
       AND (${status}::text IS NULL OR t.status = ${status})
       AND (${notClaimedBy}::text IS NULL OR t.claimed_by <> ${notClaimedBy})
       AND (${reviewer}::text IS NULL OR t.arbiter_id IS NULL OR t.arbiter_id = ${reviewer})
-    ORDER BY t.id DESC`;
+    ORDER BY t.id DESC LIMIT ${limit}::int`;
   const oneTask = async (hid, id) => (await tasksOf(hid, { id }))[0] ?? null;
   const log = (hid, taskId, memberId, type, note = null) =>
     sql`INSERT INTO events (household_id, task_id, member_id, type, note) VALUES (${hid}, ${taskId}, ${memberId}, ${type}, ${note})`;
@@ -148,12 +148,12 @@ export function createApp({ sql, verify, ai, allowSelfClaim = false }) {
     const me = c.get('me');
     const [members, open, events, [review]] = await Promise.all([
       balances(me.household_id),
-      tasksOf(me.household_id, { status: 'open' }),
+      tasksOf(me.household_id, { status: 'open', limit: 5 }),
       activity(me.household_id, 5),
       sql`SELECT count(*)::int AS n FROM tasks WHERE household_id = ${me.household_id} AND status = 'needs_review' AND claimed_by <> ${me.id}
         AND (arbiter_id IS NULL OR arbiter_id = ${me.id})`,
     ]);
-    return c.json({ me, members, open: open.slice(0, 5), events, toReview: review.n });
+    return c.json({ me, members, open, events, toReview: review.n });
   });
 
   api.get('/tasks', member, async (c) => {
@@ -172,19 +172,29 @@ export function createApp({ sql, verify, ai, allowSelfClaim = false }) {
 
   api.get('/ledger', member, async (c) => {
     const me = c.get('me');
-    const [row] = await sql`SELECT opening_balance FROM members WHERE id = ${me.id}`;
-    const entries = await sql`SELECT l.id, l.points, l.created_at, t.id AS task_id, t.title FROM points_ledger l
-      JOIN tasks t ON t.id = l.task_id WHERE l.member_id = ${me.id} ORDER BY l.id DESC LIMIT 100`;
-    const total = entries.reduce((sum, e) => sum + e.points, 0);
-    return c.json({ opening: row.opening_balance, balance: row.opening_balance + total, entries });
+    // The balance includes the entire ledger, even when only the latest 100 entries are visible.
+    const [summary, entries] = await sql.transaction([
+      sql`SELECT m.opening_balance AS opening, count(l.id)::int AS count,
+          m.opening_balance + coalesce(sum(l.points), 0) AS balance
+        FROM members m LEFT JOIN points_ledger l ON l.member_id = m.id
+        WHERE m.id = ${me.id} GROUP BY m.id`,
+      sql`SELECT l.id, l.points, l.created_at, t.id AS task_id, t.title FROM points_ledger l
+        JOIN tasks t ON t.id = l.task_id WHERE l.member_id = ${me.id} ORDER BY l.id DESC LIMIT 100`,
+    ], { readOnly: true, isolationLevel: 'RepeatableRead' });
+    const { opening, count, balance } = summary[0];
+    return c.json({ opening, count, balance: Number(balance), entries });
   });
 
   api.get('/activity', member, async (c) => {
     const hid = c.get('me').household_id;
-    const [members, events] = await Promise.all([balances(hid), activity(hid, 50)]);
-    const done = await sql`SELECT claimed_by AS member_id, count(*)::int AS n FROM tasks
-      WHERE household_id = ${hid} AND status = 'completed' GROUP BY claimed_by`;
-    return c.json({ members: members.map((m) => ({ ...m, completed: done.find((d) => d.member_id === m.id)?.n ?? 0 })), events });
+    const [members, events, done] = await Promise.all([
+      balances(hid),
+      activity(hid, 50),
+      sql`SELECT claimed_by AS member_id, count(*)::int AS n FROM tasks
+          WHERE household_id = ${hid} AND status = 'completed' GROUP BY claimed_by`,
+    ]);
+    const counts = new Map(done.map(d => [d.member_id, d.n]));
+    return c.json({ members: members.map(m => ({ ...m, completed: counts.get(m.id) ?? 0 })), events });
   });
 
   // ---- photos -----------------------------------------------------------------------
@@ -281,25 +291,32 @@ export function createApp({ sql, verify, ai, allowSelfClaim = false }) {
     const id = taskId(c);
     const me = c.get('me');
     if (!id) return fail(c, 404, 'not_found');
+    const body = await c.req.json().catch(() => null);
+    const note = clean(body?.note, 200) || null;
     const [task] = await sql`
-      UPDATE tasks SET status = 'needs_review', appealed = true, arbiter_id = (
-        SELECT m.id FROM members m
-        WHERE m.household_id = tasks.household_id AND m.user_id IS NOT NULL
-          AND m.id <> tasks.published_by AND m.id <> tasks.claimed_by
-        ORDER BY (SELECT count(*) FROM tasks a WHERE a.arbiter_id = m.id), random() LIMIT 1)
-      WHERE id = ${id} AND household_id = ${me.household_id} AND status = 'rejected' AND appealed = false AND claimed_by = ${me.id}
-      RETURNING id, arbiter_id`;
+      WITH changed AS (
+        UPDATE tasks SET status = 'needs_review', appealed = true, arbiter_id = (
+          SELECT m.id FROM members m
+          WHERE m.household_id = tasks.household_id AND m.user_id IS NOT NULL
+            AND m.id <> tasks.published_by AND m.id <> tasks.claimed_by
+          ORDER BY (SELECT count(*) FROM tasks a WHERE a.arbiter_id = m.id), random() LIMIT 1)
+        WHERE id = ${id} AND household_id = ${me.household_id} AND status = 'rejected' AND appealed = false AND claimed_by = ${me.id}
+        RETURNING id, arbiter_id, household_id, claimed_by
+      ), recorded AS (
+        INSERT INTO events (household_id, task_id, member_id, type, note)
+        SELECT household_id, id, claimed_by, 'appealed', ${note} FROM changed
+      ) SELECT id, arbiter_id FROM changed`;
     if (!task) return fail(c, 409, 'not_allowed');
-    await log(me.household_id, id, me.id, 'appealed');
     if (task.arbiter_id) await log(me.household_id, id, task.arbiter_id, 'arbiter_assigned');
     return c.json({ task: await oneTask(me.household_id, id) });
   });
 
   // Points are credited by this one statement, and task_id is UNIQUE in the ledger.
-  const credit = async (id, hid, note) => (await sql`
+  const credit = async (id, hid, note, reviewer = null, reviewNote = null) => (await sql`
     WITH done AS (
-      UPDATE tasks SET status = 'completed', verdict_note = ${note}
-      WHERE id = ${id} AND household_id = ${hid} AND status IN ('pending_verification', 'needs_review')
+      UPDATE tasks SET status = 'completed', verdict_note = ${note}, arbiter_note = ${reviewNote}
+      WHERE id = ${id} AND household_id = ${hid} AND status = ${reviewer ? 'needs_review' : 'pending_verification'}
+        AND (${reviewer}::text IS NULL OR (claimed_by <> ${reviewer} AND (arbiter_id IS NULL OR arbiter_id = ${reviewer})))
       RETURNING id, claimed_by, points)
     INSERT INTO points_ledger (task_id, member_id, points) SELECT id, claimed_by, points FROM done RETURNING task_id`).length === 1;
 
@@ -330,7 +347,7 @@ export function createApp({ sql, verify, ai, allowSelfClaim = false }) {
 
     const { verdict, reason } = result;
     if (verdict === 'approved') {
-      await credit(id, me.household_id, reason);
+      if (!(await credit(id, me.household_id, reason))) return fail(c, 409, 'not_allowed');
       await log(me.household_id, id, me.id, 'completed', reason);
     } else if (verdict === 'retake') {
       await sql`UPDATE tasks SET status = 'claimed', after_photo_id = NULL, verdict_note = ${reason} WHERE id = ${id}`;
@@ -365,8 +382,7 @@ export function createApp({ sql, verify, ai, allowSelfClaim = false }) {
     if (task.status !== 'needs_review' || task.claimed_by === me.id) return fail(c, 409, 'not_allowed');
     if (task.arbiter_id && task.arbiter_id !== me.id) return fail(c, 403, 'not_arbiter');
     if (decision === 'approve') {
-      if (!(await credit(id, me.household_id, note ?? 'אושר בבדיקה אנושית'))) return fail(c, 409, 'not_allowed');
-      if (note) await sql`UPDATE tasks SET arbiter_note = ${note} WHERE id = ${id}`;
+      if (!(await credit(id, me.household_id, note ?? 'אושר בבדיקה אנושית', me.id, note))) return fail(c, 409, 'not_allowed');
       await log(me.household_id, id, me.id, 'review_approved', note);
       await log(me.household_id, id, task.claimed_by, 'completed');
     } else {

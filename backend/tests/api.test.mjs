@@ -196,7 +196,9 @@ test('rejected, appeal, then another member decides', async () => {
   const rejected = await call('ben', 'POST', `/api/tasks/${id}/submit`, { photoId: await photoFor('ben', identical) });
   assert.equal(rejected.body.verdict, 'rejected');
   assert.equal((await call('cal', 'POST', `/api/tasks/${id}/appeal`)).status, 409);
-  assert.equal((await call('ben', 'POST', `/api/tasks/${id}/appeal`)).status, 200);
+  assert.equal((await call('ben', 'POST', `/api/tasks/${id}/appeal`, { note: '  בדקו את הרצפה  ' })).status, 200);
+  const detail = await call('cal', 'GET', `/api/tasks/${id}`);
+  assert.equal(detail.body.events.find(e => e.type === 'appealed').note, 'בדקו את הרצפה');
   assert.equal((await call('ben', 'POST', `/api/tasks/${id}/appeal`)).status, 409);
   assert.equal((await call('ben', 'GET', '/api/review')).body.tasks.length, 0);
   assert.equal((await call('cal', 'GET', '/api/review')).body.tasks.some((t) => t.id === id), true);
@@ -267,6 +269,11 @@ test('a real AI verdict of "uncertain" goes to human review', async () => {
   await call('ben', 'POST', `/api/tasks/${id}/claim`);
   const r = await call('ben', 'POST', `/api/tasks/${id}/submit`, { photoId: await photoFor('ben') }, unsure);
   assert.equal(r.body.task.status, 'needs_review');
+  const decisions = await Promise.all(['ann', 'cal'].map(who =>
+    call(who, 'POST', `/api/tasks/${id}/review`, { decision: 'approve' })));
+  assert.deepEqual(decisions.map(r => r.status).sort(), [200, 409]);
+  const ledger = (await call('ben', 'GET', '/api/ledger')).body;
+  assert.equal(ledger.entries.filter(entry => entry.task_id === id).length, 1);
 });
 
 test('dashboard, ledger, and activity reflect what happened', async () => {
@@ -278,4 +285,25 @@ test('dashboard, ledger, and activity reflect what happened', async () => {
   const ledger = (await call('ben', 'GET', '/api/ledger')).body;
   assert.ok(ledger.entries.length >= 2);
   assert.equal(ledger.balance, ledger.opening + ledger.entries.reduce((s, e) => s + e.points, 0));
+});
+
+test('a full balance survives the history cap and dashboard only shows five open tasks', async () => {
+  const { members, me } = (await call('ann', 'GET', '/api/dashboard')).body;
+  const { household_id } = me;
+  const prior = (await call('ann', 'GET', '/api/ledger')).body;
+  const publisher = members.find(m => m.id !== me.id);
+  await sql`WITH done AS (
+    INSERT INTO tasks (title, category, complexity, points, status, published_by, claimed_by, household_id)
+    SELECT 'test', 'cleaning', 'low', 10, 'completed', ${publisher.id}, ${me.id}, ${household_id} FROM generate_series(1,101)
+    RETURNING id, claimed_by, points)
+    INSERT INTO points_ledger (task_id, member_id, points) SELECT id, claimed_by, points FROM done`;
+  const ledger = (await call('ann', 'GET', '/api/ledger')).body;
+  assert.equal(ledger.entries.length, 100);
+  assert.equal(ledger.count, prior.count + 101);
+  assert.equal(ledger.balance, prior.balance + 1010);
+  await sql`INSERT INTO tasks (title, category, complexity, points, published_by, household_id)
+    SELECT 'open', 'cleaning', 'low', 10, ${publisher.id}, ${household_id} FROM generate_series(1,7)`;
+  const dashboard = (await call('ann', 'GET', '/api/dashboard')).body;
+  assert.equal(dashboard.open.length, 5);
+  assert.equal(dashboard.members.find(m => m.id === me.id).balance, ledger.balance);
 });

@@ -1,7 +1,6 @@
 'use server';
 
 import { redirect } from 'next/navigation';
-import { revalidatePath } from 'next/cache';
 import { api } from '../lib/api.js';
 import { requireUser } from '../lib/session.js';
 
@@ -13,7 +12,9 @@ async function transition(form, action, success, failure = 'failed') {
   await requireUser();
   const id = idOf(form);
   if (!id) redirect('/board');
-  const r = await api(`/tasks/${id}/${action}`, { method: 'POST', body: action === 'review' ? { decision: text(form, 'decision'), note: text(form, 'note') } : undefined });
+  const body = ['review', 'appeal'].includes(action) ? { note: text(form, 'note') } : undefined;
+  if (action === 'review') body.decision = text(form, 'decision');
+  const r = await api(`/tasks/${id}/${action}`, { method: 'POST', body });
   redirect(`/tasks/${id}?msg=${r.ok ? success : failure}`);
 }
 
@@ -39,7 +40,6 @@ export async function submitAfter(id, photoId) {
   await requireUser();
   if (!/^\d{1,9}$/.test(String(id))) return { ok: false, error: 'failed' };
   const r = await api(`/tasks/${id}/submit`, { method: 'POST', body: { photoId } });
-  revalidatePath('/', 'layout');
   return r.ok ? { ok: true, ...r.data } : { ok: false, error: r.data.error ?? 'failed' };
 }
 
