@@ -35,3 +35,25 @@ a single-recipient schema after shared awards without reconciling those rows.
   published or newly generated tasks. Existing offers retain their policy.
 - With no AI provider on Railway production, verification requests human
   review. An explicit demo configuration is for demonstrations only.
+
+## Developer console
+
+Apply migration 008 before updating either service. Use a registered member
+whose Neon Auth ID is in DOMUS_ADMIN_IDS. Developers cannot suspend each
+other. A suspension blocks future authenticated application API requests
+without deleting the identity, household or ledger. Access changes, incident
+closures and demand settings are recorded atomically in admin_log.
+
+Set DOMUS_PRICE_MODEL to the exact configured AI model plus the two decimal
+rates DOMUS_INPUT_USD_PER_MILLION and DOMUS_OUTPUT_USD_PER_MILLION. The
+estimate covers reported input and output tokens only, excluding credits,
+discounts and special pricing. Missing rates or usage leave cost unknown.
+No calls are made to fetch billing data. Demo and manual paths are excluded.
+
+The activity and provider reports cover rolling 7, 30 or 60 day windows.
+Usage starts at deployment. Incidents group server errors by operation and
+HTTP status until marked handled. No prompt, photo or error body is stored
+in these tables. Log delivery is best effort during database outages.
+The people list contains all registered household members. Audit displays
+the last 50 changes. Tables have no automatic expiry. Set a retention policy
+and review administrator access before a production rollout.

@@ -1,3 +1,4 @@
+import { operations } from './operations.js';
 import { randomInt, randomUUID } from 'node:crypto';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
@@ -15,6 +16,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // allowSelfClaim is a test switch for dev environments only: it lets one person try the whole flow alone.
 export function createApp({ sql, verify, ai, platformAdmins = new Set((process.env.DOMUS_ADMIN_IDS || '').split(',').map(x => x.trim()).filter(Boolean)), allowSelfClaim = false }) {
   const app = new Hono();
+  const ops = operations({sql,ai,platformAdmins});
   app.get('/health', (c) => c.json({ ok: true }));
 
   const api = new Hono();
@@ -27,7 +29,12 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
     const user = token ? await verify(token).catch(() => null) : null;
     if (!user) return fail(c, 401, 'unauthorized');
     c.set('userId', user.id);
+    if (!platformAdmins.has(user.id)) {
+      const [blocked] = await sql`SELECT 1 FROM members WHERE user_id=${user.id} AND suspended`;
+      if (blocked) return fail(c,403,'suspended');
+    }
     await next();
+    if (c.res.status >= 500 && !c.error) await ops.incident(c,c.res.status);
   });
 
   // Routes that act inside a household resolve the member from the token, never from input.
@@ -245,7 +252,7 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
     const photo = await loadPhoto(me.household_id, (await c.req.json().catch(() => ({}))).photoId);
     if (!photo || photo.uploaded_by !== me.id) return fail(c, 404, 'not_found');
     let result;
-    try { result = await ai.analyze(photo); } catch { return fail(c, 502, 'ai_unavailable'); }
+    try { result = await ops.track('analyze',photo); } catch { return fail(c, 502, 'ai_unavailable'); }
     await sql`UPDATE photos SET analysis = ${JSON.stringify(result.retake ? { retake: true } : result)}::jsonb WHERE id = ${photo.id}`;
     if (result.retake) return c.json({ retake: true, reason: result.reason, demo: result.demo ?? false });
     return c.json({ ...result, points: pointsFor(result.category, result.complexity) });
@@ -421,7 +428,7 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
         AND p.household_id=${me.household_id} AND p.fingerprint=(SELECT fingerprint FROM photos WHERE id=${photo.id}) LIMIT 1`;
       result = reuse || !before
         ? {verdict:'uncertain',reason:reuse ? 'תמונה זהה כבר שימשה לביצוע אחר. נדרשת בדיקה.' : 'מטלה חוזרת ללא תמונת לפני. נדרשת בדיקה.'}
-        : await ai.verify(before, photo, task);
+        : await ops.track('verify',before,photo,task);
       await sql`INSERT INTO submissions(task_id,member_id,photo_id,outcome,note)
         VALUES (${id},${me.id},${photo.id},${result.verdict},${result.reason ?? null})`;
     } catch {
@@ -489,28 +496,11 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
     return c.json({ok:true});
   });
 
-  api.post('/admin/demand', async c => {
-    const user = c.get('userId');
-    if (!platformAdmins.has(user)) return fail(c,403,'forbidden');
-    const enabled = (await c.req.json().catch(() => ({}))).enabled;
-    if (typeof enabled !== 'boolean') return fail(c,400,'invalid');
-    await sql`UPDATE offer_settings SET demand_bonus=${enabled},changed_by=${user},changed_at=now() WHERE singleton`;
-    return c.json({ok:true});
-  });
-
-  api.get('/admin', async c => {
-    if (!platformAdmins.has(c.get('userId'))) return fail(c,403,'forbidden');
-    const [stats] = await sql`SELECT (SELECT demand_bonus FROM offer_settings) AS demand_bonus, (SELECT count(*) FROM households) AS homes,
-      (SELECT count(*) FROM members WHERE user_id IS NOT NULL) AS users,
-      count(*) FILTER (WHERE status='needs_review') AS pending,
-      count(*) FILTER (WHERE status='needs_review' AND appealed) AS appeals,
-      count(*) FILTER (WHERE status='pending_verification') AS verifying,
-      count(*) FILTER (WHERE status='completed') AS completed FROM tasks`;
-    return c.json(stats);
-  });
+  ops.register(api);
 
   app.route('/api', api);
-  app.onError((err, c) => {
+  app.onError(async (err, c) => {
+    await ops.incident(c,500);
     console.error(err);
     return c.json({ error: 'server_error' }, 500);
   });

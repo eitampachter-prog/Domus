@@ -1,0 +1,31 @@
+main:has(.ops) {max-width:880px}
+.ops {color:#19294a;font:16px/1.55 system-ui,Arial;overflow-wrap:anywhere}
+.ops * {box-sizing:border-box}
+.ops h1 {font-size:1.65rem;margin:0}
+.ops h2 {font-size:1.16rem;margin:0 0 10px}
+.ops p {margin:8px 0}
+.ops .opLine,.ops nav {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:14px 0}
+.ops nav {justify-content:start;gap:5px}
+.ops :is(button,select,input) {font:inherit;border:1px solid #dce3f2;background:white;color:#234b99;border-radius:12px;min-height:44px;padding:7px 12px;margin:0;width:auto;max-width:100%}
+.ops button {cursor:pointer;font-weight:650;font-size:.94rem}
+.ops button:hover {background:#e3ecff}
+.ops button[aria-pressed=true] {background:#2559be;color:white}
+.ops input {display:block;width:100%;margin-bottom:8px;color:#19294a}
+.ops section,.ops .opTiles>div {background:white;border:1px solid #dfe6f4;border-radius:18px;padding:18px;margin:14px 0}
+.ops section.opHero {color:white;background:linear-gradient(120deg,#123271,#2257b6);padding:22px;border:none}
+.ops .opHero small {color:#d9edff}
+.ops .opHero strong {display:block;font-size:2.5rem;line-height:1.25;margin:6px 0}
+.ops .opTiles {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,45%),1fr));gap:10px}
+.ops .opTiles>div {margin:0;padding:14px}
+.ops .opTiles strong {display:block;font-size:1.3rem;text-align:right}
+.ops article {display:block;border-top:1px solid #e2e8f4;padding:12px 0;margin-top:10px}
+.ops small {display:block;color:#53617a;font-size:.88rem;margin:4px 0}
+.ops .opDemo,.ops .warn,.ops .chip {background:#ffefc7;color:#754009;font-size:.9rem;font-weight:600;border-radius:12px;padding:5px 10px}
+.ops .chip {background:#d3f7ed;color:#0b624c}
+.ops .opDemo {padding:12px;text-align:center}
+.ops .opScroll {max-height:370px;overflow:auto}
+.ops .opBar {display:grid;grid-template-columns:48px minmax(40px,1fr) 135px;align-items:center;gap:8px;padding:7px 0}
+.ops .opBar i {display:block;background:#275cbd;height:7px;border-radius:5px}
+.ops .opBar i+i {background:#119170;margin-top:4px}
+.ops .opBar small {font-size:.78rem}
+@media(max-width:430px){.ops nav button{padding:6px 9px}.ops section{padding:12px}.ops .opBar{grid-template-columns:42px 1fr 115px}}

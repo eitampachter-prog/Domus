@@ -46,7 +46,7 @@ function parseJson(text) {
 }
 
 function gatewayAi({ baseUrl, token, model, path = '/v1/chat/completions', fetchImpl = fetch }) {
-  async function ask(images, instruction) {
+  async function ask(report, images, instruction) {
     const res = await fetchImpl(`${baseUrl}${path}`, {
       method: 'POST',
       headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
@@ -58,21 +58,23 @@ function gatewayAi({ baseUrl, token, model, path = '/v1/chat/completions', fetch
       }),
     });
     if (!res.ok) throw new Error(`AI gateway returned ${res.status}`);
-    return parseJson((await res.json()).choices?.[0]?.message?.content);
+    const response = await res.json();
+    report?.(response.usage);
+    return parseJson(response.choices?.[0]?.message?.content);
   }
 
   return {
-    demo: false,
-    async analyze(photo) {
-      const r = await ask([photo],
+    demo: false, model,
+    async analyze(photo, report) {
+      const r = await ask(report, [photo],
         `You help roommates share chores fairly. Look at the photo and answer ONLY with JSON: {"category": one of ${CATEGORIES.join('|')}, "title": a short Hebrew chore name of up to 6 words that says what to do, such as "לשטוף את הכלים בכיור", "amount": how much there is to do: "few" for a handful of items or a small spot, "some" for a moderate amount, "many" for a large pile or a big mess, "area": a short Hebrew room name, "summary": one neutral Hebrew sentence that mentions the amount seen}. If the photo is too dark, blurry or unclear to tell what needs doing, answer instead ONLY with {"retake": true, "reason": one short, kind Hebrew sentence on how to take a better photo}. Never judge people.`);
       if (r.retake === true) return { retake: true, reason: String(r.reason ?? 'אפשר לצלם שוב, קרוב יותר ובאור טוב?').slice(0, 200), demo: false };
       const complexity = AMOUNTS[r.amount] ?? r.complexity;
       if (!CATEGORIES.includes(r.category) || !COMPLEXITIES.includes(complexity)) throw new Error('unexpected AI answer');
       return { category: r.category, title: String(r.title ?? '').trim().slice(0, 120), amount: AMOUNTS[r.amount] ? r.amount : null, complexity, area: String(r.area ?? '').slice(0, 40), summary: String(r.summary ?? '').slice(0, 200), demo: false };
     },
-    async verify(before, after, task) {
-      const r = await ask([before, after],
+    async verify(before, after, task, report) {
+      const r = await ask(report, [before, after],
         `Chore: "${task.title}". The first image is BEFORE and the second is AFTER. Decide if the chore appears done. A photo cannot prove everything, so use "uncertain" when unsure. Answer ONLY with JSON: {"verdict": one of ${VERDICTS.join('|')}, "reason": one short, kind Hebrew sentence}. "retake" means the photo quality does not allow a decision. Never judge people.`);
       if (!VERDICTS.includes(r.verdict)) throw new Error('unexpected AI answer');
       return { verdict: r.verdict, reason: String(r.reason ?? '').slice(0, 300), demo: false };

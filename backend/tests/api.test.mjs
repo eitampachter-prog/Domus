@@ -1,3 +1,4 @@
+import { operations } from '../src/operations.js';
 // API tests against a temporary Neon branch (see scripts/test.mjs). Identity is faked at the
 // token boundary; everything else, including SQL, runs for real.
 import { test } from 'node:test';
@@ -448,5 +449,49 @@ test('repeat carries at most seven idle days, ignores execution time and decays 
     if (res.body.verdict==='uncertain') await call('ann','POST',path+'/review',{decision:'approve'});
     const next=(await call('ann','GET','/api/dashboard')).body.scheduled.find(t=>t.title===task.title);
     id=next.id;
+  }
+});
+
+test('operations: protected dashboard, reversible suspension, audit and incident lifecycle', async () => {
+  const platformAdmins = new Set([`u:ann-${run}`]);
+  const api = createApp({sql,verify,platformAdmins,ai:{model:'test',analyze:async()=>{throw Error('private');}}});
+  const request = (who,path='',body) => call(who,body?'POST':'GET','/api/admin'+path,body,api);
+  assert.equal((await request('ben')).status,403);
+  assert.equal((await request('ann','?days=0')).status,400);
+  const admin = (await request('ann')).body;
+  assert.ok(admin.people.every(p=>!('user_id' in p)));
+  const id = (await call('ben','GET','/api/dashboard')).body.me.id;
+  assert.equal((await request('cal','/suspend',{id})).status,403);
+  assert.equal((await request('ann','/suspend',{id:admin.people.find(p=>p.developer).id})).status,403);
+  assert.equal((await request('ann','/suspend',{id})).status,200);
+  assert.equal((await call('ben','GET','/api/dashboard',undefined,api)).body.error,'suspended');
+  assert.equal((await call('ben','POST','/api/photos',jpeg(),api)).status,403);
+  assert.equal((await request('ann','/restore',{id})).status,200);
+  const photoId=await photoFor('ben');
+  for(let i=0;i<2;i++) assert.equal((await call('ben','POST','/api/ai/analyze',{photoId},api)).status,502);
+  const data=(await request('ann')).body;
+  assert.equal(data.calls.find(row=>row.model==='test').errors,2);
+  assert.ok(!JSON.stringify(data).includes('private'));
+  const issue=data.issues.find(i=>i.area==='analyze'&&!i.resolved_at);
+  assert.ok(issue.occurrences>=2);
+  assert.equal((await request('cal','/resolve',{id:issue.id})).status,403);
+  assert.equal((await request('ann','/resolve',{id:issue.id})).status,200);
+  assert.equal((await request('ann','/resolve',{id:issue.id})).status,409);
+  assert.deepEqual((await request('ann')).body.audit.slice(0,3).map(x=>x.action),['resolve','restore','suspend']);
+});
+
+test('usage costs require matching rates and token counts, never exposed in photo results', async () => {
+  const ai=createAi({GEMINI_API_KEY:'fixture',AI_MODEL:'fixture-model'},async()=>Response.json({
+    choices:[{message:{content:'{"retake":true}'}}],usage:{prompt_tokens:1000,completion_tokens:50}
+  }));
+  const env={DOMUS_PRICE_MODEL:'fixture-model',DOMUS_INPUT_USD_PER_MILLION:'2',DOMUS_OUTPUT_USD_PER_MILLION:'4'};
+  for(const price of [true,false]){
+    const ops=operations({ai,sql,env:price?env:{...env,DOMUS_PRICE_MODEL:'other'}});
+    const result=await ops.track('analyze',{data:jpeg(),mime:'image/jpeg'});
+    assert.ok(result.retake && !result.usage);
+    const [row]=await sql`SELECT * FROM ai_calls WHERE model='fixture-model' ORDER BY id DESC LIMIT 1`;
+    assert.equal(row.input_tokens,1000);
+    assert.equal(row.output_tokens,50);
+    assert.equal(row.usd===null?null:Number(row.usd),price?0.0022:null);
   }
 });
