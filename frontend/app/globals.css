@@ -123,3 +123,71 @@ details[open] > summary { margin-bottom: 12px; }
 .tabs a.raised { background: none; color: var(--ink); box-shadow: none; width: auto; height: auto; margin-top: -28px; border-radius: 0; }
 .tabs a.raised span:first-child { width: 52px; height: 52px; border-radius: 50%; background: var(--indigo); color: #fff; display: grid; place-items: center; }
 .tabs a.raised span:last-child { font-size: .75rem; }
+
+/* Completion, household activity and verification */
+.proof, .appeal, .score-panel {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 18px;
+  margin-block: 14px;
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+.proof h2, .appeal h2, .score-panel h2, .result h2 { margin-top: 0; }
+.proof figure { margin: 12px 0; }
+.proof figcaption, .compare figcaption { text-align: center; font-size: .92rem; margin-top: 6px; }
+.proof .photo, .compare .photo { object-fit: contain; max-height: 38vh; }
+.capture-panel { display: grid; gap: 10px; margin-block: 12px; width: 100%; }
+.capture-panel video { width: 100%; max-height: 48vh; background: var(--ink); border-radius: 16px; }
+.capture-panel > :is(button, label) { margin: 0; }
+.capture-panel .file:focus-within { outline: 3px solid var(--coral-text); outline-offset: 3px; }
+.appeal summary { color: var(--indigo); font-weight: bold; cursor: pointer; padding-block: 10px; }
+.actions .appeal { margin: 0; padding-block: 4px; }
+.appeal form { padding-bottom: 12px; }
+.result { margin-top: 16px; padding: 20px; border-radius: 20px; overflow-wrap: anywhere; }
+.result.approved { background: #edfcf6; }
+.result.approved h2 { color: var(--mint-text); }
+.result.rejected { border-color: var(--coral-text); background: #fff6f4; }
+.result.retake { border-color: var(--amber-text); }
+.score-panel { background: var(--indigo); color: white; border: none; }
+.score-panel strong { display: block; font-size: 2.2rem; line-height: 1.3; }
+.score-panel a { color: white; display: inline-block; padding-block: 10px; text-underline-offset: 4px; }
+.count-pill { padding: 2px 12px; border-radius: 20px; background: var(--soft); color: var(--ink); }
+.balances.contributions li { display: grid; gap: 6px; padding: 14px; overflow-wrap: anywhere; }
+.contributions progress { width: 100%; accent-color: var(--mint-text); height: 12px; }
+.ledger { table-layout: fixed; overflow-wrap: anywhere; }
+.ledger th:first-child { width: 42%; }
+.ledger :is(th, td) { padding: 10px 6px; }
+
+/* Camera permission screen shared by before and after photos. */
+body:has(.camera-denied[open]) { overflow: hidden; }
+.camera-denied {
+  padding: 0; border: 0; margin: 0; width: 100%; max-width: none;
+  height: 100%; max-height: none; background: #f9f8ff; color: #1a1b25;
+}
+.camera-screen {
+  max-width: 430px; min-height: 100%; margin: auto; display: flex; flex-direction: column;
+  padding: max(12px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
+}
+.camera-screen .camera-back {
+  align-self: flex-start; width: 44px; padding: 0; margin: 0; border: 0;
+  background: transparent; font-size: 26px; color: inherit;
+}
+.camera-content {
+  flex: 1; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 12px; text-align: center;
+}
+.camera-content svg { width: min(52vw, 200px); height: auto; }
+.camera-content h2 { margin: 8px 0 0; font-size: 1.375rem; }
+.camera-content p { margin: 0; max-width: 320px; color: #434654; line-height: 1.6; }
+.camera-content button {
+  width: 100%; max-width: 340px; min-height: 48px; margin: 0; border-radius: 999px;
+  font-weight: 700; border: 1px solid #c5c6d6; background: white; color: var(--indigo);
+}
+.camera-content .camera-primary {
+  margin-top: 12px; background: var(--indigo); border-color: var(--indigo); color: white;
+}
+.camera-gallery { color: var(--indigo); text-decoration: underline; cursor: pointer; padding: 10px; }
+.camera-gallery:focus-within { outline: 3px solid var(--indigo); outline-offset: 2px; }
+.camera-content small { color: #434654; max-width: 280px; margin-top: 4px; }
