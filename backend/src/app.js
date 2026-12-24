@@ -253,7 +253,8 @@ export function createApp({ sql, verify, ai, allowSelfClaim = false }) {
     if (photo.analysis && !withinOneLevel(photo.analysis.complexity, body.complexity)) return fail(c, 400, 'too_far_from_suggestion');
     const points = pointsFor(body.category, body.complexity);
     const [task] = await sql`INSERT INTO tasks (title, category, complexity, points, published_by, household_id, area, before_photo_id)
-      VALUES (${title}, ${body.category}, ${body.complexity}, ${points}, ${me.id}, ${me.household_id}, ${clean(photo.analysis?.area ?? body.area, 40) || null}, ${photo.id}) RETURNING id`;
+      VALUES (${title}, ${body.category}, ${body.complexity}, ${points}, ${me.id}, ${me.household_id}, ${clean(photo.analysis?.area ?? body.area, 40) || null}, ${photo.id}) ON CONFLICT (before_photo_id) DO NOTHING RETURNING id`;
+    if (!task) return fail(c, 409, 'photo_used');
     await log(me.household_id, task.id, me.id, 'published');
     return c.json({ id: task.id }, 201);
   });
@@ -330,18 +331,27 @@ export function createApp({ sql, verify, ai, allowSelfClaim = false }) {
     if (used) return fail(c, 400, 'photo_used');
 
     const [task] = await sql`
-      UPDATE tasks SET status = 'pending_verification', after_photo_id = ${photo.id}, verdict_note = NULL
-      WHERE id = ${id} AND household_id = ${me.household_id} AND claimed_by = ${me.id}
-        AND status IN ('claimed', 'rejected') AND appealed = false RETURNING id, title, before_photo_id`;
+      WITH prior AS (
+        SELECT id, status, after_photo_id, verdict_note FROM tasks
+        WHERE id = ${id} AND household_id = ${me.household_id} AND claimed_by = ${me.id}
+          AND status IN ('claimed', 'rejected') AND appealed = false FOR UPDATE
+      )
+      UPDATE tasks t SET status = 'pending_verification', after_photo_id = ${photo.id}, verdict_note = NULL
+      FROM prior WHERE t.id = prior.id
+      RETURNING t.id, t.title, t.before_photo_id, prior.status, prior.after_photo_id, prior.verdict_note`;
     if (!task) return fail(c, 409, 'not_allowed');
-    await log(me.household_id, id, me.id, 'submitted');
+    // A failed retry must not replace evidence or close a previous appeal window.
+    const restore = () => sql`UPDATE tasks SET status = ${task.status}, after_photo_id = ${task.after_photo_id},
+      verdict_note = ${task.verdict_note}
+      WHERE id = ${id} AND status = 'pending_verification' AND after_photo_id = ${photo.id}`;
 
     let result;
     try {
+      await log(me.household_id, id, me.id, 'submitted');
       const before = await loadPhoto(me.household_id, task.before_photo_id);
       result = await ai.verify(before, photo, task);
     } catch {
-      await sql`UPDATE tasks SET status = 'claimed', after_photo_id = NULL WHERE id = ${id} AND status = 'pending_verification'`;
+      await restore();
       return fail(c, 502, 'ai_unavailable');
     }
 
@@ -350,7 +360,8 @@ export function createApp({ sql, verify, ai, allowSelfClaim = false }) {
       if (!(await credit(id, me.household_id, reason))) return fail(c, 409, 'not_allowed');
       await log(me.household_id, id, me.id, 'completed', reason);
     } else if (verdict === 'retake') {
-      await sql`UPDATE tasks SET status = 'claimed', after_photo_id = NULL, verdict_note = ${reason} WHERE id = ${id}`;
+      if (task.status === 'rejected') await restore();
+      else await sql`UPDATE tasks SET status = 'claimed', after_photo_id = NULL, verdict_note = ${reason} WHERE id = ${id}`;
       await log(me.household_id, id, me.id, 'retake', reason);
     } else if (verdict === 'rejected') {
       await sql`UPDATE tasks SET status = 'rejected', verdict_note = ${reason} WHERE id = ${id}`;

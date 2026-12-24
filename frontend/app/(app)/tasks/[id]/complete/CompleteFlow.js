@@ -45,6 +45,7 @@ export default function CompleteFlow({ task }) {
           <PhotoPicker onChoose={onFile} />
         </section>
       )}
+      {error && <a href={`/tasks/${task.id}`}>חזרה לפרטי המטלה</a>}
       {step === 'checking' && (
         <section aria-busy="true">
           <h2 ref={heading} tabIndex={-1}>בודקים…</h2>

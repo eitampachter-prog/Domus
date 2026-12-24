@@ -307,3 +307,33 @@ test('a full balance survives the history cap and dashboard only shows five open
   assert.equal(dashboard.open.length, 5);
   assert.equal(dashboard.members.find(m => m.id === me.id).balance, ledger.balance);
 });
+
+test('concurrent publish creates just one chore per photo', async () => {
+  const photoId = await photoFor('ann');
+  const { body: { category, complexity } } = await call('ann', 'POST', '/api/ai/analyze', { photoId });
+  const publish = () => call('ann', 'POST', '/api/tasks', { title: 'test', category, complexity, photoId });
+  const results = await Promise.all([publish(), publish()]);
+  assert.equal(results.filter(r => r.status === 201).length, 1);
+  assert.equal(results.find(r => r.status !== 201).body.error, 'photo_used');
+});
+
+test('a failed retry and a retake both preserve the rejected evidence and right to appeal', async () => {
+  const id = await newTask('ann');
+  const post = (action, body, instance) => call('ben', 'POST', `/api/tasks/${id}/${action}`, body, instance);
+  const submit = async (verifyPhoto) => post('submit', { photoId: await photoFor('ben') },
+    createApp({ sql, verify, ai: { verify: verifyPhoto } }));
+  await post('claim');
+  const first = await submit(async () => ({ verdict: 'rejected', reason: 'original' }));
+  assert.equal(first.body.task.status, 'rejected');
+  for (const [check, status] of [
+    [async () => { throw new Error('outage'); }, 502],
+    [async () => ({ verdict: 'retake', reason: 'blurry' }), 200],
+  ]) {
+    assert.equal((await submit(check)).status, status);
+    const { body: { task } } = await call('ben', 'GET', `/api/tasks/${id}`);
+    assert.equal(task.status, 'rejected');
+    assert.equal(task.after_photo_id, first.body.task.after_photo_id);
+    assert.equal(task.verdict_note, 'original');
+  }
+  assert.equal((await post('appeal', { note: 'check again' })).status, 200);
+});

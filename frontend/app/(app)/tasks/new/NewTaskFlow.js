@@ -10,6 +10,7 @@ const POINTS = {
   cleaning: [10, 20, 35], shopping: [10, 15, 25], bills: [15, 20, 30], maintenance: [15, 25, 40], other: [10, 20, 30],
 };
 const ERRORS = {
+  photo_used: 'כבר פורסמה מטלה עם התמונה הזו. בדקו את הלוח לפני ניסיון נוסף.',
   ai_unavailable: 'ניתוח ה־AI לא זמין כרגע. אפשר לנסות שוב.',
   too_far_from_suggestion: 'אפשר לשנות את המורכבות רמה אחת בלבד מההצעה.',
   photo_required: 'צריך תמונת Before.',
