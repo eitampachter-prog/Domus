@@ -20,6 +20,8 @@ export function TaskCard({ task, meId }) {
     <li className="card">
       <h3><a href={`/tasks/${task.id}`}>{task.title}</a></h3>
       <p>{CATEGORIES[task.category]} · מורכבות {COMPLEXITY[task.complexity]} · <Points value={task.points} /></p>
+      {task.due_on && <p>עד {task.due_on.split('-').reverse().join('/')}</p>}
+      {task.sharing && task.status === 'claimed' && <p>פתוחה לביצוע משותף</p>}
       <p><StatusChip status={task.status} />{task.claimed_by_name ? ` · ${task.claimed_by_name}` : ''} · פורסם ע״י {task.published_by_name}</p>
       {meId && task.status === 'open' && task.published_by !== meId && (
         <form action={claimTask}><input type="hidden" name="id" value={task.id} /><button>לקחת</button></form>

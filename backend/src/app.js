@@ -13,7 +13,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  * @param {{ sql: any, verify: (token: string) => Promise<{id: string}>, ai: any }} deps
  */
 // allowSelfClaim is a test switch for dev environments only: it lets one person try the whole flow alone.
-export function createApp({ sql, verify, ai, allowSelfClaim = false }) {
+export function createApp({ sql, verify, ai, platformAdmins = new Set((process.env.DOMUS_ADMIN_IDS || '').split(',').map(x => x.trim()).filter(Boolean)), allowSelfClaim = false }) {
   const app = new Hono();
   app.get('/health', (c) => c.json({ ok: true }));
 
@@ -41,15 +41,20 @@ export function createApp({ sql, verify, ai, allowSelfClaim = false }) {
   // One fixed query with optional filters (Neon's tagged template cannot be composed).
   // `reviewer` keeps only the chores this member may decide: the arbiter's own, or ones with no arbiter.
   const tasksOf = (hid, { id = null, status = null, notClaimedBy = null, reviewer = null, limit = null } = {}) => sql`
-    SELECT t.id, t.title, t.category, t.complexity, t.points, t.status, t.area, t.appealed,
+    SELECT t.id, t.title, t.category, t.complexity, domus_offer(t) AS points,
+      coalesce(t.base_points,t.points) AS original_points, t.due_on::text, t.repeat_days,
+      t.available_at, t.demand_bonus, t.available_at > now() AS scheduled, t.sharing, t.helpers,
+      ARRAY(SELECT name FROM members WHERE id = ANY(t.helpers) ORDER BY array_position(t.helpers,id)) AS helper_names,
+      (SELECT count(*)::int FROM jsonb_object_keys(t.votes)) AS vote_count, t.status, t.area, t.appealed,
       t.verdict_note, t.published_by, t.claimed_by, t.before_photo_id, t.after_photo_id, t.created_at,
       t.arbiter_id, t.arbiter_note, pm.name AS published_by_name, cm.name AS claimed_by_name, am.name AS arbiter_name
     FROM tasks t JOIN members pm ON pm.id = t.published_by
       LEFT JOIN members cm ON cm.id = t.claimed_by LEFT JOIN members am ON am.id = t.arbiter_id
     WHERE t.household_id = ${hid}
+      AND (${id}::int IS NOT NULL OR t.available_at <= now())
       AND (${id}::int IS NULL OR t.id = ${id})
       AND (${status}::text IS NULL OR t.status = ${status})
-      AND (${notClaimedBy}::text IS NULL OR t.claimed_by <> ${notClaimedBy})
+      AND (${notClaimedBy}::text IS NULL OR (t.claimed_by <> ${notClaimedBy} AND ${notClaimedBy} <> ALL(t.helpers)))
       AND (${reviewer}::text IS NULL OR t.arbiter_id IS NULL OR t.arbiter_id = ${reviewer})
     ORDER BY t.id DESC LIMIT ${limit}::int`;
   const oneTask = async (hid, id) => (await tasksOf(hid, { id }))[0] ?? null;
@@ -146,14 +151,21 @@ export function createApp({ sql, verify, ai, allowSelfClaim = false }) {
 
   api.get('/dashboard', member, async (c) => {
     const me = c.get('me');
-    const [members, open, events, [review]] = await Promise.all([
+    const [members, open, events, [review], alerts, scheduled] = await Promise.all([
       balances(me.household_id),
       tasksOf(me.household_id, { status: 'open', limit: 5 }),
       activity(me.household_id, 5),
       sql`SELECT count(*)::int AS n FROM tasks WHERE household_id = ${me.household_id} AND status = 'needs_review' AND claimed_by <> ${me.id}
-        AND (arbiter_id IS NULL OR arbiter_id = ${me.id})`,
+        AND ${me.id} <> ALL(helpers) AND (arbiter_id IS NULL OR arbiter_id = ${me.id})`,
+      sql`SELECT e.id,e.task_id,e.type,t.title,m.name FROM events e JOIN tasks t ON t.id=e.task_id
+          LEFT JOIN members m ON m.id=e.member_id
+          WHERE e.household_id=${me.household_id} AND e.id > (SELECT seen_event FROM members WHERE id=${me.id})
+          AND (e.member_id IS DISTINCT FROM ${me.id} OR e.type='arbiter_assigned')
+          ORDER BY e.id LIMIT 30`,
+      sql`SELECT id,title,available_at FROM tasks WHERE household_id=${me.household_id}
+          AND status='open' AND available_at>now() ORDER BY available_at`,
     ]);
-    return c.json({ me, members, open, events, toReview: review.n });
+    return c.json({ me, members, open, events, alerts, scheduled, developer: platformAdmins.has(c.get('userId')), toReview: review.n });
   });
 
   api.get('/tasks', member, async (c) => {
@@ -167,7 +179,9 @@ export function createApp({ sql, verify, ai, allowSelfClaim = false }) {
     if (!task) return fail(c, 404, 'not_found');
     const events = await sql`SELECT e.type, e.note, e.created_at, m.name AS member_name FROM events e
       LEFT JOIN members m ON m.id = e.member_id WHERE e.task_id = ${id} ORDER BY e.id`;
-    return c.json({ task, events, me, selfClaim: allowSelfClaim });
+    const submissions = await sql`SELECT s.photo_id,s.outcome,s.note,s.created_at,m.name
+      FROM submissions s JOIN members m ON m.id=s.member_id WHERE task_id=${id} ORDER BY s.id DESC`;
+    return c.json({ task, events, submissions, me, selfClaim: allowSelfClaim });
   });
 
   api.get('/ledger', member, async (c) => {
@@ -190,11 +204,12 @@ export function createApp({ sql, verify, ai, allowSelfClaim = false }) {
     const [members, events, done] = await Promise.all([
       balances(hid),
       activity(hid, 50),
-      sql`SELECT claimed_by AS member_id, count(*)::int AS n FROM tasks
-          WHERE household_id = ${hid} AND status = 'completed' GROUP BY claimed_by`,
+      sql`SELECT person AS member_id, count(DISTINCT tasks.id)::int AS n FROM tasks
+          CROSS JOIN LATERAL unnest(array_prepend(claimed_by,helpers)) AS person
+          WHERE household_id = ${hid} AND status = 'completed' GROUP BY GROUPING SETS ((person),())`,
     ]);
     const counts = new Map(done.map(d => [d.member_id, d.n]));
-    return c.json({ members: members.map(m => ({ ...m, completed: counts.get(m.id) ?? 0 })), events });
+    return c.json({ total: counts.get(null), members: members.map(m => ({ ...m, completed: counts.get(m.id) ?? 0 })), events });
   });
 
   // ---- photos -----------------------------------------------------------------------
@@ -252,8 +267,22 @@ export function createApp({ sql, verify, ai, allowSelfClaim = false }) {
     // The AI suggestion was stored with the photo, so the client cannot invent one.
     if (photo.analysis && !withinOneLevel(photo.analysis.complexity, body.complexity)) return fail(c, 400, 'too_far_from_suggestion');
     const points = pointsFor(body.category, body.complexity);
-    const [task] = await sql`INSERT INTO tasks (title, category, complexity, points, published_by, household_id, area, before_photo_id)
-      VALUES (${title}, ${body.category}, ${body.complexity}, ${points}, ${me.id}, ${me.household_id}, ${clean(photo.analysis?.area ?? body.area, 40) || null}, ${photo.id}) ON CONFLICT (before_photo_id) DO NOTHING RETURNING id`;
+    const repeat = body.repeatDays || null;
+    const due = body.dueOn || null;
+    if ((repeat && ![1,7,14,30].includes(repeat)) ||
+        (due && (!/^\d{4}-\d{2}-\d{2}$/.test(due) || !Number.isFinite(Date.parse(due)) ||
+          new Date(due).toISOString().slice(0,10) !== due || due < new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Jerusalem'}).format())))
+      return fail(c, 400, 'invalid_schedule');
+    const [duplicate] = await sql`SELECT t.id,t.before_photo_id FROM tasks t
+      WHERE t.household_id=${me.household_id} AND t.status NOT IN ('completed','cancelled')
+        AND (lower(trim(t.title))=lower(${title}) OR t.before_photo_id IN (
+          SELECT p.id FROM photos p WHERE p.household_id=${me.household_id}
+            AND p.fingerprint=(SELECT fingerprint FROM photos WHERE id=${photo.id})))
+      ORDER BY t.id DESC LIMIT 1`;
+    if (duplicate?.before_photo_id === photo.id) return fail(c,409,'photo_used');
+    if (duplicate && duplicate.id !== body.confirmDuplicate) return c.json({error:'duplicate', duplicate:duplicate.id},409);
+    const [task] = await sql`INSERT INTO tasks (title, category, complexity, points, published_by, household_id, area, before_photo_id, repeat_days, due_on, demand_bonus)
+      VALUES (${title}, ${body.category}, ${body.complexity}, ${points}, ${me.id}, ${me.household_id}, ${clean(photo.analysis?.area ?? body.area, 40) || null}, ${photo.id}, ${repeat}, ${due}, (SELECT demand_bonus FROM offer_settings)) ON CONFLICT (before_photo_id) DO NOTHING RETURNING id`;
     if (!task) return fail(c, 409, 'photo_used');
     await log(me.household_id, task.id, me.id, 'published');
     return c.json({ id: task.id }, 201);
@@ -271,13 +300,36 @@ export function createApp({ sql, verify, ai, allowSelfClaim = false }) {
     return c.json({ task: await oneTask(me.household_id, id) });
   };
 
+  api.post('/tasks/:id/vote', member, transition('voted', async (id,me,c) => {
+    const vote = (await c.req.json().catch(() => ({}))).vote;
+    if (![-1,0,1].includes(vote)) return false;
+    return (await sql`UPDATE tasks SET votes=votes || jsonb_build_object(${me.id}::text,${vote}::int)
+      WHERE id=${id} AND household_id=${me.household_id} AND status='open' AND available_at<=now()
+        AND published_by<>${me.id} AND votes->>${me.id} IS DISTINCT FROM ${String(vote)} RETURNING id`).length;
+  }));
+
+  api.post('/tasks/:id/share', member, transition('shared', async (id,me) => (await sql`
+    UPDATE tasks SET sharing=NOT sharing WHERE id=${id} AND household_id=${me.household_id}
+    AND status='claimed' AND claimed_by=${me.id} RETURNING id`).length));
+
+  api.post('/tasks/:id/join', member, transition('joined_task', async (id,me) => (await sql`
+    UPDATE tasks SET helpers=array_append(helpers,${me.id}::text)
+    WHERE id=${id} AND household_id=${me.household_id} AND status='claimed' AND sharing
+    AND published_by<>${me.id} AND claimed_by<>${me.id} AND ${me.id}<>ALL(helpers)
+    AND cardinality(helpers)+1<points RETURNING id`).length));
+
+  api.post('/tasks/:id/leave', member, transition('left_task', async (id,me) => (await sql`
+    UPDATE tasks SET helpers=array_remove(helpers,${me.id})
+    WHERE id=${id} AND household_id=${me.household_id} AND status='claimed' AND ${me.id}=ANY(helpers) RETURNING id`).length));
+
   api.post('/tasks/:id/claim', member, transition('claimed', async (id, me) => (await sql`
-    UPDATE tasks SET status = 'claimed', claimed_by = ${me.id}
-    WHERE id = ${id} AND household_id = ${me.household_id} AND status = 'open' AND (published_by <> ${me.id} OR ${allowSelfClaim}::boolean) RETURNING id`).length === 1));
+    UPDATE tasks SET status = 'claimed', claimed_by = ${me.id}, base_points=points, points=domus_offer(tasks)
+    WHERE id = ${id} AND household_id = ${me.household_id} AND status = 'open' AND available_at<=now() AND (published_by <> ${me.id} OR ${allowSelfClaim}::boolean) RETURNING id`).length === 1));
 
   api.post('/tasks/:id/release', member, transition('released', async (id, me) => (await sql`
     UPDATE tasks SET status = 'open', claimed_by = NULL, after_photo_id = NULL, verdict_note = NULL, appealed = false,
-      arbiter_id = NULL, arbiter_note = NULL
+      arbiter_id = NULL, arbiter_note = NULL, helpers='{}', sharing=false,
+      points=coalesce(base_points,points), available_at=now(), votes='{}'
     WHERE id = ${id} AND household_id = ${me.household_id} AND status IN ('claimed', 'rejected') AND claimed_by = ${me.id} RETURNING id`).length === 1));
 
   api.post('/tasks/:id/cancel', member, transition('cancelled', async (id, me) => (await sql`
@@ -299,7 +351,7 @@ export function createApp({ sql, verify, ai, allowSelfClaim = false }) {
         UPDATE tasks SET status = 'needs_review', appealed = true, arbiter_id = (
           SELECT m.id FROM members m
           WHERE m.household_id = tasks.household_id AND m.user_id IS NOT NULL
-            AND m.id <> tasks.published_by AND m.id <> tasks.claimed_by
+            AND m.id <> tasks.published_by AND m.id <> tasks.claimed_by AND m.id<>ALL(tasks.helpers)
           ORDER BY (SELECT count(*) FROM tasks a WHERE a.arbiter_id = m.id), random() LIMIT 1)
         WHERE id = ${id} AND household_id = ${me.household_id} AND status = 'rejected' AND appealed = false AND claimed_by = ${me.id}
         RETURNING id, arbiter_id, household_id, claimed_by
@@ -317,9 +369,21 @@ export function createApp({ sql, verify, ai, allowSelfClaim = false }) {
     WITH done AS (
       UPDATE tasks SET status = 'completed', verdict_note = ${note}, arbiter_note = ${reviewNote}
       WHERE id = ${id} AND household_id = ${hid} AND status = ${reviewer ? 'needs_review' : 'pending_verification'}
-        AND (${reviewer}::text IS NULL OR (claimed_by <> ${reviewer} AND (arbiter_id IS NULL OR arbiter_id = ${reviewer})))
-      RETURNING id, claimed_by, points)
-    INSERT INTO points_ledger (task_id, member_id, points) SELECT id, claimed_by, points FROM done RETURNING task_id`).length === 1;
+        AND (${reviewer}::text IS NULL OR (claimed_by <> ${reviewer} AND ${reviewer} <> ALL(helpers) AND (arbiter_id IS NULL OR arbiter_id = ${reviewer})))
+      RETURNING *),
+    upcoming AS (
+      INSERT INTO tasks(title,category,complexity,points,published_by,household_id,area,available_at,repeat_days,due_on,demand_bonus)
+      SELECT title,category,complexity,coalesce(base_points,points),published_by,household_id,area,
+        now()+repeat_days*interval '24 hours',repeat_days,
+        CASE WHEN due_on IS NOT NULL THEN
+          ((now()+repeat_days*interval '24 hours') AT TIME ZONE 'Asia/Jerusalem')::date
+          + greatest(0,due_on-(available_at AT TIME ZONE 'Asia/Jerusalem')::date) END, (SELECT demand_bonus FROM offer_settings)
+      FROM done WHERE repeat_days IS NOT NULL),
+    shares AS (
+      SELECT id, points, person, pos, cardinality(helpers)+1 AS n FROM done
+      CROSS JOIN LATERAL unnest(array_prepend(claimed_by,helpers)) WITH ORDINALITY AS u(person,pos))
+    INSERT INTO points_ledger (task_id, member_id, points)
+      SELECT id, person, points/n + CASE WHEN pos<=points%n THEN 1 ELSE 0 END FROM shares RETURNING task_id`).length > 0;
 
   api.post('/tasks/:id/submit', member, async (c) => {
     const id = taskId(c);
@@ -349,7 +413,14 @@ export function createApp({ sql, verify, ai, allowSelfClaim = false }) {
     try {
       await log(me.household_id, id, me.id, 'submitted');
       const before = await loadPhoto(me.household_id, task.before_photo_id);
-      result = await ai.verify(before, photo, task);
+      const [reuse] = await sql`SELECT 1 FROM tasks t JOIN photos p ON p.id=t.after_photo_id
+        WHERE t.household_id=${me.household_id} AND t.id<>${id} AND t.status='completed'
+        AND p.household_id=${me.household_id} AND p.fingerprint=(SELECT fingerprint FROM photos WHERE id=${photo.id}) LIMIT 1`;
+      result = reuse || !before
+        ? {verdict:'uncertain',reason:reuse ? 'תמונה זהה כבר שימשה לביצוע אחר. נדרשת בדיקה.' : 'מטלה חוזרת ללא תמונת לפני. נדרשת בדיקה.'}
+        : await ai.verify(before, photo, task);
+      await sql`INSERT INTO submissions(task_id,member_id,photo_id,outcome,note)
+        VALUES (${id},${me.id},${photo.id},${result.verdict},${result.reason ?? null})`;
     } catch {
       await restore();
       return fail(c, 502, 'ai_unavailable');
@@ -388,9 +459,9 @@ export function createApp({ sql, verify, ai, allowSelfClaim = false }) {
     const decision = body.decision;
     const note = clean(body.note, 200) || null;
     if (!id || !['approve', 'reject'].includes(decision)) return fail(c, 400, 'invalid');
-    const [task] = await sql`SELECT claimed_by, status, arbiter_id FROM tasks WHERE id = ${id} AND household_id = ${me.household_id}`;
+    const [task] = await sql`SELECT claimed_by, status, arbiter_id, helpers FROM tasks WHERE id = ${id} AND household_id = ${me.household_id}`;
     if (!task) return fail(c, 404, 'not_found');
-    if (task.status !== 'needs_review' || task.claimed_by === me.id) return fail(c, 409, 'not_allowed');
+    if (task.status !== 'needs_review' || task.claimed_by === me.id || task.helpers.includes(me.id)) return fail(c, 409, 'not_allowed');
     if (task.arbiter_id && task.arbiter_id !== me.id) return fail(c, 403, 'not_arbiter');
     if (decision === 'approve') {
       if (!(await credit(id, me.household_id, note ?? 'אושר בבדיקה אנושית', me.id, note))) return fail(c, 409, 'not_allowed');
@@ -398,12 +469,41 @@ export function createApp({ sql, verify, ai, allowSelfClaim = false }) {
       await log(me.household_id, id, task.claimed_by, 'completed');
     } else {
       const rows = await sql`UPDATE tasks SET status = 'rejected', verdict_note = ${note ?? 'לא אושר בבדיקה אנושית'}, arbiter_note = ${note}
-        WHERE id = ${id} AND status = 'needs_review' AND claimed_by <> ${me.id}
-          AND (arbiter_id IS NULL OR arbiter_id = ${me.id}) RETURNING id`;
+        WHERE id = ${id} AND status = 'needs_review' AND claimed_by <> ${me.id} AND ${me.id} <> ALL(helpers)
+          AND ${me.id} <> ALL(helpers) AND (arbiter_id IS NULL OR arbiter_id = ${me.id}) RETURNING id`;
       if (rows.length !== 1) return fail(c, 409, 'not_allowed');
       await log(me.household_id, id, me.id, 'review_rejected');
     }
     return c.json({ task: await oneTask(me.household_id, id) });
+  });
+
+  api.post('/alerts/read', member, async c => {
+    const me = c.get('me');
+    const through = (await c.req.json().catch(() => ({}))).through;
+    if (!Number.isSafeInteger(through)) return fail(c,400,'invalid');
+    await sql`UPDATE members SET seen_event=greatest(seen_event,${through}) WHERE id=${me.id}
+      AND EXISTS (SELECT 1 FROM events WHERE household_id=${me.household_id} AND id=${through})`;
+    return c.json({ok:true});
+  });
+
+  api.post('/admin/demand', async c => {
+    const user = c.get('userId');
+    if (!platformAdmins.has(user)) return fail(c,403,'forbidden');
+    const enabled = (await c.req.json().catch(() => ({}))).enabled;
+    if (typeof enabled !== 'boolean') return fail(c,400,'invalid');
+    await sql`UPDATE offer_settings SET demand_bonus=${enabled},changed_by=${user},changed_at=now() WHERE singleton`;
+    return c.json({ok:true});
+  });
+
+  api.get('/admin', async c => {
+    if (!platformAdmins.has(c.get('userId'))) return fail(c,403,'forbidden');
+    const [stats] = await sql`SELECT (SELECT demand_bonus FROM offer_settings) AS demand_bonus, (SELECT count(*) FROM households) AS homes,
+      (SELECT count(*) FROM members WHERE user_id IS NOT NULL) AS users,
+      count(*) FILTER (WHERE status='needs_review') AS pending,
+      count(*) FILTER (WHERE status='needs_review' AND appealed) AS appeals,
+      count(*) FILTER (WHERE status='pending_verification') AS verifying,
+      count(*) FILTER (WHERE status='completed') AS completed FROM tasks`;
+    return c.json(stats);
   });
 
   app.route('/api', api);

@@ -1,9 +1,9 @@
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { api } from '../../../../lib/api.js';
-import { CATEGORIES, COMPLEXITY } from '../../../../lib/labels.js';
+import { when, CATEGORIES, COMPLEXITY } from '../../../../lib/labels.js';
 import Appeal from '../../../Appeal.js';
-import { cancelTask, claimTask, releaseTask, reviewTask } from '../../../actions.js';
+import { voteTask, shareTask, joinTask, leaveTask, cancelTask, claimTask, releaseTask, reviewTask } from '../../../actions.js';
 import { Events, Flash, Photo, Points, StatusChip } from '../../../components.js';
 
 export const dynamic = 'force-dynamic';
@@ -27,7 +27,9 @@ export default async function TaskPage({ params, searchParams }) {
   const mine = t.claimed_by === me.id;
   const publisher = t.published_by === me.id;
   // The arbiter decides a dispute. With no arbiter, anyone but the person who did the chore may.
-  const canDecide = !mine && (t.arbiter_id ? t.arbiter_id === me.id : true);
+  const helping = t.helpers?.includes(me.id);
+  const participants = [t.claimed_by_name, ...(t.helper_names ?? [])];
+  const canDecide = !mine && !helping && (t.arbiter_id ? t.arbiter_id === me.id : true);
 
   // Someone else claimed it between opening the task and pressing the button.
   if (msg === 'taken' && t.claimed_by && !mine) {
@@ -52,6 +54,31 @@ export default async function TaskPage({ params, searchParams }) {
       <Flash code={msg} />
       <p>{CATEGORIES[t.category]}{t.area ? ` · ${t.area}` : ''} · מורכבות {COMPLEXITY[t.complexity]} · <Points value={t.points} /></p>
       <p><StatusChip status={t.status} />{t.claimed_by_name ? ` · ${t.claimed_by_name}` : ''} · פורסם ע״י {t.published_by_name}</p>
+      {t.due_on && <p>תאריך יעד {t.due_on.split('-').reverse().join('/')}</p>}
+      {t.repeat_days && <p>חזרה אחרי {t.repeat_days === 1 ? 'יום אחד' : `${t.repeat_days} ימים`} מההשלמה</p>}
+      {t.scheduled && <p className="notice">תיפתח ב־{when(t.available_at)}. ביטול יעצור את החזרה.</p>}
+      {t.status === 'open' && !t.scheduled && <details className="box">
+        <summary>איך נקבע הניקוד? · {t.vote_count} הצבעות</summary>
+        <p>הבסיס הוא {t.original_points} נק׳. {t.demand_bonus ? 'אחרי יום, יומיים ושלושה ללא מבצע התוספת היא 10%, 25% ו־50% בהתאמה.' : 'תוספת הביקוש כבויה למטלה הזו.'}
+          משתי הצבעות ומעלה ממוצע הקולות משנה את הניקוד בעד 10% מהבסיס. התקרה הכוללת היא 150%. הניקוד ננעל בלקיחה.</p>
+        {!publisher && <form action={voteTask}>
+          <input type="hidden" name="id" value={t.id} />
+          <p>מה שווי המטלה לדעתך? אפשר לשנות הצבעה.</p>
+          <div className="actions">{['פחות','כמו הבסיס','יותר'].map((label,i) =>
+            <button key={label} className="secondary" name="vote" value={i-1}>{label}</button>)}</div>
+        </form>}
+      </details>}
+      {participants.length > 1 && <section className="box">
+        <h2>חלוקת הניקוד</h2>
+        {participants.map((name,i) => <p key={i}>{name} · {Math.floor(t.points/participants.length) + Number(i < t.points%participants.length)} נק׳</p>)}
+        <p>האחריות להגשת התמונה אצל {t.claimed_by_name}.</p>
+      </section>}
+      {t.status === 'claimed' && <div className="actions">
+        {mine && <Act id={t.id} action={shareTask} secondary>{t.sharing ? 'סגירת ההצטרפות' : 'פתיחה לשותפים וחלוקת הניקוד'}</Act>}
+        {helping && <Act id={t.id} action={leaveTask} secondary>עזיבת הביצוע המשותף</Act>}
+        {!mine && !publisher && !helping && t.sharing && participants.length < t.points &&
+          <Act id={t.id} action={joinTask}>הצטרפות וחלוקת הניקוד</Act>}
+      </div>}
       {t.verdict_note && <p className="notice">{t.verdict_note}</p>}
 
       {t.appealed && <section className="appeal">
@@ -64,9 +91,9 @@ export default async function TaskPage({ params, searchParams }) {
       </div>
 
       <div className="actions">
-        {t.status === 'open' && (!publisher || selfClaim) && <Act id={t.id} action={claimTask}>לקחת משימה</Act>}
-        {t.status === 'open' && publisher && selfClaim && <p className="notice">מצב בדיקה (סביבת dev): אפשר לקחת מטלה שפרסמתם בעצמכם. בגרסה האמיתית שותף אחר לוקח אותה.</p>}
-        {t.status === 'open' && publisher && !selfClaim && <p>שותף אחר בבית צריך לקחת את המטלה. אפשר להזמין אותו עם קוד ההזמנה במסך ההגדרות.</p>}
+        {t.status === 'open' && !t.scheduled && (!publisher || selfClaim) && <Act id={t.id} action={claimTask}>לקחת משימה</Act>}
+        {t.status === 'open' && !t.scheduled && publisher && selfClaim && <p className="notice">מצב בדיקה (סביבת dev): אפשר לקחת מטלה שפרסמתם בעצמכם. בגרסה האמיתית שותף אחר לוקח אותה.</p>}
+        {t.status === 'open' && !t.scheduled && publisher && !selfClaim && <p>שותף אחר בבית צריך לקחת את המטלה. אפשר להזמין אותו עם קוד ההזמנה במסך ההגדרות.</p>}
         {['open', 'claimed'].includes(t.status) && publisher && <Act id={t.id} action={cancelTask} secondary>ביטול המטלה</Act>}
         {t.status === 'claimed' && mine && <a className="button" href={`/tasks/${t.id}/complete`}>סיימתי, לצילום התוצאה</a>}
         {t.status === 'rejected' && mine && !t.appealed && (
@@ -79,7 +106,7 @@ export default async function TaskPage({ params, searchParams }) {
         {t.status === 'needs_review' && canDecide && (
           <form action={reviewTask} className="decision proof">
             <h2>האם המטלה הושלמה?</h2>
-            <p>אישור יזכה את {t.claimed_by_name} ב־{t.points} נקודות.</p>
+            <p>סך הניקוד שיחולק באישור הביצוע הוא {t.points} נקודות.</p>
             <input type="hidden" name="id" value={t.id} />
             {t.arbiter_id && <p>נבחרת לבורר במחלוקת בין {t.published_by_name} ל{t.claimed_by_name}. אפשר להסתכל בשתי התמונות ולהכריע.</p>}
             <label htmlFor="note">נימוק קצר (לא חובה, יופיע במטלה)</label>
@@ -99,6 +126,13 @@ export default async function TaskPage({ params, searchParams }) {
         )}
       </div>
 
+      {!!r.data.submissions?.length && <details className="box">
+        <summary>תמונות והגשות קודמות ({r.data.submissions.length})</summary>
+        {r.data.submissions.map((item,i) => <figure key={i}>
+          <Photo id={item.photo_id} alt={`תוצאת הביצוע של ${item.name}`} />
+          <figcaption>{item.name} · {when(item.created_at)} · {({approved:'אושר',rejected:'נדחה',retake:'צילום חוזר',uncertain:'הועבר לבדיקה'})[item.outcome]} · {item.note}</figcaption>
+        </figure>)}
+      </details>}
       <h2>היסטוריה</h2>
       <Events events={events.map((e) => ({ ...e, task_title: null }))} />
     </>

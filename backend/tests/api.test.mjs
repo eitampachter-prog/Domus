@@ -337,3 +337,100 @@ test('a failed retry and a retake both preserve the rejected evidence and right 
   }
   assert.equal((await post('appeal', { note: 'check again' })).status, 200);
 });
+
+test('age and votes change only open offers, release resets and cap holds', async () => {
+  const id = await newTask('ann');
+  const path = `/api/tasks/${id}`;
+  const offer = async () => (await call('ben','GET',path)).body.task.points;
+  await sql`UPDATE tasks SET points=20 WHERE id=${id}`;
+  for (const [hours,price] of [[0,20],[24,22],[48,25],[96,30]]) {
+    await sql`UPDATE tasks SET available_at=now()-${hours}::int*interval '1 hour' WHERE id=${id}`;
+    assert.equal(await offer(),price);
+  }
+  for (const who of ['zed','ann']) assert.equal((await call(who,'POST',path+'/vote',{vote:-1})).status,409);
+  for (const who of ['ben','cal']) assert.equal((await call(who,'POST',path+'/vote',{vote:-1})).status,200);
+  assert.equal(await offer(),28);
+  await call('ben','POST',path+'/claim');
+  await sql`UPDATE tasks SET available_at=now() WHERE id=${id}`;
+  assert.equal(await offer(),28);
+  assert.equal((await call('cal','POST',path+'/vote',{vote:1})).status,409);
+  await call('ben','POST',path+'/release');
+  assert.equal(await offer(),20);
+});
+
+test('shared review excludes helpers, conserves odd totals and schedules one successor', async () => {
+  const id = await newTask('ann',{repeatDays:7,dueOn:'2099-01-01'});
+  const path = `/api/tasks/${id}`;
+  await sql`UPDATE tasks SET points=21 WHERE id=${id}`;
+  const act = (who,action,body,app) => call(who,'POST',path+'/'+action,body,app);
+  await act('ben','claim');
+  assert.equal((await act('cal','join')).status,409);
+  await act('ben','share');
+  assert.equal((await act('zed','join')).status,409);
+  assert.equal((await act('cal','join')).status,200);
+  assert.equal((await act('cal','join')).status,409);
+  const unsure = createApp({sql,verify,ai:{verify:async()=>({verdict:'uncertain',reason:'test'})}});
+  await act('ben','submit',{photoId:await photoFor('ben')},unsure);
+  assert.equal((await call('cal','GET','/api/review')).body.tasks.some(t=>t.id===id),false);
+  assert.equal((await act('cal','review',{decision:'approve'})).status,409);
+  const activity = async () => (await call('ann','GET','/api/activity')).body;
+  const prior = await activity();
+  const ben = await balanceOf('ben'), cal = await balanceOf('cal');
+  assert.equal((await act('ann','review',{decision:'approve'})).status,200);
+  assert.equal((await act('ann','review',{decision:'approve'})).status,409);
+  assert.equal(await balanceOf('ben'),ben+11);
+  assert.equal(await balanceOf('cal'),cal+10);
+  const after = await activity();
+  assert.equal(after.total, prior.total+1);
+  assert.equal(after.members.filter(m=>m.completed>prior.members.find(p=>p.id===m.id).completed).length,2);
+  const detail = (await call('ann','GET',path)).body;
+  assert.equal(detail.submissions.length,1);
+  assert.equal((await call('zed','GET',path)).status,404);
+  const next = (await call('ann','GET','/api/dashboard')).body.scheduled.filter(t=>t.title===detail.task.title);
+  assert.equal(next.length,1);
+  const url = '/api/tasks/'+next[0].id;
+  assert.equal((await call('ben','POST',url+'/claim')).status,409);
+  await sql`UPDATE tasks SET available_at=now() WHERE id=${next[0].id}`;
+  assert.equal((await call('ben','POST',url+'/claim')).status,200);
+  assert.equal((await call('ben','POST',url+'/submit',{photoId:await photoFor('ben')})).body.verdict,'uncertain');
+});
+
+test('alerts advance only for their reader and admin requires explicit account', async () => {
+  const dashboard = async who => (await call(who,'GET','/api/dashboard')).body;
+  const alerts = (await dashboard('ben')).alerts;
+  assert.ok(alerts.length);
+  const through = alerts.at(-1).id;
+  await call('ben','POST','/api/alerts/read',{through});
+  assert.ok((await dashboard('ben')).alerts.every(e=>e.id>through));
+  assert.ok((await dashboard('ann')).alerts.length);
+  const admin = createApp({sql,verify,platformAdmins:new Set([`u:ben-${run}`])});
+  assert.equal((await call('ann','GET','/api/admin',undefined,admin)).status,403);
+  assert.ok((await call('ben','GET','/api/admin',undefined,admin)).body.homes>=2);
+  const setting = (who, enabled) => call(who,'POST','/api/admin/demand',{enabled},admin);
+  assert.equal((await setting('ann',false)).status,403);
+  assert.equal((await setting('ben',false)).status,200);
+  try {
+    const id = await newTask('ann');
+    await sql`UPDATE tasks SET available_at=now()-interval '5 days', points=20 WHERE id=${id}`;
+    assert.equal((await call('ben','GET',`/api/tasks/${id}`)).body.task.points,20);
+  } finally { await setting('ben',true); }
+});
+
+test('duplicate content warning, schedule validation and reused evidence', async () => {
+  const bytes=jpeg();
+  const publish = async (title,extra={}) => {
+    const photoId=await photoFor('ann',bytes);
+    const {category,complexity}=(await call('ann','POST','/api/ai/analyze',{photoId})).body;
+    return call('ann','POST','/api/tasks',{photoId,title,category,complexity,...extra});
+  };
+  assert.equal((await publish('schedule',{dueOn:'2099-02-30'})).status,400);
+  const first=(await publish('first')).body.id;
+  assert.equal((await publish('second')).body.duplicate,first);
+  const second=(await publish('second',{confirmDuplicate:first})).body.id;
+  const evidence=jpeg();
+  for (const id of [first,second]) {
+    await call('ben','POST',`/api/tasks/${id}/claim`);
+    const res=await call('ben','POST',`/api/tasks/${id}/submit`,{photoId:await photoFor('ben',evidence)});
+    assert.equal(res.body.verdict,id===first?'approved':'uncertain');
+  }
+});

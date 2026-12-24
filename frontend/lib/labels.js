@@ -14,6 +14,8 @@ export const STATUS = {
 };
 
 export const MESSAGES = {
+  voted: 'ההצבעה נשמרה',
+  updated: 'השותפות במטלה עודכנה',
   published: 'המטלה פורסמה',
   claimed: 'לקחתם את המטלה',
   released: 'המטלה חזרה ללוח',
@@ -32,6 +34,10 @@ export function eventText(e) {
   const who = e.member_name ?? 'שותף';
   const task = e.task_title ? ` "${e.task_title}"` : '';
   switch (e.type) {
+    case 'voted': return `${who} הצביע/ה על הניקוד${task}`;
+    case 'shared': return `${who} עדכן/ה את אפשרות ההצטרפות${task}`;
+    case 'joined_task': return `${who} הצטרף/ה לביצוע${task}`;
+    case 'left_task': return `${who} עזב/ה את הביצוע המשותף${task}`;
     case 'published': return `${who} פרסם/ה את המטלה${task}`;
     case 'claimed': return `${who} לקח/ה את המטלה${task}`;
     case 'released': return `${who} החזיר/ה את המטלה${task} ללוח`;
