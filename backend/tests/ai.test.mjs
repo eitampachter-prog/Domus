@@ -53,3 +53,10 @@ test('demo mode also suggests a title and an amount', async () => {
   const r = await createAi({}).analyze({ mime: 'image/jpeg', data: Buffer.alloc(5000, 7) });
   assert.ok(r.title.length > 0 && ['few', 'some', 'many'].includes(r.amount));
 });
+
+test('missing provider in Railway production requires a human decision', async () => {
+  const ai = createAi({ RAILWAY_ENVIRONMENT_NAME: 'production' });
+  const result = await ai.verify();
+  assert.equal(result.verdict, 'uncertain');
+  assert.equal(result.demo, true);
+});

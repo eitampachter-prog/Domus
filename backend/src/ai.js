@@ -93,5 +93,14 @@ export function createAi(env = process.env, fetchImpl = fetch) {
       token: env.GEMINI_API_KEY, model: env.AI_MODEL ?? 'gemini-3.5-flash-lite', fetchImpl,
     });
   }
+  // Never award production points based on simulated image recognition.
+  if (env.RAILWAY_ENVIRONMENT_NAME === 'production') {
+    return {
+      ...demoAi(),
+      async verify() {
+        return { verdict: 'uncertain', reason: 'אין שירות אימות פעיל. נדרשת בדיקה של שותף אחר.', demo: true };
+      },
+    };
+  }
   return demoAi();
 }
