@@ -43,7 +43,7 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
   const tasksOf = (hid, { id = null, status = null, notClaimedBy = null, reviewer = null, limit = null } = {}) => sql`
     SELECT t.id, t.title, t.category, t.complexity, domus_offer(t) AS points,
       coalesce(t.base_points,t.points) AS original_points, t.due_on::text, t.repeat_days,
-      t.available_at, t.demand_bonus, t.available_at > now() AS scheduled, t.sharing, t.helpers,
+      t.available_at, t.demand_bonus, t.prior_wait_days, domus_bonus(t) AS bonus_pct, t.available_at > now() AS scheduled, t.sharing, t.helpers,
       ARRAY(SELECT name FROM members WHERE id = ANY(t.helpers) ORDER BY array_position(t.helpers,id)) AS helper_names,
       (SELECT count(*)::int FROM jsonb_object_keys(t.votes)) AS vote_count, t.status, t.area, t.appealed,
       t.verdict_note, t.published_by, t.claimed_by, t.before_photo_id, t.after_photo_id, t.created_at,
@@ -323,13 +323,13 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
     WHERE id=${id} AND household_id=${me.household_id} AND status='claimed' AND ${me.id}=ANY(helpers) RETURNING id`).length));
 
   api.post('/tasks/:id/claim', member, transition('claimed', async (id, me) => (await sql`
-    UPDATE tasks SET status = 'claimed', claimed_by = ${me.id}, base_points=points, points=domus_offer(tasks)
+    UPDATE tasks SET status = 'claimed', claimed_by = ${me.id}, claimed_at=now(), base_points=points, points=domus_offer(tasks)
     WHERE id = ${id} AND household_id = ${me.household_id} AND status = 'open' AND available_at<=now() AND (published_by <> ${me.id} OR ${allowSelfClaim}::boolean) RETURNING id`).length === 1));
 
   api.post('/tasks/:id/release', member, transition('released', async (id, me) => (await sql`
     UPDATE tasks SET status = 'open', claimed_by = NULL, after_photo_id = NULL, verdict_note = NULL, appealed = false,
       arbiter_id = NULL, arbiter_note = NULL, helpers='{}', sharing=false,
-      points=coalesce(base_points,points), available_at=now(), votes='{}'
+      points=coalesce(base_points,points), available_at=now(), claimed_at=NULL, votes='{}'
     WHERE id = ${id} AND household_id = ${me.household_id} AND status IN ('claimed', 'rejected') AND claimed_by = ${me.id} RETURNING id`).length === 1));
 
   api.post('/tasks/:id/cancel', member, transition('cancelled', async (id, me) => (await sql`
@@ -372,12 +372,15 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
         AND (${reviewer}::text IS NULL OR (claimed_by <> ${reviewer} AND ${reviewer} <> ALL(helpers) AND (arbiter_id IS NULL OR arbiter_id = ${reviewer})))
       RETURNING *),
     upcoming AS (
-      INSERT INTO tasks(title,category,complexity,points,published_by,household_id,area,available_at,repeat_days,due_on,demand_bonus)
+      INSERT INTO tasks(title,category,complexity,points,published_by,household_id,area,available_at,repeat_days,due_on,demand_bonus,prior_wait_days)
       SELECT title,category,complexity,coalesce(base_points,points),published_by,household_id,area,
         now()+repeat_days*interval '24 hours',repeat_days,
         CASE WHEN due_on IS NOT NULL THEN
           ((now()+repeat_days*interval '24 hours') AT TIME ZONE 'Asia/Jerusalem')::date
-          + greatest(0,due_on-(available_at AT TIME ZONE 'Asia/Jerusalem')::date) END, (SELECT demand_bonus FROM offer_settings)
+          + greatest(0,due_on-(available_at AT TIME ZONE 'Asia/Jerusalem')::date) END, (SELECT demand_bonus FROM offer_settings),
+        CASE WHEN NOT demand_bonus OR claimed_at IS NULL THEN 0
+             WHEN claimed_at-available_at < interval '24 hours' THEN greatest(0, prior_wait_days-7)
+             ELSE least(56, prior_wait_days + least(7, floor(extract(epoch FROM (claimed_at-available_at))/86400)::int)) END
       FROM done WHERE repeat_days IS NOT NULL),
     shares AS (
       SELECT id, points, person, pos, cardinality(helpers)+1 AS n FROM done

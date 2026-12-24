@@ -59,8 +59,9 @@ export default async function TaskPage({ params, searchParams }) {
       {t.scheduled && <p className="notice">תיפתח ב־{when(t.available_at)}. ביטול יעצור את החזרה.</p>}
       {t.status === 'open' && !t.scheduled && <details className="box">
         <summary>איך נקבע הניקוד? · {t.vote_count} הצבעות</summary>
-        <p>הבסיס הוא {t.original_points} נק׳. {t.demand_bonus ? 'אחרי יום, יומיים ושלושה ללא מבצע התוספת היא 10%, 25% ו־50% בהתאמה.' : 'תוספת הביקוש כבויה למטלה הזו.'}
-          משתי הצבעות ומעלה ממוצע הקולות משנה את הניקוד בעד 10% מהבסיס. התקרה הכוללת היא 150%. הניקוד ננעל בלקיחה.</p>
+        <p>הבסיס הוא {t.original_points} נק׳. {t.demand_bonus ? 'כל 14 ימי המתנה מוסיפים 5% מהבסיס, עד 20%. בכל חזרה נצברים עד 7 ימים מהסבב הקודם. לקיחה תוך פחות מיום מפחיתה 7 ימים מהצבירה לסבב הבא.' : 'תוספת הביקוש כבויה למטלה הזו.'}
+          משתי הצבעות ומעלה ממוצע הקולות משנה את הניקוד בעד 10% מהבסיס. התקרה הכוללת היא 120%. הניקוד ננעל בלקיחה.</p>
+        {t.demand_bonus && <p>תוספת ביקוש {t.bonus_pct}% · {t.prior_wait_days} ימי המתנה מסבבים קודמים. הניקוד מעוגל לנקודות שלמות.</p>}
         {!publisher && <form action={voteTask}>
           <input type="hidden" name="id" value={t.id} />
           <p>מה שווי המטלה לדעתך? אפשר לשנות הצבעה.</p>

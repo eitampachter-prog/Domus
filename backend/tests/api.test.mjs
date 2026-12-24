@@ -343,16 +343,16 @@ test('age and votes change only open offers, release resets and cap holds', asyn
   const path = `/api/tasks/${id}`;
   const offer = async () => (await call('ben','GET',path)).body.task.points;
   await sql`UPDATE tasks SET points=20 WHERE id=${id}`;
-  for (const [hours,price] of [[0,20],[24,22],[48,25],[96,30]]) {
+  for (const [hours,price] of [[0,20],[96,20],[335,20],[336,21],[672,22],[1008,23],[1344,24],[2400,24]]) {
     await sql`UPDATE tasks SET available_at=now()-${hours}::int*interval '1 hour' WHERE id=${id}`;
     assert.equal(await offer(),price);
   }
   for (const who of ['zed','ann']) assert.equal((await call(who,'POST',path+'/vote',{vote:-1})).status,409);
   for (const who of ['ben','cal']) assert.equal((await call(who,'POST',path+'/vote',{vote:-1})).status,200);
-  assert.equal(await offer(),28);
+  assert.equal(await offer(),22);
   await call('ben','POST',path+'/claim');
   await sql`UPDATE tasks SET available_at=now() WHERE id=${id}`;
-  assert.equal(await offer(),28);
+  assert.equal(await offer(),22);
   assert.equal((await call('cal','POST',path+'/vote',{vote:1})).status,409);
   await call('ben','POST',path+'/release');
   assert.equal(await offer(),20);
@@ -411,7 +411,7 @@ test('alerts advance only for their reader and admin requires explicit account',
   assert.equal((await setting('ben',false)).status,200);
   try {
     const id = await newTask('ann');
-    await sql`UPDATE tasks SET available_at=now()-interval '5 days', points=20 WHERE id=${id}`;
+    await sql`UPDATE tasks SET available_at=now()-interval '60 days', points=20 WHERE id=${id}`;
     assert.equal((await call('ben','GET',`/api/tasks/${id}`)).body.task.points,20);
   } finally { await setting('ben',true); }
 });
@@ -432,5 +432,21 @@ test('duplicate content warning, schedule validation and reused evidence', async
     await call('ben','POST',`/api/tasks/${id}/claim`);
     const res=await call('ben','POST',`/api/tasks/${id}/submit`,{photoId:await photoFor('ben',evidence)});
     assert.equal(res.body.verdict,id===first?'approved':'uncertain');
+  }
+});
+
+test('repeat carries at most seven idle days, ignores execution time and decays on fast pickup', async () => {
+  let id = await newTask('ann',{repeatDays:1});
+  for (const [wait,prior,expected] of [[30,0,22],[7,7,21],[0,14,21],[0,7,20]]) {
+    await sql`UPDATE tasks SET points=20,available_at=now()-${wait}::int*interval '24 hours' WHERE id=${id}`;
+    const path = `/api/tasks/${id}`;
+    const task = (await call('ben','POST',path+'/claim')).body.task;
+    assert.equal(task.prior_wait_days,prior);
+    assert.equal(task.points,expected);
+    await sql`UPDATE tasks SET claimed_at=claimed_at-interval '60 days',available_at=available_at-interval '60 days' WHERE id=${id}`;
+    const res=await call('ben','POST',path+'/submit',{photoId:await photoFor('ben')});
+    if (res.body.verdict==='uncertain') await call('ann','POST',path+'/review',{decision:'approve'});
+    const next=(await call('ann','GET','/api/dashboard')).body.scheduled.find(t=>t.title===task.title);
+    id=next.id;
   }
 });

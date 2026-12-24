@@ -7,10 +7,13 @@ existing photo, so allow for a table rewrite and test on a database branch.
 The ledger now permits one row per participant per task. Do not roll back to
 a single-recipient schema after shared awards without reconciling those rows.
 
-- The open offer uses unclaimed time as a demand proxy. After 24, 48 and 72
-  hours the respective bonuses are 10%, 25% and 50% of base. Two or more
+- Apply migration 007 after 006. Unclaimed time is a proxy for demand.
+  Each full 14 days adds 5% of base, capped at 20%. Recurring tasks carry
+  up to 7 whole waiting days per completed occurrence (56 total). Pickup in
+  under 24h removes 7 carried days for the next occurrence. Time spent
+  working or awaiting review never counts. Waiting can still affect offers. Two or more
   non-publisher votes add their average adjustment (-10%, 0, +10%). Round
-  to whole points, minimum 1, maximum floor(1.5 × base). A claim locks
+  to whole points, minimum 1, maximum floor(1.2 × base). A claim locks
   the current offer. Release restarts the clock and clears votes and helpers.
   Execution duration and deadlines do not change the award.
 - The claimant opens participation and submits evidence. Helpers opt in
