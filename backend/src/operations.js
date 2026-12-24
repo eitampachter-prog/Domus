@@ -1,3 +1,4 @@
+import { flags } from './pilot.js';
 // Only coarse error categories and numeric usage leave the request context.
 export function operations({ sql, ai = {}, platformAdmins, env = process.env }) {
   const rate = key => /^\d+(\.\d+)?$/.test(env[key] ?? '') ? Number(env[key]) : null;
@@ -5,8 +6,18 @@ export function operations({ sql, ai = {}, platformAdmins, env = process.env }) 
   const output = rate('DOMUS_OUTPUT_USD_PER_MILLION');
   const priced = input !== null && output !== null && ai.model && env.DOMUS_PRICE_MODEL === ai.model;
 
+  async function budget(){
+    const [row]=await sql`SELECT budget_usd AS cap,coalesce(sum(usd),0) AS spent,
+      count(a.id) FILTER(WHERE usd IS NULL AND success)::int AS unknown
+      FROM offer_settings LEFT JOIN ai_calls a ON a.created_at>=
+      (date_trunc('month',now() AT TIME ZONE 'Asia/Jerusalem') AT TIME ZONE 'Asia/Jerusalem')
+      GROUP BY budget_usd`;
+    return {...row,blocked:row.cap!=null&&(!priced||row.unknown>0||Number(row.spent)>=Number(row.cap))};
+  }
+
   async function track(operation, ...args) {
     if (ai.demo) return ai[operation](...args);
+    if((await budget()).blocked)throw Error('budget');
     const start = Date.now();
     let success = false, usage;
     try {
@@ -44,10 +55,19 @@ export function operations({ sql, ai = {}, platformAdmins, env = process.env }) 
 
     api.post('/admin/:action', async c => {
       const actor = c.get('userId');
-      const {enabled,id} = (await c.req.json().catch(() => null)) ?? {};
+      const {enabled,id,amount} = (await c.req.json().catch(() => null)) ?? {};
       const action = c.req.param('action');
       let rows;
-      if (action === 'demand' && typeof enabled === 'boolean') {
+      if(action==='switch' && flags.includes(id) && typeof enabled==='boolean'){
+        rows=await sql`WITH x AS (UPDATE offer_settings SET switches=switches||jsonb_build_object(${id}::text,${enabled}::boolean) RETURNING singleton)
+          INSERT INTO admin_log(actor,action,target) SELECT ${actor},'switch',${id+' '+enabled} FROM x RETURNING id`;
+      } else if(action==='budget' && (amount===null|| (typeof amount==='number'&&amount>=0&&amount<=999999&&Number(amount.toFixed(2))===amount))){
+        rows=await sql`WITH x AS (UPDATE offer_settings SET budget_usd=${amount} RETURNING singleton)
+          INSERT INTO admin_log(actor,action,target) SELECT ${actor},'budget',${String(amount??'off')} FROM x RETURNING id`;
+      } else if(action==='close' && Number.isInteger(id)){
+        rows=await sql`WITH x AS (UPDATE feedback SET closed=true WHERE id=${id} AND NOT closed RETURNING id)
+          INSERT INTO admin_log(actor,action,target) SELECT ${actor},'close',id::text FROM x RETURNING id`;
+      } else if (action === 'demand' && typeof enabled === 'boolean') {
         rows = await sql`WITH changed AS (
           UPDATE offer_settings SET demand_bonus=${enabled},changed_by=${actor},changed_at=now() WHERE singleton RETURNING singleton)
           INSERT INTO admin_log(actor,action,target) SELECT ${actor},'demand',${String(enabled)} FROM changed RETURNING id`;
@@ -97,7 +117,18 @@ export function operations({ sql, ai = {}, platformAdmins, env = process.env }) 
           count(*) FILTER(WHERE type='appealed')::int AS appeals
           FROM events WHERE created_at>=${since} GROUP BY 1 ORDER BY 1 DESC`
       ]);
-      return c.json({...stats,days,calls,issues,audit,activity,model:ai.demo?'demo':ai.model,priced:!!priced,
+      const [limit,[config],reports,[funnel],[appeals]]=await Promise.all([
+        budget(),sql`SELECT switches FROM offer_settings`,
+        sql`SELECT * FROM feedback ORDER BY closed,id DESC LIMIT 100`,
+        sql`SELECT count(*)::int AS seen,count(m.id)::int AS joined,
+          count(*) FILTER(WHERE EXISTS(SELECT 1 FROM points_ledger l WHERE l.member_id=m.id))::int AS finished,
+          count(*) FILTER(WHERE v.last_seen<now()-interval '14 days')::int AS inactive FROM visitors v LEFT JOIN members m ON m.user_id=v.uid`,
+        sql`SELECT count(*)::int AS total,count(*) FILTER(WHERE e.type='review_approved')::int AS reversed
+          FROM events e WHERE e.type IN ('review_approved','review_rejected') AND e.created_at>=${since}
+          AND (SELECT type FROM events z WHERE z.task_id=e.task_id AND z.id<e.id
+            AND z.type IN ('appealed','submitted','released','review_approved','review_rejected') ORDER BY z.id DESC LIMIT 1)='appealed'`
+      ]);
+      return c.json({...stats,limit,switches:config.switches,reports,funnel,appealsReview:appeals,days,calls,issues,audit,activity,model:ai.demo?'demo':ai.model,priced:!!priced,
         people:people.map(({user_id,...person})=>({...person,developer:platformAdmins.has(user_id)}))});
     });
   }

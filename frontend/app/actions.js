@@ -79,3 +79,10 @@ export async function readAlerts(form) {
   const r = await api('/alerts/read', { method: 'POST', body: { through: Number(text(form,'through')) } });
   redirect(r.ok ? '/' : '/?msg=failed');
 }
+
+export async function pilotAction(key,body){
+  await requireUser();
+  if(!['feedback','preferences','vacation','templates','swaps','push'].includes(key))return {ok:false};
+  const r=await api('/pilot/'+key,{method:'POST',body});
+  return {ok:r.ok,id:r.data.id,error:r.data.error};
+}

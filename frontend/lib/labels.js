@@ -38,6 +38,8 @@ export function eventText(e) {
     case 'shared': return `${who} עדכן/ה את אפשרות ההצטרפות${task}`;
     case 'joined_task': return `${who} הצטרף/ה לביצוע${task}`;
     case 'left_task': return `${who} עזב/ה את הביצוע המשותף${task}`;
+    case 'swapped': return `${who} קיבל/ה אחריות בהחלפה${task}`;
+    case 'swap_offer': return `${who} הציע/ה החלפה${task}`;
     case 'published': return `${who} פרסם/ה את המטלה${task}`;
     case 'claimed': return `${who} לקח/ה את המטלה${task}`;
     case 'released': return `${who} החזיר/ה את המטלה${task} ללוח`;

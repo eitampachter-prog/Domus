@@ -3,7 +3,8 @@
 import { useState } from 'react';
 
 const tabs = ['סקירה','משתמשים','שימוש ב־AI','תקלות','הגדרות ויומן'];
-const names = {suspend:'השהיית גישה',restore:'שחזור גישה',demand:'תוספת ביקוש',resolve:'סגירת תקלה'};
+const features={google:'Google',apple:'Apple',magic:'קישור במייל',invites:'הזמנות בוואטסאפ',templates:'תבניות',push:'התראות Push',pwa:'התקנה',swaps:'החלפות',vacation:'חופשה',preferences:'המלצות',feedback:'משוב',votes:'הצבעות',sharing:'הצטרפות לביצוע',recurrence:'יצירת חזרות',deadlines:'תאריכי יעד',alerts:'התראות בבית',duplicates:'התראת כפילויות',history:'היסטוריית הגשות'};
+const names = {switch:'מתג',budget:'תקציב',close:'סגירת פנייה',suspend:'השהיית גישה',restore:'שחזור גישה',demand:'תוספת ביקוש',resolve:'סגירת תקלה'};
 const areas = {submit:'אימות ביצוע',analyze:'ניתוח תמונה',admin:'ניהול',api:'שרת האפליקציה'};
 const when = date => new Date(date).toLocaleString('he-IL',{timeZone:'Asia/Jerusalem',dateStyle:'short',timeStyle:'short'});
 const num = value => value == null ? '—' : Number(value).toLocaleString('he-IL');
@@ -36,6 +37,8 @@ export default function Console({initial,request,demo=false}) {
   const {days,activity,calls,people,issues,demand_bonus:bonus} = data;
   const visible = people.filter(p=>[p.name,p.home,p.id].join(' ').toLowerCase().includes(query.trim().toLowerCase())
     && (filter==='all'|| (filter==='blocked'?p.suspended:filter==='dev'?p.developer:!p.suspended)));
+  const csv=['תאריך,פרסומים,השלמות,ערעורים',...activity.map(d=>[d.day,d.published,d.done,d.appeals].join(','))].join('\r\n');
+  const cap=data.limit;
   const count=sum(calls,'calls'), priced=sum(calls,'priced');
   const cost=priced?money(sum(calls,'cost')):'ללא אומדן';
   const unresolved=issues.filter(i=>!i.resolved_at).length;
@@ -50,6 +53,7 @@ export default function Console({initial,request,demo=false}) {
     <div className="opLine"><label>טווח פעילות <select value={days} disabled={busy} onChange={e=>update(+e.target.value)}>
       {[7,30,60].map(n=><option key={n} value={n}>{n} ימים</option>)}</select></label>
       <small role="status">{busy?'מעדכנים…':message}</small></div>
+    {cap?.cap!=null&&(cap.blocked||+cap.spent>=+cap.cap*.8)&&<p className="warn" role="alert">{cap.blocked?'קריאות AI נעצרו עקב מגבלה או תמחור חסר':'נוצלו לפחות 80% מתקציב ה־AI'}</p>}
     {tab===0 && <>
       <section className="opHero"><small>מטלות שהושלמו ב־{days} הימים האחרונים</small>
         <strong>{num(sum(activity,'done'))}</strong>
@@ -57,8 +61,12 @@ export default function Console({initial,request,demo=false}) {
       </section>
       <Tiles items={[['משתמשים כיום',data.users],['בתים כיום',data.homes],['ממתינות לבדיקה',data.pending],['מתוכן ערעורים',data.appeals],['באימות כעת',data.verifying],['הושלמו מאז ההקמה',data.completed]]}/>
       <div className="opLine"><button onClick={()=>open(3)}>תקלות פתוחות · {unresolved}</button><button onClick={()=>open(2)}>אומדן AI · {cost}</button></div>
+      {data.funnel&&<section><h2>מהכניסה הראשונה להשלמה</h2>
+        <p>מאז תחילת המדידה · {data.funnel.seen} חשבונות שנכנסו, {data.funnel.joined} הצטרפו לבית ו־{data.funnel.finished} קיבלו ניקוד.</p>
+        <p>{data.funnel.inactive} חשבונות ללא פעילות ב־14 הימים האחרונים. זהו סימן אפשרי לנטישה.</p></section>}
       <section><h2>פעילות לפי יום</h2><p>פרסומים בכחול · השלמות בירוק</p>
         {!activity.length && <p>אין פעילות בטווח הנבחר</p>}
+        <a download="domus-activity.csv" href={'data:text/csv;charset=utf-8,%EF%BB%BF'+encodeURIComponent(csv)}>ייצוא נתונים יומיים מצרפיים ל־Excel</a>
         <div className="opScroll">{activity.map(d=><div key={d.day} className="opBar">
           <time>{d.day.slice(5).split('-').reverse().join('/')}</time><div>
             <i style={{width:d.published/peak*100+'%'}}/><i style={{width:d.done/peak*100+'%'}}/></div>
@@ -76,6 +84,13 @@ export default function Console({initial,request,demo=false}) {
       {visible.length>limit&&<button onClick={()=>show(limit+20)}>הצגת עוד משתמשים</button>}
       {!visible.length&&<p>לא נמצאו משתמשים מתאימים</p>}</section>}
     {tab===2 && <><Tiles items={[['קריאות לספק',count],['קריאות שנכשלו',sum(calls,'errors')],['עלות משוערת',cost],['קריאות עם תמחור',priced+' / '+count]]}/>
+      {cap&&<section><h2>תקציב חודשי בדולרים</h2>
+        <p>נרשמו {money(cap.spent)} מתוך {cap.cap==null?'תקציב ללא הגבלה':money(cap.cap)}. האומדן מתאפס בתחילת חודש בישראל. {cap.unknown} הצלחות ללא תמחור.</p>
+        <p>מגבלה פעילה עוצרת בקשות חדשות בהגעה לסף או בחוסר תמחור. קריאות שכבר יצאו עשויות לחרוג. אפס עוצר שימוש, שדה ריק מסיר מגבלה.</p>
+        <form onSubmit={e=>{e.preventDefault();const v=new FormData(e.currentTarget).get('amount');update(days,{action:'budget',amount:v===''?null:+v},'לשנות את מגבלת ה־AI לכל הבתים?');}}>
+          <input aria-label="תקציב בדולרים" key={cap.cap} type="number" min="0" max="999999" step="0.01" name="amount" defaultValue={cap.cap??''}/>
+          <button disabled={busy}>עדכון תקציב</button></form>
+        <h2>הכרעות בערעורים</h2><p>{data.appealsReview.reversed} מתוך {data.appealsReview.total} ערעורים שהוכרעו התקבלו. הנתון מתייחס רק למקרים שעליהם הוגש ערעור.</p></section>}
       <section><h2>טוקנים ועלויות</h2><p>מודל מוגדר · <bdi>{data.model||'לא ידוע'}</bdi></p>
         <p>אומדן בדולרים לפי תעריף השרת בזמן הקריאה, לפני הנחות ומכסות חינם. סימולציות ובדיקות ידניות אינן נספרות.</p>
         {(!data.priced||priced<count)&&<p className="warn">חסר תעריף תואם או נתוני טוקנים. קריאות ללא אומדן הושמטו מהסכום.</p>}
@@ -83,6 +98,10 @@ export default function Console({initial,request,demo=false}) {
         {calls.map(c=><article key={c.model+c.operation}><div className="opLine"><strong>{c.operation==='analyze'?'ניתוח תמונה':'אימות ביצוע'}</strong><bdi>{money(c.cost)}</bdi></div>
           <small dir="ltr">{c.model}</small><p>{c.calls} קריאות · {c.errors} כשלים · {num(c.ms)} מ״ש בממוצע</p>
           <p>טוקנים מדווחים · {num(c.inputs)} קלט · {num(c.outputs)} פלט</p></article>)}</section></>}
+    {tab===3 && data.reports&&<section><h2>משוב מדיירים</h2>
+      {!data.reports.length&&<p>אין פניות</p>}
+      {data.reports.map(x=><article key={x.id}><strong>#{x.id} · {x.kind==='bug'?'תקלה':'רעיון'} · {when(x.created_at)}</strong>
+        <p>{x.message}</p>{x.closed?'טופל':<button disabled={busy} onClick={()=>update(days,{action:'close',id:x.id},'לסגור את הפנייה?')}>סגירת פנייה</button>}</article>)}</section>}
     {tab===3 && <section><h2>תקלות שרת פתוחות ושטופלו</h2><p>שגיאות חוזרות מקובצות. סגירה מסמנת טיפול ביומן בלבד. כשל נוסף יפתח אירוע חדש.</p>
       {!issues.length&&<p>אין תקלות להצגה</p>}
       {issues.map(i=><article key={i.id}><div className="opLine"><strong>#{i.id} · {areas[i.area]} · {i.code}</strong>
@@ -92,6 +111,13 @@ export default function Console({initial,request,demo=false}) {
     {tab===4 && <><section><h2>תוספת ביקוש · {bonus?'פעילה':'כבויה'}</h2>
       <p>השינוי חל על מטלות חדשות בכל הבתים, כולל חזרות עתידיות. מטלות קיימות יישארו לפי הכללים הקודמים.</p>
       <button disabled={busy} onClick={()=>update(days,{action:'demand',enabled:!bonus},'לשנות את הגדרת הביקוש לכל הבתים?')}>{bonus?'כיבוי התוספת':'הפעלת התוספת'}</button></section>
+      {data.switches&&<section><h2>אפשרויות ניסוי לכל הבתים</h2>
+        <p>כניסה דרך ספקים והתראות דורשות הגדרה חיצונית. מתגי כניסה משנים את תצוגת הכפתורים בלבד.</p>
+        {Object.entries(features).map(([id,label])=>{
+          const enabled=data.switches[id]??!['google','apple','magic','push'].includes(id);
+          return <div className="opLine" key={id}><strong>{label}</strong>
+            <button disabled={busy} aria-pressed={enabled} onClick={()=>update(days,{action:'switch',id,enabled:!enabled},'לשנות את ההגדרה לכל הבתים?')}>{enabled?'פעיל · כיבוי':'כבוי · הפעלה'}</button></div>;
+        })}</section>}
       <section><h2>יומן ניהול · 50 פעולות אחרונות</h2>
         {!data.audit.length&&<p>אין פעולות ניהול</p>}
         {data.audit.map((a,i)=><article key={i}><strong>{names[a.action]} · {a.person||(a.action==='demand'?(a.target==='true'?'הפעלה':'כיבוי'):a.target)}</strong>

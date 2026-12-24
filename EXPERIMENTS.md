@@ -57,3 +57,43 @@ in these tables. Log delivery is best effort during database outages.
 The people list contains all registered household members. Audit displays
 the last 50 changes. Tables have no automatic expiry. Set a retention policy
 and review administrator access before a production rollout.
+
+## Pilot rollout (009)
+
+Apply 009 on a test branch first. Install backend dependencies with npm ci.
+Deploy the API before the matching frontend. The public /features endpoint
+only publishes booleans. Developer settings control new offers and actions.
+Existing claims, deadlines, sharing commitments and repeating series persist.
+Verify provider sign-in with test accounts before enabling any button.
+
+- Google and Apple require their own provider configuration in Neon Auth.
+  Register the provider callback shown by Neon and allow the frontend origin.
+  Enable the magic link plugin and outbound email provider for passwordless
+  sign-in. Each button starts disabled. Hiding a button does not revoke a
+  provider. Keep password login available. Check identity linking before rollout.
+- WhatsApp opens a share sheet with the existing household code. It does
+  not send automatically. Treat the URL like the code. Rotate the household
+  code to invalidate it. A 30-minute cookie carries it across authentication
+  in the same browser. The recipient must confirm joining.
+- PWA assets install over HTTPS. No private pages are cached offline.
+  For browser notifications generate a VAPID pair with web-push, configure
+  VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT on the API, and
+  enable push in the console. Use a mailto or HTTPS contact. Never publish
+  the private key. Opt in from settings on each device. Delivery is best
+  effort and uses generic notifications. Unsubscribe on shared devices.
+- Preferences sort dashboard tasks and highlight positive categories.
+  Vacation suppresses alerts, new arbiter assignments and incoming offers.
+  Existing responsibilities remain. Swap proposals expire on a task state
+  change. Both participants must agree. Templates use fixed server pricing
+  and manual review because there is no before photo.
+- The monthly cap is an estimate based on recorded usage, not a provider
+  spending guarantee. Missing rates or unpriced successful calls pause
+  usage with a cap. In-flight requests, missing logs or errors can overshoot.
+  A warning appears at 80%. The cap defaults to unset. Verification falls
+  back to review and template creation remains possible when capped.
+- The funnel starts at first authenticated API use, not identity creation.
+  Last activity is sampled hourly. 14 days without a request is a retention
+  signal. Appeal reversals cover disputed decisions only. Model reports
+  compare recorded calls without issuing extra requests. CSV export is UTF-8
+  daily aggregate counts only. Feedback text is visible to platform admins.
+  Review data retention for visitors, feedback and subscriptions before launch.

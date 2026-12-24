@@ -9,7 +9,7 @@ async function request(days, change) {
   'use server';
   if (![7,30,60].includes(days)) return null;
   if (change) {
-    if (!['suspend','restore','demand','resolve'].includes(change.action)) return null;
+    if (!['suspend','restore','demand','resolve','budget','close','switch'].includes(change.action)) return null;
     const r = await api('/admin/' + change.action, {method:'POST',body:change});
     if (!r.ok) return null;
   }

@@ -62,7 +62,7 @@ export default async function TaskPage({ params, searchParams }) {
         <p>הבסיס הוא {t.original_points} נק׳. {t.demand_bonus ? 'כל 14 ימי המתנה מוסיפים 5% מהבסיס, עד 20%. בכל חזרה נצברים עד 7 ימים מהסבב הקודם. לקיחה תוך פחות מיום מפחיתה 7 ימים מהצבירה לסבב הבא.' : 'תוספת הביקוש כבויה למטלה הזו.'}
           משתי הצבעות ומעלה ממוצע הקולות משנה את הניקוד בעד 10% מהבסיס. התקרה הכוללת היא 120%. הניקוד ננעל בלקיחה.</p>
         {t.demand_bonus && <p>תוספת ביקוש {t.bonus_pct}% · {t.prior_wait_days} ימי המתנה מסבבים קודמים. הניקוד מעוגל לנקודות שלמות.</p>}
-        {!publisher && <form action={voteTask}>
+        {!publisher && r.data.flags.votes && <form action={voteTask}>
           <input type="hidden" name="id" value={t.id} />
           <p>מה שווי המטלה לדעתך? אפשר לשנות הצבעה.</p>
           <div className="actions">{['פחות','כמו הבסיס','יותר'].map((label,i) =>
@@ -75,9 +75,9 @@ export default async function TaskPage({ params, searchParams }) {
         <p>האחריות להגשת התמונה אצל {t.claimed_by_name}.</p>
       </section>}
       {t.status === 'claimed' && <div className="actions">
-        {mine && <Act id={t.id} action={shareTask} secondary>{t.sharing ? 'סגירת ההצטרפות' : 'פתיחה לשותפים וחלוקת הניקוד'}</Act>}
+        {mine && r.data.flags.sharing && <Act id={t.id} action={shareTask} secondary>{t.sharing ? 'סגירת ההצטרפות' : 'פתיחה לשותפים וחלוקת הניקוד'}</Act>}
         {helping && <Act id={t.id} action={leaveTask} secondary>עזיבת הביצוע המשותף</Act>}
-        {!mine && !publisher && !helping && t.sharing && participants.length < t.points &&
+        {!mine && !publisher && !helping && r.data.flags.sharing && t.sharing && participants.length < t.points &&
           <Act id={t.id} action={joinTask}>הצטרפות וחלוקת הניקוד</Act>}
       </div>}
       {t.verdict_note && <p className="notice">{t.verdict_note}</p>}

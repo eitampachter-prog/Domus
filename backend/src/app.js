@@ -1,3 +1,4 @@
+import { pilot } from './pilot.js';
 import { operations } from './operations.js';
 import { randomInt, randomUUID } from 'node:crypto';
 import { Hono } from 'hono';
@@ -29,6 +30,8 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
     const user = token ? await verify(token).catch(() => null) : null;
     if (!user) return fail(c, 401, 'unauthorized');
     c.set('userId', user.id);
+    await sql`INSERT INTO visitors(uid) VALUES(${user.id}) ON CONFLICT(uid) DO UPDATE
+      SET last_seen=now() WHERE visitors.last_seen<now()-interval '1 hour'`;
     if (!platformAdmins.has(user.id)) {
       const [blocked] = await sql`SELECT 1 FROM members WHERE user_id=${user.id} AND suspended`;
       if (blocked) return fail(c,403,'suspended');
@@ -65,8 +68,18 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
       AND (${reviewer}::text IS NULL OR t.arbiter_id IS NULL OR t.arbiter_id = ${reviewer})
     ORDER BY t.id DESC LIMIT ${limit}::int`;
   const oneTask = async (hid, id) => (await tasksOf(hid, { id }))[0] ?? null;
-  const log = (hid, taskId, memberId, type, note = null) =>
-    sql`INSERT INTO events (household_id, task_id, member_id, type, note) VALUES (${hid}, ${taskId}, ${memberId}, ${type}, ${note})`;
+  const log = async (hid, taskId, memberId, type, note = null) => {
+    await sql`INSERT INTO events (household_id, task_id, member_id, type, note) VALUES (${hid}, ${taskId}, ${memberId}, ${type}, ${note})`;
+    await experiments.notify(hid,memberId,type).catch(()=>{});
+  };
+  const experiments=pilot({sql,api,app,member,log});
+  api.use('/tasks/*',async (c,next)=>{
+    const flags=await experiments.features();
+    c.set('flags',flags);
+    const key={vote:'votes',share:'sharing',join:'sharing'}[c.req.path.split('/').at(-1)];
+    if(key&&!flags[key])return fail(c,403,'disabled');
+    await next();
+  });
   const taskId = (c) => (/^\d{1,9}$/.test(c.req.param('id')) ? Number(c.req.param('id')) : null);
 
   // ---- who am I -------------------------------------------------------------------
@@ -172,7 +185,9 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
       sql`SELECT id,title,available_at FROM tasks WHERE household_id=${me.household_id}
           AND status='open' AND available_at>now() ORDER BY available_at`,
     ]);
-    return c.json({ me, members, open, events, alerts, scheduled, developer: platformAdmins.has(c.get('userId')), toReview: review.n });
+    const flags=await experiments.features();
+    const [person]=await sql`SELECT preferences,vacation_until >= (now() AT TIME ZONE 'Asia/Jerusalem')::date AS away FROM members WHERE id=${me.id}`;
+    return c.json({ me, members, open, events, flags, preferences:flags.preferences?person.preferences:{}, alerts:flags.alerts&&!(flags.vacation&&person.away)?alerts:[], scheduled, developer: platformAdmins.has(c.get('userId')), toReview: review.n });
   });
 
   api.get('/tasks', member, async (c) => {
@@ -188,7 +203,8 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
       LEFT JOIN members m ON m.id = e.member_id WHERE e.task_id = ${id} ORDER BY e.id`;
     const submissions = await sql`SELECT s.photo_id,s.outcome,s.note,s.created_at,m.name
       FROM submissions s JOIN members m ON m.id=s.member_id WHERE task_id=${id} ORDER BY s.id DESC`;
-    return c.json({ task, events, submissions, me, selfClaim: allowSelfClaim });
+    const flags=await experiments.features();
+    return c.json({ task, events, flags, submissions:flags.history?submissions:[], me, selfClaim: allowSelfClaim });
   });
 
   api.get('/ledger', member, async (c) => {
@@ -252,7 +268,7 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
     const photo = await loadPhoto(me.household_id, (await c.req.json().catch(() => ({}))).photoId);
     if (!photo || photo.uploaded_by !== me.id) return fail(c, 404, 'not_found');
     let result;
-    try { result = await ops.track('analyze',photo); } catch { return fail(c, 502, 'ai_unavailable'); }
+    try { result = await ops.track('analyze',photo); } catch (e) { return e.message==='budget'?fail(c,429,'budget'):fail(c,502,'ai_unavailable'); }
     await sql`UPDATE photos SET analysis = ${JSON.stringify(result.retake ? { retake: true } : result)}::jsonb WHERE id = ${photo.id}`;
     if (result.retake) return c.json({ retake: true, reason: result.reason, demo: result.demo ?? false });
     return c.json({ ...result, points: pointsFor(result.category, result.complexity) });
@@ -274,6 +290,8 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
     // The AI suggestion was stored with the photo, so the client cannot invent one.
     if (photo.analysis && !withinOneLevel(photo.analysis.complexity, body.complexity)) return fail(c, 400, 'too_far_from_suggestion');
     const points = pointsFor(body.category, body.complexity);
+    const flags=await experiments.features();
+    if((body.repeatDays&&!flags.recurrence)||(body.dueOn&&!flags.deadlines))return fail(c,403,'disabled');
     const repeat = body.repeatDays || null;
     const due = body.dueOn || null;
     if ((repeat && ![1,7,14,30].includes(repeat)) ||
@@ -287,7 +305,7 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
             AND p.fingerprint=(SELECT fingerprint FROM photos WHERE id=${photo.id})))
       ORDER BY t.id DESC LIMIT 1`;
     if (duplicate?.before_photo_id === photo.id) return fail(c,409,'photo_used');
-    if (duplicate && duplicate.id !== body.confirmDuplicate) return c.json({error:'duplicate', duplicate:duplicate.id},409);
+    if (flags.duplicates && duplicate && duplicate.id !== body.confirmDuplicate) return c.json({error:'duplicate', duplicate:duplicate.id},409);
     const [task] = await sql`INSERT INTO tasks (title, category, complexity, points, published_by, household_id, area, before_photo_id, repeat_days, due_on, demand_bonus)
       VALUES (${title}, ${body.category}, ${body.complexity}, ${points}, ${me.id}, ${me.household_id}, ${clean(photo.analysis?.area ?? body.area, 40) || null}, ${photo.id}, ${repeat}, ${due}, (SELECT demand_bonus FROM offer_settings)) ON CONFLICT (before_photo_id) DO NOTHING RETURNING id`;
     if (!task) return fail(c, 409, 'photo_used');
@@ -357,7 +375,8 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
       WITH changed AS (
         UPDATE tasks SET status = 'needs_review', appealed = true, arbiter_id = (
           SELECT m.id FROM members m
-          WHERE m.household_id = tasks.household_id AND m.user_id IS NOT NULL
+          WHERE m.household_id = tasks.household_id AND m.user_id IS NOT NULL AND NOT m.suspended
+            AND (NOT ${c.get('flags').vacation} OR m.vacation_until IS NULL OR m.vacation_until<(now() AT TIME ZONE 'Asia/Jerusalem')::date)
             AND m.id <> tasks.published_by AND m.id <> tasks.claimed_by AND m.id<>ALL(tasks.helpers)
           ORDER BY (SELECT count(*) FROM tasks a WHERE a.arbiter_id = m.id), random() LIMIT 1)
         WHERE id = ${id} AND household_id = ${me.household_id} AND status = 'rejected' AND appealed = false AND claimed_by = ${me.id}
@@ -367,6 +386,7 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
         SELECT household_id, id, claimed_by, 'appealed', ${note} FROM changed
       ) SELECT id, arbiter_id FROM changed`;
     if (!task) return fail(c, 409, 'not_allowed');
+    await experiments.notify(me.household_id,me.id,'appealed').catch(()=>{});
     if (task.arbiter_id) await log(me.household_id, id, task.arbiter_id, 'arbiter_assigned');
     return c.json({ task: await oneTask(me.household_id, id) });
   });
@@ -426,9 +446,12 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
       const [reuse] = await sql`SELECT 1 FROM tasks t JOIN photos p ON p.id=t.after_photo_id
         WHERE t.household_id=${me.household_id} AND t.id<>${id} AND t.status='completed'
         AND p.household_id=${me.household_id} AND p.fingerprint=(SELECT fingerprint FROM photos WHERE id=${photo.id}) LIMIT 1`;
-      result = reuse || !before
-        ? {verdict:'uncertain',reason:reuse ? 'תמונה זהה כבר שימשה לביצוע אחר. נדרשת בדיקה.' : 'מטלה חוזרת ללא תמונת לפני. נדרשת בדיקה.'}
-        : await ops.track('verify',before,photo,task);
+      result = (reuse && c.get('flags').duplicates) || !before
+        ? {verdict:'uncertain',reason:reuse ? 'תמונה זהה כבר שימשה לביצוע אחר. נדרשת בדיקה.' : 'מטלה ללא תמונת לפני. נדרשת בדיקה.'}
+        : await ops.track('verify',before,photo,task).catch(e=>{
+            if(e.message==='budget')return {verdict:'uncertain',reason:'תקציב ה־AI מוגבל. נדרשת בדיקה אנושית.'};
+            throw e;
+          });
       await sql`INSERT INTO submissions(task_id,member_id,photo_id,outcome,note)
         VALUES (${id},${me.id},${photo.id},${result.verdict},${result.reason ?? null})`;
     } catch {

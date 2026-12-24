@@ -495,3 +495,58 @@ test('usage costs require matching rates and token counts, never exposed in phot
     assert.equal(row.usd===null?null:Number(row.usd),price?0.0022:null);
   }
 });
+
+test('pilot: preferences, vacation, feedback, feature guards and controlled template pricing',async()=>{
+  const admin=createApp({sql,verify,ai:createAi({}),platformAdmins:new Set([`u:ann-${run}`])});
+  const change=(key,body)=>call('ann','POST','/api/admin/'+key,body,admin);
+  const pilot=(key,body)=>call('ben','POST','/api/pilot/'+key,body);
+  assert.equal((await pilot('preferences',{cleaning:1,other:999})).status,200);
+  assert.equal((await call('ben','GET','/api/dashboard')).body.preferences.other,0);
+  assert.equal((await pilot('vacation',{until:'2099-12-31'})).status,200);
+  await newTask('ann');
+  assert.equal((await call('ben','GET','/api/dashboard')).body.alerts.length,0);
+  await pilot('vacation',{until:null});
+  assert.equal((await pilot('feedback',{kind:'bug',message:'fixture'})).status,200);
+  const report=(await call('ann','GET','/api/admin',undefined,admin)).body.reports[0];
+  assert.equal((await change('close',{id:report.id})).status,200);
+  assert.equal((await change('switch',{id:'templates',enabled:false})).status,200);
+  assert.equal((await pilot('templates',{index:0})).status,403);
+  await change('switch',{id:'templates',enabled:true});
+  const {id}=(await pilot('templates',{index:0,points:999})).body;
+  assert.equal((await call('ann','GET','/api/tasks/'+id)).body.task.points,10);
+  assert.equal((await pilot('templates',{index:0})).status,409);
+  assert.equal((await pilot('push',{endpoint:'invalid'})).status,403);
+  await change('switch',{id:'push',enabled:true});
+  assert.equal((await pilot('push',{endpoint:'invalid'})).status,400);
+  await change('switch',{id:'push',enabled:false});
+  const guarded=await call('ben','POST','/api/admin/switch',{id:'google',enabled:true},admin);
+  assert.equal(guarded.status,403);
+  assert.equal((await call(null,'GET','/features')).body.google,false);
+  await change('switch',{id:'google',enabled:true});
+  assert.equal((await call(null,'GET','/features')).body.google,true);
+  await change('switch',{id:'google',enabled:false});
+  assert.equal((await change('budget',{amount:0})).status,200);
+  try {
+    const ops=operations({sql,ai:{model:'fixture',analyze:()=>assert.fail('budget bypass')}});
+    await assert.rejects(ops.track('analyze'),/budget/);
+  } finally {await change('budget',{amount:null});}
+});
+
+test('swaps require recipient consent, stay in household and expire on release',async()=>{
+  const one=await newTask('ann'), two=await newTask('ann');
+  const swap=(who,body)=>call(who,'POST','/api/pilot/swaps',body);
+  const offer={action:'offer',offered:one,wanted:two};
+  await call('ben','POST','/api/tasks/'+one+'/claim');
+  await call('cal','POST','/api/tasks/'+two+'/claim');
+  assert.equal((await swap('zed',offer)).status,400);
+  const {id}=(await swap('ben',offer)).body;
+  assert.ok(id);
+  assert.equal((await swap('ben',{action:'accept',id})).status,400);
+  assert.equal((await swap('zed',{action:'accept',id})).status,400);
+  assert.equal((await swap('cal',{action:'accept',id})).status,200);
+  assert.equal((await swap('cal',{action:'accept',id})).status,400);
+  const expired=(await swap('cal',offer)).body.id;
+  assert.ok(expired);
+  await call('cal','POST','/api/tasks/'+one+'/release');
+  assert.equal((await swap('ben',{action:'accept',id:expired})).status,400);
+});

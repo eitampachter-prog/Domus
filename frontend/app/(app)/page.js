@@ -14,9 +14,11 @@ export default async function Dashboard({ searchParams }) {
   const { msg } = await searchParams;
   const [{ data }, all] = await Promise.all([api('/dashboard'), api('/tasks')]);
   const tasks = all.data.tasks;
+  const suggested=tasks.filter(t=>t.status==='open'&&t.published_by!==me.id&&data.preferences?.[t.category]===1).slice(0,3);
   const balance = data.members.find((m) => m.id === me.id)?.balance ?? 0;
   const mine = tasks.filter((t) => (t.claimed_by === me.id || t.helpers?.includes(me.id)) && MINE.includes(t.status));
-  const house = tasks.filter((t) => !mine.includes(t) && !['completed', 'cancelled'].includes(t.status)).slice(0, 5);
+  const house = tasks.filter((t) => !mine.includes(t) && !['completed', 'cancelled'].includes(t.status))
+    .sort((a,b)=>(data.preferences?.[b.category]??0)-(data.preferences?.[a.category]??0)).slice(0,5);
   const count = (status) => tasks.filter((t) => t.status === status).length;
 
   return (
@@ -24,6 +26,8 @@ export default async function Dashboard({ searchParams }) {
       <p className="pill"><span aria-hidden="true">🏠</span> {me.household_name}</p>
       <h1>היי {me.name}, איזה כיף שחזרת!</h1>
       <Flash code={msg} />
+      {!!suggested.length&&<section className="box"><h2>לפי ההעדפות שלך</h2>
+        {suggested.map(t=><p key={t.id}><Link href={`/tasks/${t.id}`}>{t.title} · {t.points} נק׳</Link></p>)}</section>}
       {data.developer && <Link href="/admin">ניהול המערכת</Link>}
       {!!data.alerts?.length && <details className="box">
         <summary>התראות חדשות ({data.alerts.length})</summary>
