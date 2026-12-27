@@ -1,3 +1,5 @@
+import { readAlerts } from '../actions.js';
+import { eventText, when } from '../../lib/labels.js';
 import Link from 'next/link';
 import { api } from '../../lib/api.js';
 import { requireMe } from '../../lib/session.js';
@@ -12,9 +14,11 @@ export default async function Dashboard({ searchParams }) {
   const { msg } = await searchParams;
   const [{ data }, all] = await Promise.all([api('/dashboard'), api('/tasks')]);
   const tasks = all.data.tasks;
+  const suggested=tasks.filter(t=>t.status==='open'&&t.published_by!==me.id&&data.preferences?.[t.category]===1).slice(0,3);
   const balance = data.members.find((m) => m.id === me.id)?.balance ?? 0;
-  const mine = tasks.filter((t) => t.claimed_by === me.id && MINE.includes(t.status));
-  const house = tasks.filter((t) => t.claimed_by !== me.id && !['completed', 'cancelled'].includes(t.status)).slice(0, 5);
+  const mine = tasks.filter((t) => (t.claimed_by === me.id || t.helpers?.includes(me.id)) && MINE.includes(t.status));
+  const house = tasks.filter((t) => !mine.includes(t) && !['completed', 'cancelled'].includes(t.status))
+    .sort((a,b)=>(data.preferences?.[b.category]??0)-(data.preferences?.[a.category]??0)).slice(0,5);
   const count = (status) => tasks.filter((t) => t.status === status).length;
 
   return (
@@ -22,6 +26,19 @@ export default async function Dashboard({ searchParams }) {
       <p className="pill"><span aria-hidden="true">🏠</span> {me.household_name}</p>
       <h1>היי {me.name}, איזה כיף שחזרת!</h1>
       <Flash code={msg} />
+      {!!suggested.length&&<section className="box"><h2>לפי ההעדפות שלך</h2>
+        {suggested.map(t=><p key={t.id}><Link href={`/tasks/${t.id}`}>{t.title} · {t.points} נק׳</Link></p>)}</section>}
+      {data.developer && <Link href="/admin">ניהול המערכת</Link>}
+      {!!data.alerts?.length && <details className="box">
+        <summary>התראות חדשות ({data.alerts.length})</summary>
+        {data.alerts.map(e => <p key={e.id}><Link href={`/tasks/${e.task_id}`}>
+          {eventText({type:e.type,member_name:e.name,task_title:e.title})}</Link></p>)}
+        <form action={readAlerts}><button name="through" value={data.alerts.at(-1).id}>סימון המוצגות כנקראו</button></form>
+      </details>}
+      {!!data.scheduled?.length && <details className="box">
+        <summary>מטלות חוזרות מתוכננות ({data.scheduled.length})</summary>
+        {data.scheduled.map(t => <p key={t.id}><Link href={`/tasks/${t.id}`}>{t.title} · {when(t.available_at)}</Link></p>)}
+      </details>}
       <section aria-labelledby="bal" className="box">
         <div className="row">
           <div><h2 id="bal">הנקודות שלי</h2><p className="total">{balance} נק׳</p></div>

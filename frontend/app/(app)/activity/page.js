@@ -5,7 +5,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function Activity() {
   const { data } = await api('/activity');
-  const total = data.members.reduce((sum, member) => sum + member.completed, 0);
+  const total = data.total ?? data.members.reduce((sum, member) => sum + member.completed, 0);
   return (
     <>
       <h1>פעילות הבית</h1>
@@ -14,7 +14,8 @@ export default async function Activity() {
         <strong>{total}</strong>
         <a href="/review">לבדיקות ולערעורים שלי</a>
       </section>
-      <h2>חלקו של כל שותף במטלות שהושלמו</h2>
+      <h2>השתתפות במטלות שהושלמו</h2>
+      <p>מטלה משותפת נספרת פעם אחת לבית ופעם לכל משתתף.</p>
       <ul className="balances contributions">
         {data.members.map(m => (
           <li key={m.id}>

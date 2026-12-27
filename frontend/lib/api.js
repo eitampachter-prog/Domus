@@ -14,6 +14,7 @@ export async function api(path, { method = 'GET', body, raw = false } = {}) {
   }
   const res = await fetch(`${process.env.BACKEND_URL}/api${path}`, { method, headers, body: payload, cache: 'no-store' });
   if (res.status === 401) redirect('/auth/sign-in');
+  if (res.status === 403 && (await res.clone().json().catch(() => null))?.error === 'suspended') redirect('/suspended');
   if (raw) return res;
   return { ok: res.ok, status: res.status, data: await res.json().catch(() => ({})) };
 }

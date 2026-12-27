@@ -10,6 +10,7 @@ const POINTS = {
   cleaning: [10, 20, 35], shopping: [10, 15, 25], bills: [15, 20, 30], maintenance: [15, 25, 40], other: [10, 20, 30],
 };
 const ERRORS = {
+  budget:'מגבלת התקציב פעילה. אפשר לפרסם מתבנית.',
   photo_used: 'כבר פורסמה מטלה עם התמונה הזו. בדקו את הלוח לפני ניסיון נוסף.',
   ai_unavailable: 'ניתוח ה־AI לא זמין כרגע. אפשר לנסות שוב.',
   too_far_from_suggestion: 'אפשר לשנות את המורכבות רמה אחת בלבד מההצעה.',
@@ -20,8 +21,9 @@ const ERRORS = {
 const AMOUNT = { few: 'מעט', some: 'בינונית', many: 'הרבה' };
 const TIPS = ['צלמו באור טוב, בלי לכוון אל מקור אור', 'התקרבו עד שרואים בבירור מה צריך לעשות', 'כללו בפריים את כל האזור הרלוונטי'];
 
-export default function NewTaskFlow() {
+export default function NewTaskFlow({flags}) {
   // photo | analyzing | upload_failed | retake | confirm
+  const [duplicate, setDuplicate] = useState(null);
   const [step, setStep] = useState('photo');
   const [error, setError] = useState('');
   const [failure, setFailure] = useState(''); // message shown on the upload_failed screen
@@ -83,7 +85,13 @@ export default function NewTaskFlow() {
     e.preventDefault();
     setBusy(true);
     setError('');
-    const r = await publishTask({ title, category, complexity, photoId: photo.id });
+    const form = new FormData(e.currentTarget);
+    const r = await publishTask({ title, category, complexity, photoId: photo.id,
+      dueOn: form.get('due'), repeatDays: Number(form.get('repeat')),
+      confirmDuplicate: form.has('confirm') ? duplicate : null });
+    setDuplicate(r.duplicate ?? null);
+    if (r.duplicate) { setBusy(false); return; }
+    if (r.error === 'invalid_schedule') { setBusy(false); setError('יש לבחור תאריך תקין מהיום והלאה'); return; }
     if (r.ok) { window.location.assign(`/tasks/${r.id}?msg=published`); return; }
     setBusy(false);
     setError(ERRORS[r.error] ?? 'הפרסום נכשל. נסו שוב.');
@@ -145,7 +153,17 @@ export default function NewTaskFlow() {
               {options.map((k) => <option key={k} value={k}>{COMPLEXITY[k]}</option>)}
             </select>
           </label>
-          <p className="big" role="status">הניקוד: <strong>⚡ {points} נק׳</strong></p>
+          {flags.deadlines&&<label>תאריך יעד (רשות)<input type="date" name="due" /></label>}
+          {flags.recurrence&&<label>חזרה לאחר השלמה<select name="repeat">
+            <option value="0">חד־פעמית</option>
+            {[1,7,14,30].map(d => <option key={d} value={d}>{d === 1 ? 'אחרי יום' : `אחרי ${d} ימים`}</option>)}
+          </select></label>}
+          {duplicate && <div className="notice" role="alert">
+            <a href={`/tasks/${duplicate}`} target="_blank" rel="noreferrer">כבר יש מטלה עם אותה כותרת או תמונה. לצפייה במטלה</a>
+            <label><input required type="checkbox" name="confirm" /> זו מטלה נוספת</label>
+          </div>}
+          <p>הניקוד עשוי להשתנות לפי הצבעות ולפי הגדרות הביקוש, עד 120% מהבסיס.</p>
+          <p className="big" role="status">ניקוד בסיסי: <strong>⚡ {points} נק׳</strong></p>
           <button disabled={busy}>{busy ? 'מפרסמים…' : 'פרסום ללוח'}</button>
         </form>
       )}
