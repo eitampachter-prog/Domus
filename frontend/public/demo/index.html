@@ -335,6 +335,15 @@ function notesBox(t) {
     <button class="btn secondary" data-act="addNote">הוספת הערה</button>
     <p class="muted" style="margin:6px 0 0">ההערה לא משנה ניקוד או סטטוס, ולא שולחת התראה.</p>`;
 }
+const MILESTONES = [[1, 'מטלה ראשונה', 'הושלמה המטלה הראשונה שלך בבית.'], [5, 'חמש מטלות', 'הושלמו חמש מטלות בהשתתפות שלך.'], [10, 'עשר מטלות', 'הושלמו עשר מטלות בהשתתפות שלך.'], [25, 'עשרים וחמש מטלות', 'הושלמו עשרים וחמש מטלות בהשתתפות שלך.']];
+function milestonesBox() {
+  const n = S.ledger.filter((l) => l.who === S.user).length, got = MILESTONES.filter((m) => n >= m[0]), next = MILESTONES.find((m) => n < m[0]);
+  return `<h2>ההישגים שלי</h2>
+    <p class="muted">מבוסס על מספר המטלות שהושלמו, לא על ניקוד, ורק אתם רואים אותו. אין השוואה בין שותפים.</p>
+    <div class="card"><strong>${n} מטלות הושלמו</strong>
+      ${got.length ? `<ul class="ledger">${got.map((m) => `<li><span><span class="chip done"><span aria-hidden="true">✓</span> ${m[1]}</span><br><span class="muted">${m[2]}</span></span></li>`).join('')}</ul>` : '<p class="muted" style="margin:6px 0 0">עוד לא הושלמה מטלה. הראשונה קרובה.</p>'}
+      ${next ? `<p class="muted" style="margin:8px 0 0">עוד ${next[0] - n} עד "${next[1]}".</p>` : '<p class="muted" style="margin:8px 0 0">כל ההישגים הושגו. תודה שאתם חלק מהבית.</p>'}</div>`;
+}
 const screens = {
   welcome() {
     return `
@@ -621,6 +630,7 @@ const screens = {
       <p class="muted">הניקוד של כולם בבית. אין כאן מי ש"מנצח", הכול כדי לחלוק את העבודה.</p>
       ${IDS.map((k) => `<div class="card row"><div class="avatar" aria-hidden="true">${NAMES[k][0]}</div>
         <div class="grow"><strong>${esc(NAMES[k])}${k === S.user ? ' (אני)' : ''}</strong></div><span class="pts">${S.pts[k]} נק׳</span></div>`).join('')}
+      ${milestonesBox()}
       <h2>יומן נקודות</h2>
       <ul class="ledger">${S.ledger.map((l) => `<li><span>${esc(NAMES[l.who])} · ${esc(l.text)}</span><span class="pts">+${l.delta}</span></li>`).join('')}</ul>`;
   },
@@ -738,6 +748,7 @@ const SCENARIOS = [
   ['7. מצב חופשה והתראות', 'מאיה יוצאת לחופשה', 'g7'],
   ['8. מסך ניהול', 'מדדים, תקלות, בונוס ותקציב AI', 'g8'],
   ['9. מדריך הבית והערות', 'טיפ שמשויך לחדר מופיע במטלה, והערה קצרה על מטלה', 'g9'],
+  ['10. הישגים אישיים', 'איתי משלים מטלה ורואה את ההישג הראשון', 'g10'],
 ];
 function renderGuide() {
   $('#steps').innerHTML = SCENARIOS.map(([t, d, k]) => `<li><strong>${t}</strong><div class="muted">${d}</div>
@@ -814,6 +825,7 @@ document.addEventListener('click', (e) => {
     case 'g6': S.user = 'noa'; S.flow = { step: 'denied' }; S.screen = 'new'; S.param = null; return render();
     case 'g7': S.user = 'maya'; S.vacation.maya = true; return go('profile');
     case 'g8': S.user = 'noa'; return go('admin');
+    case 'g10': { const f = ensureFlagship('claimed'); S.user = 'itai'; S.ledger = S.ledger.filter((l) => l.who !== 'itai'); return go('complete', f.id); }
     case 'g9': { const f = ensureFlagship('open'); S.user = 'itai'; return go('task', f.id); }
     case 'addNote': {
       const t = task(S.param), v = ($('#cn') ? $('#cn').value : '').trim();
