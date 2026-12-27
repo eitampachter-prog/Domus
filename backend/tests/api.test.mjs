@@ -352,7 +352,7 @@ test('dashboard, ledger, and activity reflect what happened', async () => {
   assert.ok(act.members.find((m) => m.completed >= 1));
   const ledger = (await call('ben', 'GET', '/api/ledger')).body;
   assert.ok(ledger.entries.length >= 2);
-  assert.equal(ledger.balance, ledger.opening + ledger.entries.reduce((s, e) => s + e.points, 0));
+  assert.equal(ledger.balance, ledger.opening + ledger.carry + ledger.entries.reduce((s, e) => s + e.points, 0));
   const ach = (await call('ben', 'GET', '/api/achievements')).body;
   assert.ok(Number.isInteger(ach.count) && ach.count >= 0);
   assert.ok(Array.isArray(ach.earned));
@@ -712,4 +712,24 @@ test('a chore can be published without a photo and is checked by a person', asyn
   assert.equal((await call('ben', 'POST', path + '/review', { decision: 'approve' })).status, 409);
   assert.equal((await call('ann', 'POST', path + '/review', { decision: 'approve' })).status, 200);
   assert.equal(await balanceOf('ben'), before + 25);
+});
+
+test('last month decides who starts this month ahead and who starts in deficit', async () => {
+  assert.equal((await call('mo', 'POST', '/api/households', { name: 'חודשי', memberName: 'מו' })).status, 201);
+  const invite = (await call('mo', 'GET', '/api/household')).body.household.invite_code;
+  assert.equal((await call('li', 'POST', '/api/households/join', { code: invite, member: 'new', name: 'לי' })).status, 200);
+  const id = await newTask('mo');
+  assert.equal((await call('li', 'POST', `/api/tasks/${id}/claim`)).status, 200);
+  const [{ household_id: home, claimed_by: li, points }] = await sql`SELECT household_id, claimed_by, points FROM tasks WHERE id = ${id}`;
+  // The chore was credited last month, and both members were already there.
+  await sql`UPDATE members SET created_at = now() - interval '70 days' WHERE household_id = ${home}`;
+  await sql`UPDATE tasks SET status = 'completed' WHERE id = ${id}`;
+  await sql`INSERT INTO points_ledger (task_id, member_id, points, created_at)
+    VALUES (${id}, ${li}, ${points}, date_trunc('month', now() AT TIME ZONE 'Asia/Jerusalem') AT TIME ZONE 'Asia/Jerusalem' - interval '1 day')`;
+  const home_ = (await call('li', 'GET', '/api/dashboard')).body;
+  assert.deepEqual(home_.members.map(m => [m.name, m.balance, m.rank]), [['לי', 10, 1], ['מו', -10, 2]]);
+  assert.equal(home_.lastMonth.winners[0].name, 'לי');
+  assert.equal(home_.lastMonth.losers[0].name, 'מו');
+  const ledger = (await call('mo', 'GET', '/api/ledger')).body;
+  assert.deepEqual([ledger.balance, ledger.carry, ledger.entries.length, ledger.count], [-10, -10, 0, 0]);
 });
