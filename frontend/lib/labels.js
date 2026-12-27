@@ -27,6 +27,8 @@ export const MESSAGES = {
   renamed: 'השם עודכן',
   rotated: 'קוד ההזמנה הוחלף',
   invalid: 'חסרים פרטים',
+  photo_deleted: 'התמונה נמחקה. הנקודות וההיסטוריה של המטלה נשארו',
+  photo_in_use: 'אי אפשר למחוק עכשיו. התמונה עדיין משמשת מטלה פתוחה או בבדיקה',
 };
 
 // Neutral wording: events describe what happened, never who was right or wrong.

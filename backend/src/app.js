@@ -204,7 +204,11 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
     const submissions = await sql`SELECT s.photo_id,s.outcome,s.note,s.created_at,m.name
       FROM submissions s JOIN members m ON m.id=s.member_id WHERE task_id=${id} ORDER BY s.id DESC`;
     const flags=await experiments.features();
-    return c.json({ task, events, flags, submissions:flags.history?submissions:[], me, selfClaim: allowSelfClaim });
+    // Which of this task's Before/After photos this member uploaded, so the page can offer deleting them.
+    const ownPhotos = await sql`SELECT id FROM photos WHERE uploaded_by = ${me.id} AND id IN (
+      SELECT before_photo_id FROM tasks WHERE id = ${id} UNION SELECT after_photo_id FROM tasks WHERE id = ${id})`;
+    return c.json({ task, events, flags, submissions:flags.history?submissions:[], me, selfClaim: allowSelfClaim,
+      ownPhotoIds: ownPhotos.map((p) => p.id) });
   });
 
   api.get('/ledger', member, async (c) => {
@@ -275,6 +279,28 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
       'content-type': photo.mime, 'cache-control': 'private, max-age=300',
       'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; sandbox",
     } });
+  });
+
+  // Only the member who uploaded a photo can delete it, and only once every chore that uses it is
+  // closed (completed or cancelled). Points and the ledger stay; the photo and its copies are removed.
+  api.delete('/photos/:id', member, async (c) => {
+    const me = c.get('me');
+    const id = c.req.param('id');
+    if (!UUID.test(String(id))) return fail(c, 404, 'not_found');
+    const [photo] = await sql`SELECT id, uploaded_by FROM photos WHERE id = ${id} AND household_id = ${me.household_id}`;
+    if (!photo || photo.uploaded_by !== me.id) return fail(c, 404, 'not_found');
+    const [busy] = await sql`
+      SELECT 1 FROM tasks WHERE (before_photo_id = ${id} OR after_photo_id = ${id}) AND status NOT IN ('completed', 'cancelled')
+      UNION ALL
+      SELECT 1 FROM submissions s JOIN tasks t ON t.id = s.task_id WHERE s.photo_id = ${id} AND t.status NOT IN ('completed', 'cancelled')`;
+    if (busy) return fail(c, 409, 'photo_in_use');
+    await sql.transaction([
+      sql`UPDATE tasks SET before_photo_id = NULL WHERE before_photo_id = ${id}`,
+      sql`UPDATE tasks SET after_photo_id = NULL WHERE after_photo_id = ${id}`,
+      sql`DELETE FROM submissions WHERE photo_id = ${id}`,
+      sql`DELETE FROM photos WHERE id = ${id}`,
+    ]);
+    return c.json({ ok: true });
   });
 
   // ---- publishing -------------------------------------------------------------------

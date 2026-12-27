@@ -74,6 +74,18 @@ export async function shareTask(form) { await transition(form, 'share', 'updated
 export async function joinTask(form) { await transition(form, 'join', 'updated'); }
 export async function leaveTask(form) { await transition(form, 'leave', 'updated'); }
 
+// Deleting a photo is the uploader's choice. The backend refuses while a chore that uses it is still open.
+export async function deletePhoto(form) {
+  await requireUser();
+  const id = idOf(form);
+  if (!id) redirect('/board');
+  const photoId = text(form, 'photoId');
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(photoId)) redirect(`/tasks/${id}?msg=failed`);
+  const r = await api(`/photos/${photoId}`, { method: 'DELETE' });
+  const msg = r.ok ? 'photo_deleted' : r.status === 409 ? 'photo_in_use' : 'failed';
+  redirect(`/tasks/${id}?msg=${msg}`);
+}
+
 export async function readAlerts(form) {
   await requireUser();
   const r = await api('/alerts/read', { method: 'POST', body: { through: Number(text(form,'through')) } });
