@@ -65,9 +65,11 @@ export default async function Dashboard({ searchParams }) {
         <ul className="mates">
           {data.members.map((m) => (
             <li key={m.id} className={m.id === me.id ? 'me' : undefined}>
-              <span className="av" aria-hidden="true">{m.name.slice(0, 1)}</span>
-              <span>{m.name}{m.id === me.id ? ' (אני)' : ''}</span>
-              <span className="points">{m.balance} נק׳</span>
+              <Link href={m.id === me.id ? '/settings' : `/members/${m.id}`}>
+                <span className="av" aria-hidden="true">{m.name.slice(0, 1)}</span>
+                <span>{m.name}{m.id === me.id ? ' (אני)' : ''}</span>
+                <span className="points">{m.balance} נק׳</span>
+              </Link>
             </li>
           ))}
         </ul>

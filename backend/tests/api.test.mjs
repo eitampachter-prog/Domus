@@ -70,6 +70,17 @@ test('create a household, join it by code, and keep one account per member', asy
   assert.equal((await call('ann', 'GET', '/api/household')).body.members.length, 3);
 });
 
+test('a roommate profile shows name, join date and their own actions, to the same home only', async () => {
+  const { members } = (await call('ann', 'GET', '/api/household')).body;
+  const ben = members.find((m) => m.name === 'בן');
+  const r = await call('ann', 'GET', `/api/members/${ben.id}`);
+  assert.equal(r.status, 200);
+  assert.equal(r.body.member.name, 'בן');
+  assert.ok(Date.parse(r.body.member.created_at));
+  assert.deepEqual(r.body.events, []);
+  assert.equal((await call('zed', 'GET', `/api/members/${ben.id}`)).status, 404);
+});
+
 test('only an admin rotates the invite code', async () => {
   assert.equal((await call('ben', 'POST', '/api/household/rotate-code')).status, 403);
   assert.equal((await call('ann', 'POST', '/api/household/rotate-code')).status, 200);
