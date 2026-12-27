@@ -3,12 +3,15 @@ import Link from 'next/link';
 import { api } from '../../lib/api.js';
 import { requireMe } from '../../lib/session.js';
 import { Brand, Step } from '../brand.js';
+import InviteLink from '../InviteLink.js';
+import { features } from '../../lib/features.js';
 
 export const dynamic = 'force-dynamic';
 
 export default async function Created() {
   const me = await requireMe();
   const { data } = await api('/household');
+  const { invites } = await features();
   return (
     <main id="main" className="center">
       <Brand />
@@ -20,7 +23,8 @@ export default async function Created() {
         <p>קוד ההזמנה שלכם</p>
         <p className="invite" dir="ltr">{data.household.invite_code}</p>
       </div>
-      <Link className="button wide" href="/">כניסה למסך הבית</Link>
+      {invites && <InviteLink code={data.household.invite_code} />}
+      <Link className="button secondary wide" href="/">כניסה למסך הבית</Link>
     </main>
   );
 }
