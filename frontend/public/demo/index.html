@@ -247,9 +247,9 @@ const screens = {
     const t = task(S.param); const me = S.user;
     let actions = '';
     if (t.status === 'open') {
-      actions = t.by === me
-        ? '<div class="card"><span class="chip info"><span aria-hidden="true">ℹ</span> שימו לב</span><p class="muted" style="margin:8px 0 0">אי אפשר לקחת מטלה שפרסמתם בעצמכם. מחכים שמישהו מהבית ייקח אותה.</p></div>'
-        : `<button class="btn" data-act="claim" data-id="${t.id}">לקחת את המטלה</button>`;
+      actions = (t.by === me
+        ? '<div class="card"><span class="chip info"><span aria-hidden="true">ℹ</span> מצב הדגמה</span><p class="muted" style="margin:8px 0 0">פרסמתם את המטלה הזו, ובהדגמה אפשר לקחת אותה בעצמכם כדי לעבור על כל הזרימה לבד. באפליקציה האמיתית זה פעיל רק בסביבת בדיקה, ובדרך כלל מישהו אחר מהבית לוקח אותה.</p></div>'
+        : '') + `<button class="btn" data-act="claim" data-id="${t.id}">לקחת את המטלה</button>`;
     } else if (t.status === 'claimed') {
       actions = t.claimer === me
         ? `<button class="btn" data-act="after" data-id="${t.id}"><span aria-hidden="true">📷</span> צילום אחרי והגשה</button>
