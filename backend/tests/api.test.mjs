@@ -295,6 +295,10 @@ test('dashboard, ledger, and activity reflect what happened', async () => {
   const ledger = (await call('ben', 'GET', '/api/ledger')).body;
   assert.ok(ledger.entries.length >= 2);
   assert.equal(ledger.balance, ledger.opening + ledger.entries.reduce((s, e) => s + e.points, 0));
+  const ach = (await call('ben', 'GET', '/api/achievements')).body;
+  assert.ok(Number.isInteger(ach.count) && ach.count >= 0);
+  assert.ok(Array.isArray(ach.earned));
+  assert.equal('balance' in ach, false);
 });
 
 test('a full balance survives the history cap and dashboard only shows five open tasks', async () => {

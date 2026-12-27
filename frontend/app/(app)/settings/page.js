@@ -13,8 +13,9 @@ export default async function Settings({ searchParams }) {
   const me = await requireMe();
   const user = await requireUser();
   const { msg } = await searchParams;
-  const [{ data }, dash] = await Promise.all([api('/household'), api('/dashboard')]);
+  const [{ data }, dash, ach] = await Promise.all([api('/household'), api('/dashboard'), api('/achievements')]);
   const balance = dash.data.members.find((m) => m.id === me.id)?.balance ?? 0;
+  const next = ach.ok ? ach.data.next : null;
   return (
     <>
       <h1 className="sr">פרופיל והגדרות הבית</h1>
@@ -51,6 +52,26 @@ export default async function Settings({ searchParams }) {
         <div><h2 id="pts">יתרת הנקודות שלי</h2><p className="total">{balance} נק׳</p></div>
         <Link className="button secondary" href="/points">לפירוט הנקודות</Link>
       </section>
+      {ach.ok && (
+        <section aria-labelledby="ach" className="box">
+          <h2 id="ach">ההישגים שלי</h2>
+          {ach.data.count === 0 ? (
+            <p>ההישג הראשון מחכה לך. הוא יופיע כאן אחרי שמטלה תאושר.</p>
+          ) : (
+            <p>הושלמו {ach.data.count} מטלות בהשתתפות שלך.</p>
+          )}
+          {ach.data.earned.length > 0 && (
+            <ul className="achievements">
+              {ach.data.earned.map((a) => (
+                <li key={a.id}><strong>{a.title}</strong> · {a.text}</li>
+              ))}
+            </ul>
+          )}
+          {next && (
+            <p>{next.title}: {next.remaining === 1 ? 'עוד מטלה אחת' : `עוד ${next.remaining} מטלות`}.</p>
+          )}
+        </section>
+      )}
       <nav aria-label="עוד בדירה" className="box menu">
         <Link href="/guide"><span>מדריך הבית</span><span aria-hidden="true">‹</span></Link>
         <Link href="/activity"><span>פעילות הדירה</span><span aria-hidden="true">‹</span></Link>

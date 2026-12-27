@@ -5,6 +5,7 @@ import { randomInt, randomUUID } from 'node:crypto';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { CATEGORIES, COMPLEXITIES, pointsFor, withinOneLevel } from './points.js';
+import { achievementsFor } from './achievements.js';
 import { MAX_PHOTO_BYTES, fromBytea, sniffMime, toHex } from './photo.js';
 
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -258,6 +259,17 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
       FROM today CROSS JOIN generate_series(6, 0, -1) AS ago LEFT JOIN done ON done.d = today.d - ago
       ORDER BY ago DESC`;
     return c.json({ days });
+  });
+
+  // The signed-in person's own milestones: chores completed where they claimed or helped.
+  // Only a count goes out, no points and no other member's data.
+  api.get('/achievements', member, async (c) => {
+    const me = c.get('me');
+    const [row] = await sql`
+      SELECT count(DISTINCT t.id)::int AS n FROM tasks t
+      WHERE t.household_id = ${me.household_id} AND t.status = 'completed'
+        AND (t.claimed_by = ${me.id} OR ${me.id} = ANY(t.helpers))`;
+    return c.json(achievementsFor(row?.n ?? 0));
   });
 
   // ---- photos -----------------------------------------------------------------------
