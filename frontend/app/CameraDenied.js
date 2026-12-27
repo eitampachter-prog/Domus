@@ -18,11 +18,11 @@ export default function CameraDenied({ onBack, onRetry, onChoose }) {
         <button type="button" className="camera-back" aria-label="חזרה למסך הקודם" onClick={onBack}>→</button>
         <div className="camera-content">
           <svg viewBox="0 0 200 170" aria-hidden="true">
-            <circle cx="100" cy="85" r="80" fill="#eeeefb"/>
-            <path d="M76 52l8-12h32l8 12h20a10 10 0 0 1 10 10v54a10 10 0 0 1-10 10H56a10 10 0 0 1-10-10V62a10 10 0 0 1 10-10z" fill="#fff" stroke="#2559be" strokeWidth="5" strokeLinejoin="round"/>
-            <circle cx="100" cy="90" r="22" fill="#dae2ff" stroke="#2559be" strokeWidth="4"/>
-            <circle cx="138" cy="68" r="4" fill="#2559be"/>
-            <circle cx="146" cy="122" r="22" fill="#2559be" stroke="#fff" strokeWidth="4"/>
+            <circle cx="100" cy="85" r="80" fill="#f8e17c"/>
+            <path d="M76 52l8-12h32l8 12h20a10 10 0 0 1 10 10v54a10 10 0 0 1-10 10H56a10 10 0 0 1-10-10V62a10 10 0 0 1 10-10z" fill="#fff" stroke="#141414" strokeWidth="5" strokeLinejoin="round"/>
+            <circle cx="100" cy="90" r="22" fill="#c6cbf4" stroke="#141414" strokeWidth="4"/>
+            <circle cx="138" cy="68" r="4" fill="#141414"/>
+            <circle cx="146" cy="122" r="22" fill="#141414" stroke="#fff" strokeWidth="4"/>
             <rect x="136" y="120" width="20" height="15" rx="3" fill="#fff"/>
             <path d="M140 120v-5a6 6 0 0 1 12 0v5" fill="none" stroke="#fff" strokeWidth="3"/>
           </svg>
