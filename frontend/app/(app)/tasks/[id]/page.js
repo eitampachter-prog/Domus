@@ -1,3 +1,4 @@
+import Icon from '../../../icons.js';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { api } from '../../../../lib/api.js';
@@ -35,7 +36,7 @@ export default async function TaskPage({ params, searchParams }) {
   if (msg === 'taken' && t.claimed_by && !mine) {
     return (
       <div className="center">
-        <div className="hero-icon" aria-hidden="true">👥</div>
+        <div className="hero-icon" aria-hidden="true"><Icon name="users" /></div>
         <h1>המטלה הזו כבר נתפסה!</h1>
         <p>נראה שאחד השותפים כבר לקח את המטלה הזו. אפשר לבחור מטלה אחרת מלוח המטלות.</p>
         <div className="box">

@@ -1,3 +1,4 @@
+import Icon from '../icons.js';
 import { readAlerts } from '../actions.js';
 import { eventText, when } from '../../lib/labels.js';
 import Link from 'next/link';
@@ -23,7 +24,7 @@ export default async function Dashboard({ searchParams }) {
 
   return (
     <>
-      <p className="pill"><span aria-hidden="true">🏠</span> {me.household_name}</p>
+      <p className="pill"><Icon name="home" /> {me.household_name}</p>
       <h1>היי {me.name}, איזה כיף שחזרת!</h1>
       <Flash code={msg} />
       {!!suggested.length&&<section className="box"><h2>לפי ההעדפות שלך</h2>
@@ -42,7 +43,7 @@ export default async function Dashboard({ searchParams }) {
       <section aria-labelledby="bal" className="box">
         <div className="row">
           <div><h2 id="bal">הנקודות שלי</h2><p className="total">{balance} נק׳</p></div>
-          <span className="star" aria-hidden="true">★</span>
+          <span className="star" aria-hidden="true"><Icon name="star" /></span>
         </div>
         <div className="row">
           {data.members.filter((m) => m.id !== me.id).map((m) => <span key={m.id} className="pill">{m.name} {m.balance}</span>)}
@@ -50,7 +51,7 @@ export default async function Dashboard({ searchParams }) {
         </div>
       </section>
       {data.toReview > 0 && (
-        <p className="notice"><span aria-hidden="true">🔎</span> {data.toReview} מטלות מחכות לבדיקה שלך. <Link href="/review">לבדיקה</Link></p>
+        <p className="notice"><Icon name="search" /> {data.toReview} מטלות מחכות לבדיקה שלך. <Link href="/review">לבדיקה</Link></p>
       )}
       <ul className="stats">
         <li><b>{count('open')}</b> פתוחות</li>
