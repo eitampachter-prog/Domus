@@ -163,8 +163,8 @@ export default function NewTaskFlow({flags}) {
             <a href={`/tasks/${duplicate}`} target="_blank" rel="noreferrer">כבר יש מטלה עם אותה כותרת או תמונה. לצפייה במטלה</a>
             <label><input required type="checkbox" name="confirm" /> זו מטלה נוספת</label>
           </div>}
-          <p>הניקוד עשוי להשתנות לפי הצבעות ולפי הגדרות הביקוש, עד 120% מהבסיס.</p>
-          <p className="big" role="status">ניקוד בסיסי: <strong><Icon name="bolt" /> {points} נק׳</strong></p>
+          <p>הניקוד נקבע לפי סוג המטלה והמורכבות.</p>
+          <p className="big" role="status">ניקוד: <strong><Icon name="bolt" /> {points} נק׳</strong></p>
           <button disabled={busy}>{busy ? 'מפרסמים…' : 'פרסום ללוח'}</button>
         </form>
       )}
