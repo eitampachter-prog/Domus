@@ -219,6 +219,7 @@ button.card{width:100%;text-align:start;cursor:pointer}
 .tab.plus .ic{background:var(--peri);border-color:#fff;width:64px;height:64px;box-shadow:0 6px 14px rgba(20,20,20,.18)}
 .tab.plus[aria-current=page] .ic{background:var(--butter)}
 .toast{bottom:100px;z-index:3}
+.drop{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:52px;padding:8px 18px;border:2px solid var(--ink);border-radius:999px;background:#fff;font-weight:500;cursor:pointer}
 .kind{padding:12px 0;border-bottom:1px solid var(--line)}
 .kind:last-child{border-bottom:0}
 .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
@@ -286,7 +287,7 @@ function fresh() {
     pts: { noa: 120, itai: 95, maya: 80 },
     vacation: { noa: false, itai: false, maya: false },
     prefs: { noa: {}, itai: {}, maya: {} },
-    kinds: KINDS.map(([id, name, group]) => ({ id, name, group })), nextKind: 1, delKind: null, kindForm: false,
+    kinds: KINDS.map(([id, name, group]) => ({ id, name, group })), nextKind: 1, delKind: null, kindForm: false, prefsOpen: false,
     push: { noa: false, itai: false, maya: false },
     admin: { bonus: true, incidents: [{ id: 1, text: 'שגיאת שרת בניתוח תמונה (503)', n: 3, open: true }, { id: 2, text: 'העלאת תמונה נכשלה (413)', n: 1, open: true }] },
     tasks: [
@@ -847,7 +848,8 @@ const screens = {
       <h2>זמינות והתראות</h2>
       <button class="sw" role="switch" aria-checked="${S.vacation[S.user]}" data-act="vacation"><span>מצב חופשה<br><span class="muted">בלי התראות, בדיקות והצעות חדשות</span></span><i></i></button>
       <button class="sw" role="switch" aria-checked="${S.push[S.user]}" data-act="push"><span>התראות בדפדפן<br><span class="muted">בכל מכשיר בנפרד, בלי תוכן רגיש</span></span><i></i></button>
-      <h2>העדפות מטלות</h2>
+      <h2><button class="drop" data-act="togglePrefs" aria-expanded="${S.prefsOpen}" aria-controls="prefs">העדפות מטלות<span aria-hidden="true">${S.prefsOpen ? '▲' : '▼'}</span></button></h2>
+      <div id="prefs" ${S.prefsOpen ? '' : 'hidden'}>
       <p class="muted">הבחירה היא אישית. מטלות מועדפות יופיעו ראשונות, ובקטגוריה שאתם לא משתתפים בה לא תקבלו הצעות והתראות. ההוספה והמחיקה של קטגוריות משותפות לכל הדירה.</p>
       ${Object.keys(CAT).map((g) => {
         const list = S.kinds.filter((k) => k.group === g);
@@ -865,6 +867,7 @@ const screens = {
         <label for="kg">לפי איזו טבלת ניקוד</label><select id="kg">${Object.keys(CAT).map((g) => `<option value="${g}">${CAT[g].name} (${CAT[g].pts.join(' / ')})</option>`).join('')}</select>
         <button class="btn" data-act="saveKind">הוספה</button><button class="btn secondary" data-act="kindForm">ביטול</button></div>`
         : '<button class="btn" data-act="kindForm">הוספת קטגוריה</button>'}
+      </div>
       <h2>הזמנת שותפים</h2>
       <div class="card"><div class="muted">קוד הזמנה</div><strong>HERTZL12</strong>
         <button class="btn secondary" data-act="invite">שליחת קישור לבית</button></div>
@@ -1087,6 +1090,7 @@ document.addEventListener('click', (e) => {
       S.kinds = S.kinds.filter((x) => x !== k); IDS.forEach((u) => delete S.prefs[u][k.id]); S.delKind = null;
       S.activity.unshift(`${NAMES[me]} מחק/ה את הקטגוריה "${k.name}"`); say('הקטגוריה נמחקה'); return render(false);
     }
+    case 'togglePrefs': S.prefsOpen = !S.prefsOpen; render(false); return $('.drop').focus({ preventScroll: true });
     case 'kindForm': S.kindForm = !S.kindForm; return render(false);
     case 'saveKind': {
       const name = $('#kn').value.trim();
