@@ -7,7 +7,8 @@
     "dev": "node --watch --env-file=../.env.local src/index.js",
     "migrate": "node --env-file=../.env.local scripts/migrate.mjs",
     "seed": "node --env-file=../.env.local scripts/migrate.mjs --seed",
-    "test": "node scripts/test.mjs"
+    "test": "node scripts/test.mjs",
+    "check:migrations": "node scripts/check-migrations.mjs"
   },
   "engines": {
     "node": ">=22"
