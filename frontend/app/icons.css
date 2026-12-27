@@ -1,0 +1,22 @@
+/* אייקונים מונפשים במקום אימוג'י. התנועה נעצרת אחרי כ־3 שניות (WCAG 2.2.2) וחוזרת בריחוף או בפוקוס. */
+.ico { display: inline-block; width: 1.25em; height: 1.25em; flex: none; vertical-align: -.25em; margin-inline-end: .2em; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transform-origin: 50% 60%; animation: 1.4s ease-in-out 2 both; }
+.ico .fill { fill: var(--ico-fill, #f8e17c); }
+.a-bounce { animation-name: ico-bounce; }
+.a-wiggle { animation-name: ico-wiggle; }
+.a-swing { animation-name: ico-swing; }
+.a-pulse { animation-name: ico-pulse; }
+.a-spin { animation-name: ico-spin; }
+.a-flip { animation-name: ico-flip; }
+.a-draw .draw { stroke-dasharray: 1; animation: ico-draw 1.4s ease-out 2 both; }
+a:hover .ico, a:focus-visible .ico, button:hover .ico, button:focus-visible .ico, label:hover .ico, label:focus-within .ico { animation-iteration-count: infinite; }
+@keyframes ico-bounce { 30% { transform: translateY(-18%); } 55% { transform: translateY(0) scale(1.08, .92); } }
+@keyframes ico-wiggle { 20% { transform: rotate(-12deg); } 45% { transform: rotate(10deg); } 70% { transform: rotate(-5deg); } }
+@keyframes ico-swing { 30% { transform: translateX(-10%) rotate(-14deg); } 65% { transform: translateX(10%) rotate(12deg); } }
+@keyframes ico-pulse { 40% { transform: scale(1.25); } 70% { transform: scale(.95); } }
+@keyframes ico-spin { to { transform: rotate(360deg); } }
+@keyframes ico-flip { 60%, 100% { transform: rotate(180deg); } }
+@keyframes ico-draw { from { stroke-dashoffset: 1; } 60%, to { stroke-dashoffset: 0; } }
+.tabs, .button, button { --ico-fill: transparent; }
+.tabs .ico { width: 24px; height: 24px; margin: 0; }
+.empty-icon .ico, .circle .ico { width: 1.3em; height: 1.3em; margin: 0; }
+@media (prefers-reduced-motion: reduce) { .ico, .ico * { animation: none !important; } }

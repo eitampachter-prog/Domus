@@ -4,13 +4,13 @@ export const LEVELS = ['low', 'medium', 'high'];
 
 // Every status has an icon and text, never color alone.
 export const STATUS = {
-  open: ['🟢', 'פתוחה', 'open'],
-  claimed: ['👤', 'נלקחה', 'claimed'],
-  pending_verification: ['⏳', 'ממתינה לאימות', 'claimed'],
-  needs_review: ['🔎', 'בבדיקה נוספת', 'claimed'],
-  completed: ['✅', 'הושלמה', 'completed'],
-  rejected: ['↩️', 'לא אושרה', 'rejected'],
-  cancelled: ['✖️', 'בוטלה', 'completed'],
+  open: ['open', 'פתוחה', 'open'],
+  claimed: ['user', 'נלקחה', 'claimed'],
+  pending_verification: ['hourglass', 'ממתינה לאימות', 'claimed'],
+  needs_review: ['search', 'בבדיקה נוספת', 'claimed'],
+  completed: ['done', 'הושלמה', 'completed'],
+  rejected: ['return', 'לא אושרה', 'rejected'],
+  cancelled: ['cross', 'בוטלה', 'completed'],
 };
 
 export const MESSAGES = {
