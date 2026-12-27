@@ -1,3 +1,4 @@
+import Icon from '../icons.js';
 import Link from 'next/link';
 import { ONBOARDING } from '../art.js';
 import { Art, Brand } from '../brand.js';
@@ -10,9 +11,9 @@ export default function Welcome() {
       <h1>שותפים, על מלא</h1>
       <p>מצלמים את המטלה, בינה מלאכותית מעריכה את המאמץ ומציעה ניקוד, ואחרי אימות הביצוע הנקודות נזקפות לכם.</p>
       <ol className="stats" aria-label="איך זה עובד">
-        <li><span aria-hidden="true">📷</span> מצלמים</li>
-        <li><span aria-hidden="true">⭐</span> מקבלים ניקוד</li>
-        <li><span aria-hidden="true">✅</span> מאמתים וצוברים</li>
+        <li><Icon name="camera" /> מצלמים</li>
+        <li><Icon name="star" /> מקבלים ניקוד</li>
+        <li><Icon name="done" /> מאמתים וצוברים</li>
       </ol>
       <Link className="button wide" href="/auth/sign-up">מתחילים</Link>
       <p>כבר יש לך חשבון? <Link href="/auth/sign-in">התחברות</Link></p>

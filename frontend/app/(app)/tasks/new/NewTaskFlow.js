@@ -1,5 +1,6 @@
 'use client';
 
+import Icon from '../../../icons.js';
 import { useEffect, useRef, useState } from 'react';
 import PhotoPicker from '../../../PhotoPicker.js';
 import { analyzePhoto, publishTask } from '../../../actions.js';
@@ -110,7 +111,7 @@ export default function NewTaskFlow({flags}) {
       )}
       {step === 'upload_failed' && (
         <section aria-labelledby="s3">
-          <h2 id="s3" ref={heading} tabIndex={-1}>⚠️ התמונה לא הגיעה לסריקה</h2>
+          <h2 id="s3" ref={heading} tabIndex={-1}><Icon name="warning" /> התמונה לא הגיעה לסריקה</h2>
           <p role="alert">{failure}</p>
           <p>התמונה שבחרתם נשמרה כאן, ואפשר לנסות שוב בלי לצלם מחדש.</p>
           <div className="actions">
@@ -121,12 +122,12 @@ export default function NewTaskFlow({flags}) {
       )}
       {step === 'retake' && (
         <section aria-labelledby="s4">
-          <h2 id="s4" ref={heading} tabIndex={-1}>🔄 צריך תמונה נוספת</h2>
+          <h2 id="s4" ref={heading} tabIndex={-1}><Icon name="retry" /> צריך תמונה נוספת</h2>
           {photo && <img className="photo" src={photo.preview} alt="התמונה שצולמה ולא הייתה ברורה מספיק" />}
           <p role="status">{retakeReason}</p>
           {retakeDemo && <p className="hint">הבדיקה הזו היא הדגמה: היא מסתמכת על גודל התמונה ולא על תוכנה.</p>}
           <ul className="tips">{TIPS.map((t) => <li key={t}>{t}</li>)}</ul>
-          {picker('📷 צילום מחדש')}
+          {picker(<><Icon name="camera" /> צילום מחדש</>)}
         </section>
       )}
       {step === 'analyzing' && (
@@ -163,7 +164,7 @@ export default function NewTaskFlow({flags}) {
             <label><input required type="checkbox" name="confirm" /> זו מטלה נוספת</label>
           </div>}
           <p>הניקוד נקבע לפי סוג המטלה והמורכבות.</p>
-          <p className="big" role="status">ניקוד: <strong>⚡ {points} נק׳</strong></p>
+          <p className="big" role="status">ניקוד: <strong><Icon name="bolt" /> {points} נק׳</strong></p>
           <button disabled={busy}>{busy ? 'מפרסמים…' : 'פרסום ללוח'}</button>
         </form>
       )}

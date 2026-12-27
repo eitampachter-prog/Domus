@@ -1,3 +1,4 @@
+import Icon from './icons.js';
 import { CATEGORIES, COMPLEXITY, MESSAGES, STATUS, eventText, when } from '../lib/labels.js';
 import { claimTask } from './actions.js';
 
@@ -6,12 +7,12 @@ export function Flash({ code }) {
 }
 
 export function StatusChip({ status }) {
-  const [icon, label, kind] = STATUS[status] ?? ['•', status, 'completed'];
-  return <span className={`chip ${kind}`}><span aria-hidden="true">{icon}</span> {label}</span>;
+  const [icon, label, kind] = STATUS[status] ?? ['open', status, 'completed'];
+  return <span className={`chip ${kind}`}><Icon name={icon} /> {label}</span>;
 }
 
 export function Points({ value }) {
-  return <strong className="points"><span aria-hidden="true">⚡</span> {value} נק׳</strong>;
+  return <strong className="points"><Icon name="bolt" /> {value} נק׳</strong>;
 }
 
 // With meId, an open chore published by someone else can be claimed from the card.
@@ -51,7 +52,7 @@ export function Photo({ id, alt }) {
 export function Empty({ title, art, children }) {
   return (
     <div className="empty">
-      {art ?? <p className="empty-icon" aria-hidden="true">🏠</p>}
+      {art ?? <p className="empty-icon" aria-hidden="true"><Icon name="home" /></p>}
       <h2>{title}</h2>
       {children}
     </div>
