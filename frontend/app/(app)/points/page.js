@@ -1,5 +1,5 @@
 import { api } from '../../../lib/api.js';
-import { Empty, Points } from '../../components.js';
+import { Empty } from '../../components.js';
 import { when } from '../../../lib/labels.js';
 
 export const dynamic = 'force-dynamic';
@@ -9,10 +9,16 @@ export default async function PointsPage() {
   return (
     <>
       <h1>הנקודות שלי</h1>
-      <section className="hero" aria-labelledby="b"><h2 id="b">יתרה</h2><p className="big"><Points value={data.balance} /></p></section>
-      <h2>היסטוריה</h2>
+      <section className="score-panel">
+        <h2>יתרה כוללת</h2>
+        <strong>{data.balance} נק׳</strong>
+        <p>יתרת פתיחה {data.opening} · נצברו {data.balance - data.opening} נק׳</p>
+        <a href="/activity">להשוואת התרומה בבית</a>
+      </section>
+      <h2>היסטוריית ניקוד</h2>
+      {data.count > data.entries.length && <p>מוצגות {data.entries.length} הפעולות האחרונות מתוך {data.count}. היתרה כוללת את כולן.</p>}
       {data.entries.length ? (
-        <table>
+        <table className="ledger">
           <caption className="sr">נקודות שנזקפו</caption>
           <thead><tr><th scope="col">מטלה</th><th scope="col">נקודות</th><th scope="col">מתי</th></tr></thead>
           <tbody>
@@ -22,7 +28,7 @@ export default async function PointsPage() {
             <tr><th scope="row">יתרת פתיחה</th><td>{data.opening}</td><td /></tr>
           </tbody>
         </table>
-      ) : <Empty title="עוד לא נצברו נקודות"><p>נקודות נזקפות אחרי שמטלה מאומתת. אפשר לקחת מטלה מהלוח.</p></Empty>}
+      ) : <Empty title="עוד לא נצברו נקודות"><p>נקודות נזקפות אחרי שמטלה מאומתת. <a href="/board">לבחירת מטלה מהלוח</a></p></Empty>}
     </>
   );
 }
