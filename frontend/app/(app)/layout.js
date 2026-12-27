@@ -3,7 +3,6 @@ import BackButton from '../BackButton.js';
 import { requireMe } from '../../lib/session.js';
 import { Brand } from '../brand.js';
 import Tabs from './Tabs.js';
-import BackButton from '../BackButton.js';
 
 export default async function AppLayout({ children }) {
   const me = await requireMe();
