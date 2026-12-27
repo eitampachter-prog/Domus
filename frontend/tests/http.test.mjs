@@ -93,7 +93,8 @@ test('public provider flags, install assets and invitation handoff',async()=>{
   switches={google:true,apple:true,magic:true,invites:true,pwa:true};
   try {
     const html=await (await get('/auth/sign-in')).text();
-    assert.match(html,/Google/);
+    assert.match(html,/המשך עם .*?Google/);
+    assert.match(html,/<a[^>]*href="\/auth\/sign-up"[^>]*>הרשמה עם אימייל<\/a>/);
     assert.match(html,/Apple/);
     assert.match(html,/כניסה בקישור חד־פעמי/);
     assert.match(html,/manifest.webmanifest/);
