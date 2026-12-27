@@ -564,6 +564,21 @@ test('swaps require recipient consent, stay in household and expire on release',
   assert.equal((await swap('ben',{action:'accept',id:expired})).status,400);
 });
 
+test('photos: only the uploader can delete one, and not while a chore still uses it', async () => {
+  const unused = await photoFor('ann');
+  assert.equal((await call('ben', 'DELETE', `/api/photos/${unused}`)).status, 404);
+  assert.equal((await call('ann', 'DELETE', `/api/photos/${unused}`)).status, 200);
+  assert.equal((await call('ann', 'GET', `/api/photos/${unused}`)).status, 404);
+  assert.equal((await call('ann', 'DELETE', '/api/photos/not-a-uuid')).status, 404);
+
+  const id = await newTask('ann');
+  const { before_photo_id: beforePhoto } = (await call('ann', 'GET', `/api/tasks/${id}`)).body.task;
+  assert.equal((await call('ann', 'DELETE', `/api/photos/${beforePhoto}`)).status, 409);
+  assert.equal((await call('ann', 'GET', `/api/photos/${beforePhoto}`)).status, 200);
+  const owned = (await call('ann', 'GET', `/api/tasks/${id}`)).body.ownPhotoIds;
+  assert.ok(owned.includes(beforePhoto));
+});
+
 test('an expired verification restores rejection and ignores the old result', async () => {
   const id = await newTask('ann');
   const path = `/api/tasks/${id}`;
