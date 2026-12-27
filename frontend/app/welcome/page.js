@@ -16,7 +16,7 @@ export default function Welcome() {
         <li><Icon name="done" /> מאמתים וצוברים</li>
       </ol>
       <Link className="button wide" href="/auth/sign-up">מתחילים</Link>
-      <p>כבר יש לך חשבון? <Link href="/auth/sign-in">התחברות</Link></p>
+      <p>כבר יש לך חשבון? <Link className="touch-link" href="/auth/sign-in">התחברות</Link></p>
     </main>
   );
 }

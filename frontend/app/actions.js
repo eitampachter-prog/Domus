@@ -63,6 +63,19 @@ export async function renameMe(form) {
   redirect(`/settings?msg=${r.ok ? 'renamed' : 'invalid'}`);
 }
 
+export async function saveTip(form) {
+  await requireUser();
+  const id = idOf(form);
+  const r = await api(id ? `/guide/${id}` : '/guide', { method: id ? 'PUT' : 'POST', body: { title: text(form, 'title'), body: text(form, 'body'), area: text(form, 'area') } });
+  redirect(`/guide?msg=${r.ok ? 'tip_saved' : { invalid: 'invalid', full: 'tip_full' }[r.data.error] ?? 'tip_failed'}`);
+}
+
+export async function deleteTip(form) {
+  await requireUser();
+  const r = await api(`/guide/${idOf(form) ?? 0}`, { method: 'DELETE' });
+  redirect(`/guide?msg=${r.ok ? 'tip_deleted' : 'tip_failed'}`);
+}
+
 export async function rotateCode() {
   await requireUser();
   const r = await api('/household/rotate-code', { method: 'POST' });
@@ -72,6 +85,14 @@ export async function rotateCode() {
 export async function voteTask(form) { await transition(form, 'vote', 'voted'); }
 export async function shareTask(form) { await transition(form, 'share', 'updated'); }
 export async function joinTask(form) { await transition(form, 'join', 'updated'); }
+
+export async function addNote(form) {
+  await requireUser();
+  const id = idOf(form);
+  if (!id) redirect('/board');
+  const r = await api(`/tasks/${id}/note`, { method: 'POST', body: { note: text(form, 'note') } });
+  redirect(`/tasks/${id}?msg=${r.ok ? 'noted' : 'note_failed'}`);
+}
 export async function leaveTask(form) { await transition(form, 'leave', 'updated'); }
 
 // Deleting a photo is the uploader's choice. The backend refuses while a chore that uses it is still open.

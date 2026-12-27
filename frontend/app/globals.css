@@ -7,6 +7,7 @@ h1 { font-size: 1.5rem; margin: 8px 0; }
 h2 { font-size: 1.2rem; margin: 20px 0 8px; }
 h3 { margin: 0; font-size: 1.05rem; }
 a { color: var(--indigo); }
+.touch-link { display: inline-flex; align-items: center; min-height: 44px; }
 :focus-visible { outline: 3px solid var(--coral-text); outline-offset: 2px; }
 .skip { position: absolute; inset-inline-start: -9999px; }
 .skip:focus { inset-inline-start: 8px; top: 8px; background: #fff; padding: 8px; z-index: 20; }
@@ -279,3 +280,12 @@ th, td { border-bottom-color: var(--line); padding: 12px; }
 .result.approved { background: var(--sage); }
 .result.rejected { background: var(--pink); }
 .camera-denied { background: var(--bg); }
+
+/* מדריך הבית */
+.ideas { list-style: none; padding: 0; margin: 0 0 12px; display: flex; flex-wrap: wrap; gap: 8px; }
+.ideas a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--ink); border-radius: 999px; background: #fff; text-decoration: none; }
+.tip { overflow-wrap: anywhere; }
+.tip-body { white-space: pre-line; }
+.tip ul { list-style: none; padding: 0; margin: 0; }
+.box.tip p { margin: 2px 0 10px; }
+.box.tip a, .card.tip summary { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; cursor: pointer; }

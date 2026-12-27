@@ -22,6 +22,8 @@ export const MESSAGES = {
   cancelled: 'המטלה בוטלה',
   appealed: 'ביקשתם בדיקה נוספת. שותף אחר יכריע בה',
   reviewed: 'ההחלטה נשמרה',
+  noted: 'ההערה נשמרה',
+  note_failed: 'לא הצלחנו לשמור את ההערה. נסו שוב.',
   taken: 'המטלה כבר נלקחה על ידי שותף אחר, או שאי אפשר לקחת אותה',
   failed: 'הפעולה לא בוצעה. ייתכן שמישהו כבר טיפל במטלה',
   renamed: 'השם עודכן',
@@ -29,6 +31,10 @@ export const MESSAGES = {
   invalid: 'חסרים פרטים',
   photo_deleted: 'התמונה נמחקה. הנקודות וההיסטוריה של המטלה נשארו',
   photo_in_use: 'אי אפשר למחוק עכשיו. התמונה עדיין משמשת מטלה פתוחה או בבדיקה',
+  tip_saved: 'הטיפ נשמר במדריך',
+  tip_deleted: 'הטיפ נמחק',
+  tip_full: 'במדריך כבר יש 100 טיפים. אפשר לערוך טיפ קיים או למחוק אחד ישן',
+  tip_failed: 'השינוי לא נשמר. ייתכן ששותף אחר כבר מחק את הטיפ',
 };
 
 // Neutral wording: events describe what happened, never who was right or wrong.
@@ -55,6 +61,7 @@ export function eventText(e) {
     case 'review_approved': return `${who} אישר/ה בבדיקה את המטלה${task}`;
     case 'review_rejected': return `${who} בדק/ה את המטלה${task} והיא לא אושרה`;
     case 'completed': return `המטלה${task} הושלמה והנקודות נזקפו`;
+    case 'note': return `${who} הוסיף/ה הערה${task}: ${e.note}`;
     default: return `${who}: ${e.type}`;
   }
 }

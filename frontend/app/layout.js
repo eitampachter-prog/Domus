@@ -13,7 +13,7 @@ export default function RootLayout({ children }) {
       <body>
         <a className="skip" href="#main">דלג לתוכן הראשי</a>
         {children}
-        <footer className="foot"><a href="/accessibility">הצהרת נגישות</a></footer>
+        <footer className="foot"><a className="touch-link" href="/accessibility">הצהרת נגישות</a></footer>
       </body>
     </html>
   );

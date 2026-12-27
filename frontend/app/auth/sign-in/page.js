@@ -13,8 +13,8 @@ export default async function SignInPage() {
       <h1>התחברות ל־Domus</h1>
       <Providers flags={await features()} />
       <div className="box"><AuthForm action={signIn} /></div>
-      <p className="center">אין לכם חשבון? <Link href="/auth/sign-up">להרשמה</Link></p>
-      <p className="center"><Link href="/welcome">מה זה Domus?</Link></p>
+      <p className="center">אין לכם חשבון? <Link className="touch-link" href="/auth/sign-up">להרשמה</Link></p>
+      <p className="center"><Link className="touch-link" href="/welcome">מה זה Domus?</Link></p>
     </main>
   );
 }

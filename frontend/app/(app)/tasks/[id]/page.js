@@ -4,8 +4,9 @@ import Link from 'next/link';
 import { api } from '../../../../lib/api.js';
 import { when, CATEGORIES, COMPLEXITY } from '../../../../lib/labels.js';
 import Appeal from '../../../Appeal.js';
-import { voteTask, shareTask, joinTask, leaveTask, cancelTask, claimTask, releaseTask, reviewTask, deletePhoto } from '../../../actions.js';
+import { voteTask, shareTask, joinTask, leaveTask, cancelTask, claimTask, releaseTask, reviewTask, deletePhoto, addNote } from '../../../actions.js';
 import { Events, Flash, Photo, Points, StatusChip } from '../../../components.js';
+import { RoomTips } from '../../../RoomTips.js';
 
 export const dynamic = 'force-dynamic';
 
@@ -35,6 +36,7 @@ export default async function TaskPage({ params, searchParams }) {
   const r = await api(`/tasks/${/^\d{1,9}$/.test(id) ? id : 0}`);
   if (!r.ok) notFound();
   const { task: t, events, me, selfClaim, ownPhotoIds = [] } = r.data;
+  const notes = events.filter((e) => e.type === 'note');
   const mine = t.claimed_by === me.id;
   const publisher = t.published_by === me.id;
   // A photo can be deleted by whoever uploaded it, once the chore is closed.
@@ -100,6 +102,7 @@ export default async function TaskPage({ params, searchParams }) {
         <h2>ערעור על הביצוע</h2>
         <p>{events.findLast(e => e.type === 'appealed')?.note || 'לא צורף נימוק לערעור.'}</p>
       </section>}
+      {['open', 'claimed', 'rejected'].includes(t.status) && <RoomTips area={t.area} />}
       <div className="photos compare">
         <figure><Photo id={t.before_photo_id} alt="תמונת לפני הביצוע" /><figcaption>לפני הביצוע</figcaption>
           {canDelete(t.before_photo_id) && <DeletePhoto taskId={t.id} photoId={t.before_photo_id} what="תמונת לפני" />}</figure>
@@ -151,8 +154,19 @@ export default async function TaskPage({ params, searchParams }) {
           <figcaption>{item.name} · {when(item.created_at)} · {({approved:'אושר',rejected:'נדחה',retake:'צילום חוזר',uncertain:'הועבר לבדיקה'})[item.outcome]} · {item.note}</figcaption>
         </figure>)}
       </details>}
+      <section className="box" aria-labelledby="notes-title">
+        <h2 id="notes-title">הערות על המטלה</h2>
+        {notes.length ? <ul>{notes.map((n, i) => <li key={i}><strong>{n.member_name ?? 'שותף'}</strong> · {when(n.created_at)}<br />{n.note}</li>)}</ul>
+          : <p>עדיין אין הערות. הערה קצרה יכולה לחסוך שאלה מיותרת.</p>}
+        <form action={addNote}>
+          <input type="hidden" name="id" value={t.id} />
+          <label htmlFor="task-note">הערה חדשה (עד 280 תווים)</label>
+          <textarea id="task-note" name="note" maxLength={280} required />
+          <div className="actions"><button>שמירת הערה</button></div>
+        </form>
+      </section>
       <h2>היסטוריה</h2>
-      <Events events={events.map((e) => ({ ...e, task_title: null }))} />
+      <Events events={events.filter((e) => e.type !== 'note').map((e) => ({ ...e, task_title: null }))} />
     </>
   );
 }
