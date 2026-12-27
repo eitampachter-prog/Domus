@@ -79,6 +79,10 @@ label{display:block;font-weight:500;margin:10px 0 4px}
 .guide li.done{border-color:var(--mint)}
 .guide .btn{margin-top:8px}
 .guide a{color:var(--indigo)}
+.shot{width:100%;max-height:260px;object-fit:cover;border-radius:16px;display:block;margin:8px 0;background:var(--ink)}
+.btn.file{position:relative;cursor:pointer}
+.btn.file input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.btn.file:focus-within{outline:3px solid var(--indigo);outline-offset:2px}
 .toast{position:absolute;inset-inline:16px;bottom:78px;background:var(--ink);color:#fff;border-radius:14px;padding:10px 14px;font-size:.9rem}
 </style>
 </head>
@@ -139,7 +143,20 @@ function chip(t) {
   if (t.status === 'claimed') return '<span class="chip claimed"><span aria-hidden="true">◐</span> בביצוע</span>';
   return '<span class="chip done"><span aria-hidden="true">✓</span> הושלמה</span>';
 }
-const photo = (label, icon) => `<div class="photo" role="img" aria-label="${esc(label)}"><div><span class="ic" aria-hidden="true">${icon}</span><span class="muted">${esc(label)}</span></div></div>`;
+const photo = (label, icon, url) => url
+  ? `<img class="shot" src="${url}" alt="${esc(label)}">`
+  : `<div class="photo" role="img" aria-label="${esc(label)}"><div><span class="ic" aria-hidden="true">${icon}</span><span class="muted">${esc(label)}</span></div></div>`;
+// Camera + gallery + sample buttons, shared by the Before and After steps.
+const picker = (kind, sampleAct, note = '') => `
+  <div role="group" aria-label="בחירת תמונה">
+    ${note ? `<p role="alert" class="muted">${esc(note)}</p>` : ''}
+    <button class="btn" data-act="camera" data-kind="${kind}"><span aria-hidden="true">📷</span> צילום במצלמה</button>
+    <label class="btn secondary file">בחירה מהגלריה
+      <input type="file" accept="image/*" data-file="${kind}"></label>
+    <button class="btn secondary" data-act="${sampleAct}">להמשיך עם תמונה לדוגמה</button>
+  </div>`;
+const AMOUNT = { few: 'מעט', some: 'בינונית', many: 'הרבה' };
+const LEVEL_OF = { few: 0, some: 1, many: 2 };
 const taskCard = (t) => `
   <button class="task" data-act="open" data-id="${t.id}">
     <div class="row between"><strong>${esc(t.title)}</strong><span class="pts">${t.pts} נק׳</span></div>
@@ -180,20 +197,34 @@ const screens = {
     if (f.step === 'photo') return `
       <h1 data-focus tabindex="-1">צילום לפני</h1>
       <p class="muted">צלמו את האזור לפני הניקוי. ה־AI יזהה את סוג המטלה ואת הכמות.</p>
-      ${photo('תמונה לדוגמה: אמבטיה לפני ניקוי', '🛁')}
       <div class="card"><strong>טיפים לצילום טוב</strong>
         <ul class="muted" style="margin:6px 0 0;padding-inline-start:18px"><li>תאורה טובה</li><li>קרוב מספיק לראות את הכלים</li><li>כל האזור בתוך הפריים</li></ul></div>
-      <button class="btn" data-act="shoot"><span aria-hidden="true">📷</span> צילום</button>`;
+      ${picker('before', 'shoot', f.note)}`;
+    if (f.step === 'camera') return `
+      <h1 data-focus tabindex="-1">מצלמה</h1>
+      <video id="cam" class="shot" playsinline muted aria-label="תצוגה מקדימה של המצלמה"></video>
+      <button class="btn" data-act="snap" data-kind="${f.kind}">צילום התמונה</button>
+      <button class="btn secondary" data-act="cancelCam" data-kind="${f.kind}">ביטול</button>`;
+    if (f.step === 'retake') return `
+      <h1 data-focus tabindex="-1">צריך תמונה נוספת</h1>
+      ${photo('התמונה שצולמה', '📷', f.photo && f.photo.url)}
+      <p role="status">התמונה קטנה או לא ברורה מספיק. צלמו קרוב יותר ובאור טוב.</p>
+      <p class="muted">בהדגמה הבדיקה מסתמכת על גודל הקובץ בלבד, כמו במצב ההדגמה באפליקציה.</p>
+      ${picker('before', 'shoot')}`;
     if (f.step === 'analyzing') return `
       <h1 data-focus tabindex="-1">ה־AI בוחן את התמונה</h1>
+      ${f.photo ? photo('התמונה שלכם', '📷', f.photo.url) : ''}
       <div class="spinner" role="status" aria-label="מנתח"></div>
       <p class="muted" style="text-align:center">מזהה סוג מטלה וכמות…</p>`;
     const first = !flagship();
-    const sug = first ? { title: FLAGSHIP, cat: 'cleaning', level: 2, amount: 'הרבה' } : { title: 'ניקוי המטבח', cat: 'cleaning', level: 1, amount: 'בינונית' };
+    const am = f.ai.amount;
+    const sug = { title: first ? FLAGSHIP : 'ניקוי המטבח', cat: 'cleaning', level: LEVEL_OF[am], amount: AMOUNT[am] };
     f.sug = sug; if (f.level == null) f.level = sug.level; if (f.title == null) f.title = sug.title;
     const pts = CAT[sug.cat].pts;
     return `
       <h1 data-focus tabindex="-1">אישור ניקוד</h1>
+      ${photo('תמונת לפני', CAT[sug.cat].icon, f.photo && f.photo.url)}
+      <p class="muted">${f.photo ? 'זיהוי ההדגמה מבוסס על כמה "עמוסה" התמונה, לא על הבנה אמיתית שלה. באפליקציה האמיתית מנתח את התמונה מודל AI.' : 'תמונה לדוגמה: ההצעה קבועה מראש.'}</p>
       <div class="card">
         <div class="row between"><span class="chip info"><span aria-hidden="true">✨</span> זיהוי AI</span>
           <span class="muted">${CAT[sug.cat].name} · כמות: ${sug.amount}</span></div>
@@ -231,7 +262,7 @@ const screens = {
       <button class="pill" data-act="go" data-to="board" style="margin-bottom:8px">→ חזרה ללוח</button>
       <h1 data-focus tabindex="-1">${esc(t.title)}</h1>
       <div class="row" style="margin:6px 0 10px">${chip(t)}<span class="pts">${t.pts} נק׳</span></div>
-      ${photo('תמונה לדוגמה: לפני', CAT[t.cat].icon)}
+      ${photo(t.photo ? 'תמונת לפני' : 'תמונה לדוגמה: לפני', CAT[t.cat].icon, t.photo)}
       <div class="card"><div class="muted">פורסמה על ידי ${esc(NAMES[t.by])}${t.claimer ? ' · נלקחה על ידי ' + esc(NAMES[t.claimer]) : ''}</div>
         <div class="muted">${CAT[t.cat].name} · רמה ${LEVEL[t.level]}</div></div>
       ${actions}`;
@@ -241,10 +272,15 @@ const screens = {
     if (a.step === 'photo') return `
       <h1 data-focus tabindex="-1">צילום אחרי</h1>
       <p class="muted">צלמו את אותו אזור אחרי הניקוי: ${esc(t.title)}.</p>
-      ${photo('תמונה לדוגמה: אחרי הניקוי', '✨')}
-      <button class="btn" data-act="submitAfter"><span aria-hidden="true">📷</span> צילום והגשה</button>`;
+      ${picker('after', 'submitAfter', a.note)}`;
+    if (a.step === 'camera') return `
+      <h1 data-focus tabindex="-1">מצלמה</h1>
+      <video id="cam" class="shot" playsinline muted aria-label="תצוגה מקדימה של המצלמה"></video>
+      <button class="btn" data-act="snap" data-kind="after">צילום התמונה</button>
+      <button class="btn secondary" data-act="cancelCam" data-kind="after">ביטול</button>`;
     if (a.step === 'verifying') return `
       <h1 data-focus tabindex="-1">בודקים את התוצאה</h1>
+      ${a.url ? photo('תמונת אחרי', '✨', a.url) : ''}
       <div class="spinner" role="status" aria-label="בודק"></div>
       <p class="muted" style="text-align:center">משווים בין לפני לאחרי…</p>`;
     return `
@@ -293,6 +329,7 @@ function render(focus = true) {
   const c = $('#count'); if (c && S.after && S.after.animate) { S.after.animate = false; countUp(c, S.after.from, S.after.to); }
 }
 function go(to, param = null) {
+  stopCamera();
   if (to !== 'new') S.flow = null;
   if (to !== 'complete') S.after = null;
   S.screen = to; S.param = param; S.toast = ''; render();
@@ -311,7 +348,7 @@ function renderGuide() {
     ['נועה מפרסמת מטלה', 'צילום, זיהוי AI ואישור ניקוד', 'g1', 'התחלה'],
     ['איתי לוקח את המטלה', 'בלוח, פרטי המטלה, לקיחה', 'g2', 'מעבר'],
     ['איתי מגיש צילום אחרי', 'ה־AI מאמת והניקוד מתעדכן', 'g3', 'מעבר'],
-    ['הניקוד של איתי: 95 ← 130', 'יומן הנקודות', 'g4', 'מעבר'],
+    [f ? `הניקוד של איתי: 95 ← ${95 + f.pts}` : 'הניקוד של איתי מתעדכן', 'יומן הנקודות', 'g4', 'מעבר'],
   ];
   $('#steps').innerHTML = steps.map(([t, d, k, b], i) => `<li class="${done[i] ? 'done' : i === now ? 'now' : ''}">
     <strong>${done[i] ? '✓ ' : ''}${i + 1}. ${t}</strong><div class="muted">${d}</div>
@@ -328,35 +365,88 @@ document.addEventListener('click', (e) => {
     case 'open': return go('task', d.id);
     case 'tab': S.tab = d.k; return render(false);
     case 'user': S.user = d.u; return render(false);
-    case 'shoot':
-      S.flow = { step: 'analyzing' }; render();
-      return void setTimeout(() => { if (S.screen === 'new' && S.flow && S.flow.step === 'analyzing') { S.flow = { step: 'confirm' }; render(); } }, 1600);
+    case 'shoot': // sample photo: fixed suggestion (many items for the first chore, some for the next)
+      S.flow = { step: 'analyzing', ai: { amount: flagship() ? 'some' : 'many' } }; render();
+      return void setTimeout(() => { if (S.screen === 'new' && S.flow && S.flow.step === 'analyzing') { S.flow.step = 'confirm'; render(); } }, 1600);
+    case 'camera': return openCamera(d.kind);
+    case 'snap': return snap(d.kind);
+    case 'cancelCam': stopCamera(); if (d.kind === 'after') S.after = { step: 'photo' }; else S.flow = { step: 'photo' }; return render();
     case 'level': if (el.getAttribute('aria-disabled') === 'true') return; S.flow.level = Number(d.l); return render(false);
     case 'publish': {
       const f = S.flow, sug = f.sug, title = (f.title || '').trim() || sug.title;
-      const t = { id: S.nextId++, title, cat: sug.cat, level: f.level, pts: CAT[sug.cat].pts[f.level], status: 'open', by: S.user, claimer: null, flagship: !flagship() && title === FLAGSHIP };
+      const t = { id: S.nextId++, title, cat: sug.cat, level: f.level, pts: CAT[sug.cat].pts[f.level], status: 'open', by: S.user, claimer: null, photo: f.photo && f.photo.url, flagship: !flagship() && title === FLAGSHIP };
       S.tasks.unshift(t); S.activity.unshift(`${NAMES[S.user]} פרסמה את "${title}"`);
       S.flow = null; S.screen = 'task'; S.param = t.id; say('המטלה פורסמה בלוח'); return render();
     }
     case 'claim': { const t = task(d.id); t.status = 'claimed'; t.claimer = S.user; S.activity.unshift(`${NAMES[S.user]} לקח את "${t.title}"`); say('המטלה נלקחה'); return render(false); }
     case 'release': { const t = task(d.id); t.status = 'open'; t.claimer = null; say('המטלה חזרה ללוח'); return render(false); }
     case 'after': return go('complete', d.id);
-    case 'submitAfter': {
-      S.after = { step: 'verifying' }; render();
-      return void setTimeout(() => {
-        if (S.screen !== 'complete' || !S.after) return;
-        const t = task(S.param), who = t.claimer, from = S.pts[who];
-        S.pts[who] += t.pts; t.status = 'done'; S.ledger.unshift({ who, delta: t.pts, text: t.title });
-        S.activity.unshift(`${NAMES[who]} השלים את "${t.title}" ו־${t.pts} נק׳ נוספו`);
-        S.after = { step: 'success', from, to: S.pts[who], animate: true }; render();
-      }, 1800);
-    }
+    case 'submitAfter': return verifyAfter(null);
     case 'reset': S = fresh(); return render();
     case 'g1': S.user = 'noa'; return go('new');
     case 'g2': { const f = flagship(); if (!f) return say2('קודם נועה מפרסמת את המטלה (שלב 1)'); S.user = 'itai'; return go('task', f.id); }
     case 'g3': { const f = flagship(); if (!f || !f.claimer) return say2('קודם איתי לוקח את המטלה (שלב 2)'); S.user = f.claimer; return go('complete', f.id); }
     case 'g4': S.user = 'itai'; return go('points');
   }
+});
+/* ---------- photos: camera, gallery, demo "AI" ---------- */
+let stream = null;
+function stopCamera() { if (stream) stream.getTracks().forEach((t) => t.stop()); stream = null; }
+async function openCamera(kind) {
+  const fail = (msg) => { stopCamera(); if (kind === 'after') S.after = { step: 'photo', note: msg }; else S.flow = { step: 'photo', note: msg }; render(); };
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return fail('המצלמה לא זמינה בדפדפן הזה. אפשר לבחור תמונה מהגלריה.');
+  if (kind === 'after') S.after = { step: 'camera' }; else S.flow = { step: 'camera', kind };
+  render();
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+    const v = $('#cam'); if (!v) return stopCamera();
+    v.srcObject = stream; await v.play();
+  } catch (err) {
+    fail(err && err.name === 'NotAllowedError' ? 'אין הרשאה למצלמה. אפשר לאשר אותה בהגדרות הדפדפן, או לבחור תמונה מהגלריה.' : 'לא הצלחנו לפתוח את המצלמה. אפשר לבחור תמונה מהגלריה.');
+  }
+}
+function snap(kind) {
+  const v = $('#cam'); if (!v || !v.videoWidth) return;
+  const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight;
+  c.getContext('2d').drawImage(v, 0, 0);
+  c.toBlob((blob) => { stopCamera(); if (blob) chosen(blob, kind); }, 'image/jpeg', 0.9);
+}
+// How "busy" a photo is: average difference between neighbouring pixels. Only a demo stand-in for the real AI.
+async function busyness(blob) {
+  const bmp = await createImageBitmap(blob).catch(() => null);
+  if (!bmp) return null;
+  const N = 48, c = document.createElement('canvas'); c.width = c.height = N;
+  const x = c.getContext('2d'); x.drawImage(bmp, 0, 0, N, N);
+  const px = x.getImageData(0, 0, N, N).data, lum = (i) => 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+  let sum = 0, n = 0;
+  for (let r = 0; r < N - 1; r++) for (let q = 0; q < N - 1; q++) { const i = (r * N + q) * 4; sum += Math.abs(lum(i) - lum(i + 4)) + Math.abs(lum(i) - lum(i + N * 4)); n += 2; }
+  return sum / n;
+}
+async function chosen(blob, kind) {
+  const url = URL.createObjectURL(blob);
+  if (kind === 'after') return verifyAfter(url);
+  S.flow = { step: 'analyzing', photo: { url } }; render();
+  const [score] = await Promise.all([busyness(blob), new Promise((r) => setTimeout(r, 1500))]);
+  if (S.screen !== 'new' || !S.flow || S.flow.step !== 'analyzing') return;
+  if (score == null || blob.size < 3000) { S.flow = { step: 'retake', photo: { url } }; return render(); }
+  S.flow.ai = { amount: score < 7 ? 'few' : score < 16 ? 'some' : 'many' };
+  S.flow.step = 'confirm'; render();
+}
+function verifyAfter(url) {
+  S.after = { step: 'verifying', url }; render();
+  setTimeout(() => {
+    if (S.screen !== 'complete' || !S.after) return;
+    const t = task(S.param), who = t.claimer, from = S.pts[who];
+    S.pts[who] += t.pts; t.status = 'done'; S.ledger.unshift({ who, delta: t.pts, text: t.title });
+    S.activity.unshift(`${NAMES[who]} השלים את "${t.title}" ו־${t.pts} נק׳ נוספו`);
+    S.after = { step: 'success', from, to: S.pts[who], animate: true }; render();
+  }, 1800);
+}
+document.addEventListener('change', (e) => {
+  const kind = e.target.dataset && e.target.dataset.file;
+  if (!kind) return;
+  const file = e.target.files && e.target.files[0]; e.target.value = '';
+  if (file) chosen(file, kind);
 });
 function say2(m) { S.toast = m; render(false); setTimeout(() => { S.toast = ''; render(false); }, 2200); }
 document.addEventListener('input', (e) => { if (e.target.id === 'ttl' && S.flow) S.flow.title = e.target.value; });
