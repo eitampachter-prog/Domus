@@ -1,3 +1,4 @@
+import Pilot from '../../Pilot.js';
 import Link from 'next/link';
 import { api } from '../../../lib/api.js';
 import { STATUS_FILTERS, boardFilters, boardHref } from '../../../lib/board.js';
@@ -10,13 +11,14 @@ export const dynamic = 'force-dynamic';
 
 export default async function Board({ searchParams }) {
   const params = await searchParams;
-  const { data } = await api('/tasks');
+  const [{ data: profile }, pilot, all, { data }] = await Promise.all([api('/me'), api('/pilot'), api('/tasks?status=claimed'), api('/tasks')]);
   const { categories, areas, selected, shown } = boardFilters(data.tasks, params);
   const { status, category, area } = selected;
   const narrowed = Boolean(category || area);
   return (
     <>
       <h1>לוח מטלות</h1>
+      {pilot.ok&&<Pilot board data={pilot.data} tasks={all.data.tasks} me={profile.me.id}/>}
       <nav aria-label="סינון לפי סטטוס" className="filters">
         {STATUS_FILTERS.map(([v, label]) => (
           <Link key={v} href={boardHref({ ...selected, status: v })} aria-current={v === status ? 'page' : undefined}>{label}</Link>

@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Assistant:wght@400;500;600;700;800&display=swap');
 :root { --indigo: #2559be; --mint: #2ec4a0; --coral: #ff6b5b; --amber: #ffb020; --ink: #191b22; --bg: #faf8ff; --mint-text: #0e7a60; --coral-text: #b23a2d; --amber-text: #8a5a00; }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font-family: Rubik, system-ui, sans-serif; line-height: 1.5; }
@@ -159,6 +160,12 @@ details[open] > summary { margin-bottom: 12px; }
 .count-pill { padding: 2px 12px; border-radius: 20px; background: var(--soft); color: var(--ink); }
 .balances.contributions li { display: grid; gap: 6px; padding: 14px; overflow-wrap: anywhere; }
 .contributions progress { width: 100%; accent-color: var(--mint-text); height: 12px; }
+.week { list-style: none; padding: 0; margin: 12px 0 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.week li { text-align: center; font-size: .85rem; }
+.week b, .week small { display: block; }
+.week small { font-size: .8rem; }
+.week-bar { display: flex; align-items: flex-end; height: 110px; border-bottom: 2px solid #6b6980; }
+.week-bar i { flex: 1; min-height: 4px; background: var(--indigo); border-radius: 6px 6px 0 0; }
 .ledger { table-layout: fixed; overflow-wrap: anywhere; }
 .ledger th:first-child { width: 42%; }
 .ledger :is(th, td) { padding: 10px 6px; }
@@ -194,3 +201,81 @@ body:has(.camera-denied[open]) { overflow: hidden; }
 .camera-gallery { color: var(--indigo); text-decoration: underline; cursor: pointer; padding: 10px; }
 .camera-gallery:focus-within { outline: 3px solid var(--indigo); outline-offset: 2px; }
 .camera-content small { color: #434654; max-width: 280px; margin-top: 4px; }
+
+/* ערכת פסטל: קרם, חמאה, ורוד, מרווה ותכלת, עם כפתורים וניווט שחורים. טקסט כהה על הפסטלים. */
+:root { --indigo: #141414; --mint: #b5c98a; --coral: #f4a09c; --amber: #f7d966; --ink: #141414; --bg: #fbf6e9; --mint-text: #33491a; --coral-text: #9a2b22; --amber-text: #6e4700;
+  --butter: #f8e17c; --pink: #f6c1da; --sage: #c5d49c; --peri: #c6cbf4; --soft: #ece7d8; --amber-soft: #f8e17c; --line: #ded7c3; --muted: #46443d; }
+body { font-family: Assistant, system-ui, sans-serif; font-size: 1.0625rem; }
+h1 { font-size: 2.1rem; font-weight: 500; line-height: 1.1; letter-spacing: -.01em; margin: 12px 0; }
+h2 { font-size: 1.4rem; font-weight: 500; line-height: 1.2; }
+h3 { font-size: 1.15rem; font-weight: 600; }
+a { color: var(--ink); }
+.top, .hint, .events time, .tabs a { color: var(--muted); }
+button, .button { border-radius: 999px; font-weight: 600; }
+button.secondary, label.button.secondary { background: #fff; color: var(--ink); }
+input, select, textarea { border-radius: 18px; border-color: #77725f; }
+input[type='radio'] { accent-color: var(--ink); }
+fieldset { border-radius: 22px; border-color: #77725f; }
+
+.card, .hero, .empty, .result, .scan { border-radius: 28px; box-shadow: none; }
+.card { background: var(--butter); border: 0; padding: 16px 20px; }
+.card:nth-child(4n+2) { background: var(--pink); }
+.card:nth-child(4n+3) { background: var(--sage); }
+.card:nth-child(4n+4) { background: var(--peri); }
+.hero { background: var(--peri); padding: 12px 22px; }
+.hero .points { font-size: 1.6em; }
+.empty { background: var(--butter); border: 0; padding: 22px 18px; }
+.empty-icon { width: 84px; height: 84px; margin: 0 auto; display: grid; place-items: center; border-radius: 50%; background: var(--pink); }
+.scan { background: var(--peri); }
+.result { background: var(--pink); border: 2px solid var(--ink); padding: 12px 20px 20px; }
+.result.approved { background: var(--sage); border-color: var(--mint-text); }
+.message:not(:empty), .notice { background: var(--butter); border: 0; border-radius: 22px; padding: 12px 18px; }
+.balances li { background: #fff; border-radius: 22px; padding: 12px 18px; margin-bottom: 8px; }
+.bar { height: 10px; background: var(--soft); }
+.bar > span { background: var(--ink); }
+.points { color: var(--ink); }
+.photo { border-radius: 22px; background: var(--soft); }
+.code { border-radius: 14px; background: var(--butter); }
+table { border-radius: 22px; overflow: hidden; }
+th, td { border-bottom-color: var(--line); padding: 12px; }
+.events li { border-bottom-color: var(--line); }
+.chip { border: 1px solid var(--ink); background: #fff; font-size: .9rem; }
+.chip.open { background: var(--mint); }
+.chip.claimed { background: var(--amber); }
+.chip.rejected { background: var(--coral); }
+.filters a { border: 1px solid var(--line); }
+.filters a[aria-current] { background: var(--ink); border-color: var(--ink); color: #fff; }
+
+.tabs { inset-inline: 10px; bottom: 10px; max-width: 460px; margin-inline: auto; background: var(--peri); border: 0; box-shadow: 0 0 0 3px var(--bg); border-radius: 34px; padding: 8px 6px; align-items: center; }
+.tabs a { color: var(--ink); justify-content: center; }
+.tabs a.raised { background: #fff; color: var(--ink); width: 68px; height: 68px; margin-top: -30px; border: 5px solid var(--bg); box-shadow: none; line-height: 1.1; text-align: center; }
+.tabs :focus-visible { outline-color: var(--ink); }
+
+/* אותה שפה למסכים שנוספו מאז */
+.tabs { box-shadow: 0 0 0 3px var(--bg); }
+.tabs a[aria-current] { background: #fff; color: var(--ink); }
+.tabs a.raised, .tabs a.raised[aria-current] { background: none; border: 0; width: auto; height: auto; margin-top: -30px; }
+.tabs a.raised span:first-child { width: 62px; height: 62px; background: #fff; color: var(--ink); border: 5px solid var(--bg); }
+.brand { color: var(--ink); font-weight: 700; }
+.box, .proof, .appeal, .score-panel, .stats li, .balances li, .empty, table { border: 0; border-radius: 28px; }
+.box, .proof, .appeal { background: #fff; }
+.box:nth-of-type(even) { background: var(--pink); }
+.box.amber, .empty { background: var(--butter); }
+.score-panel { background: var(--peri); color: var(--ink); }
+.score-panel a { color: var(--ink); }
+.stats li { background: var(--butter); }
+.stats li:nth-child(2) { background: var(--pink); }
+.stats li:nth-child(3) { background: var(--sage); }
+.menu a { border-bottom-color: var(--line); }
+.pill { background: #fff; border: 1px solid var(--ink); }
+.points { background: #fff; color: var(--ink); border: 1px solid var(--ink); }
+.chip.open { background: var(--mint); }
+.chip.claimed { background: var(--amber); }
+.av.soft, .hero-icon { background: var(--pink); color: var(--ink); }
+.step i, .count-pill { background: var(--soft); }
+.step i.on, .week-bar i { background: var(--ink); }
+.total, .invite, .appeal summary { color: var(--ink); }
+.star { border-color: var(--ink); color: var(--ink); }
+.result.approved { background: var(--sage); }
+.result.rejected { background: var(--pink); }
+.camera-denied { background: var(--bg); }

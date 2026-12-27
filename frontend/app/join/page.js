@@ -1,3 +1,4 @@
+import { cookies } from 'next/headers';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { api } from '../../lib/api.js';
@@ -19,10 +20,11 @@ export default async function Join({ searchParams }) {
   const user = await requireUser();
   const me = (await api('/me')).data.me;
   if (me) redirect('/');
-  const { code, error, mode } = await searchParams;
+  const { code:explicit, error, mode } = await searchParams;
+  const code=explicit||(!mode&&(await cookies()).get('domus-invite')?.value);
   const preview = code ? await api(`/households/preview?code=${encodeURIComponent(code)}`) : null;
   const view = code || mode === 'code' ? 'code' : mode === 'create' ? 'create' : 'choose';
-  const back = <p className="center"><Link href="/join">חזרה לבחירה</Link></p>;
+  const back = <p className="center"><Link href="/join?mode=choose">חזרה לבחירה</Link></p>;
 
   return (
     <main id="main">

@@ -1,3 +1,4 @@
+import { operations } from '../src/operations.js';
 // API tests against a temporary Neon branch (see scripts/test.mjs). Identity is faked at the
 // token boundary; everything else, including SQL, runs for real.
 import { test } from 'node:test';
@@ -336,4 +337,216 @@ test('a failed retry and a retake both preserve the rejected evidence and right 
     assert.equal(task.verdict_note, 'original');
   }
   assert.equal((await post('appeal', { note: 'check again' })).status, 200);
+});
+
+test('age and votes change only open offers, release resets and cap holds', async () => {
+  const id = await newTask('ann');
+  const path = `/api/tasks/${id}`;
+  const offer = async () => (await call('ben','GET',path)).body.task.points;
+  await sql`UPDATE tasks SET points=20 WHERE id=${id}`;
+  for (const [hours,price] of [[0,20],[96,20],[335,20],[336,21],[672,22],[1008,23],[1344,24],[2400,24]]) {
+    await sql`UPDATE tasks SET available_at=now()-${hours}::int*interval '1 hour' WHERE id=${id}`;
+    assert.equal(await offer(),price);
+  }
+  for (const who of ['zed','ann']) assert.equal((await call(who,'POST',path+'/vote',{vote:-1})).status,409);
+  for (const who of ['ben','cal']) assert.equal((await call(who,'POST',path+'/vote',{vote:-1})).status,200);
+  assert.equal(await offer(),22);
+  await call('ben','POST',path+'/claim');
+  await sql`UPDATE tasks SET available_at=now() WHERE id=${id}`;
+  assert.equal(await offer(),22);
+  assert.equal((await call('cal','POST',path+'/vote',{vote:1})).status,409);
+  await call('ben','POST',path+'/release');
+  assert.equal(await offer(),20);
+});
+
+test('shared review excludes helpers, conserves odd totals and schedules one successor', async () => {
+  const id = await newTask('ann',{repeatDays:7,dueOn:'2099-01-01'});
+  const path = `/api/tasks/${id}`;
+  await sql`UPDATE tasks SET points=21 WHERE id=${id}`;
+  const act = (who,action,body,app) => call(who,'POST',path+'/'+action,body,app);
+  await act('ben','claim');
+  assert.equal((await act('cal','join')).status,409);
+  await act('ben','share');
+  assert.equal((await act('zed','join')).status,409);
+  assert.equal((await act('cal','join')).status,200);
+  assert.equal((await act('cal','join')).status,409);
+  const unsure = createApp({sql,verify,ai:{verify:async()=>({verdict:'uncertain',reason:'test'})}});
+  await act('ben','submit',{photoId:await photoFor('ben')},unsure);
+  assert.equal((await call('cal','GET','/api/review')).body.tasks.some(t=>t.id===id),false);
+  assert.equal((await act('cal','review',{decision:'approve'})).status,409);
+  const activity = async () => (await call('ann','GET','/api/activity')).body;
+  const prior = await activity();
+  const ben = await balanceOf('ben'), cal = await balanceOf('cal');
+  assert.equal((await act('ann','review',{decision:'approve'})).status,200);
+  assert.equal((await act('ann','review',{decision:'approve'})).status,409);
+  assert.equal(await balanceOf('ben'),ben+11);
+  assert.equal(await balanceOf('cal'),cal+10);
+  const after = await activity();
+  assert.equal(after.total, prior.total+1);
+  assert.equal(after.members.filter(m=>m.completed>prior.members.find(p=>p.id===m.id).completed).length,2);
+  const detail = (await call('ann','GET',path)).body;
+  assert.equal(detail.submissions.length,1);
+  assert.equal((await call('zed','GET',path)).status,404);
+  const next = (await call('ann','GET','/api/dashboard')).body.scheduled.filter(t=>t.title===detail.task.title);
+  assert.equal(next.length,1);
+  const url = '/api/tasks/'+next[0].id;
+  assert.equal((await call('ben','POST',url+'/claim')).status,409);
+  await sql`UPDATE tasks SET available_at=now() WHERE id=${next[0].id}`;
+  assert.equal((await call('ben','POST',url+'/claim')).status,200);
+  assert.equal((await call('ben','POST',url+'/submit',{photoId:await photoFor('ben')})).body.verdict,'uncertain');
+});
+
+test('alerts advance only for their reader and admin requires explicit account', async () => {
+  const dashboard = async who => (await call(who,'GET','/api/dashboard')).body;
+  const alerts = (await dashboard('ben')).alerts;
+  assert.ok(alerts.length);
+  const through = alerts.at(-1).id;
+  await call('ben','POST','/api/alerts/read',{through});
+  assert.ok((await dashboard('ben')).alerts.every(e=>e.id>through));
+  assert.ok((await dashboard('ann')).alerts.length);
+  const admin = createApp({sql,verify,platformAdmins:new Set([`u:ben-${run}`])});
+  assert.equal((await call('ann','GET','/api/admin',undefined,admin)).status,403);
+  assert.ok((await call('ben','GET','/api/admin',undefined,admin)).body.homes>=2);
+  const setting = (who, enabled) => call(who,'POST','/api/admin/demand',{enabled},admin);
+  assert.equal((await setting('ann',false)).status,403);
+  assert.equal((await setting('ben',false)).status,200);
+  try {
+    const id = await newTask('ann');
+    await sql`UPDATE tasks SET available_at=now()-interval '60 days', points=20 WHERE id=${id}`;
+    assert.equal((await call('ben','GET',`/api/tasks/${id}`)).body.task.points,20);
+  } finally { await setting('ben',true); }
+});
+
+test('duplicate content warning, schedule validation and reused evidence', async () => {
+  const bytes=jpeg();
+  const publish = async (title,extra={}) => {
+    const photoId=await photoFor('ann',bytes);
+    const {category,complexity}=(await call('ann','POST','/api/ai/analyze',{photoId})).body;
+    return call('ann','POST','/api/tasks',{photoId,title,category,complexity,...extra});
+  };
+  assert.equal((await publish('schedule',{dueOn:'2099-02-30'})).status,400);
+  const first=(await publish('first')).body.id;
+  assert.equal((await publish('second')).body.duplicate,first);
+  const second=(await publish('second',{confirmDuplicate:first})).body.id;
+  const evidence=jpeg();
+  for (const id of [first,second]) {
+    await call('ben','POST',`/api/tasks/${id}/claim`);
+    const res=await call('ben','POST',`/api/tasks/${id}/submit`,{photoId:await photoFor('ben',evidence)});
+    assert.equal(res.body.verdict,id===first?'approved':'uncertain');
+  }
+});
+
+test('repeat carries at most seven idle days, ignores execution time and decays on fast pickup', async () => {
+  let id = await newTask('ann',{repeatDays:1});
+  for (const [wait,prior,expected] of [[30,0,22],[7,7,21],[0,14,21],[0,7,20]]) {
+    await sql`UPDATE tasks SET points=20,available_at=now()-${wait}::int*interval '24 hours' WHERE id=${id}`;
+    const path = `/api/tasks/${id}`;
+    const task = (await call('ben','POST',path+'/claim')).body.task;
+    assert.equal(task.prior_wait_days,prior);
+    assert.equal(task.points,expected);
+    await sql`UPDATE tasks SET claimed_at=claimed_at-interval '60 days',available_at=available_at-interval '60 days' WHERE id=${id}`;
+    const res=await call('ben','POST',path+'/submit',{photoId:await photoFor('ben')});
+    if (res.body.verdict==='uncertain') await call('ann','POST',path+'/review',{decision:'approve'});
+    const next=(await call('ann','GET','/api/dashboard')).body.scheduled.find(t=>t.title===task.title);
+    id=next.id;
+  }
+});
+
+test('operations: protected dashboard, reversible suspension, audit and incident lifecycle', async () => {
+  const platformAdmins = new Set([`u:ann-${run}`]);
+  const api = createApp({sql,verify,platformAdmins,ai:{model:'test',analyze:async()=>{throw Error('private');}}});
+  const request = (who,path='',body) => call(who,body?'POST':'GET','/api/admin'+path,body,api);
+  assert.equal((await request('ben')).status,403);
+  assert.equal((await request('ann','?days=0')).status,400);
+  const admin = (await request('ann')).body;
+  assert.ok(admin.people.every(p=>!('user_id' in p)));
+  const id = (await call('ben','GET','/api/dashboard')).body.me.id;
+  assert.equal((await request('cal','/suspend',{id})).status,403);
+  assert.equal((await request('ann','/suspend',{id:admin.people.find(p=>p.developer).id})).status,403);
+  assert.equal((await request('ann','/suspend',{id})).status,200);
+  assert.equal((await call('ben','GET','/api/dashboard',undefined,api)).body.error,'suspended');
+  assert.equal((await call('ben','POST','/api/photos',jpeg(),api)).status,403);
+  assert.equal((await request('ann','/restore',{id})).status,200);
+  const photoId=await photoFor('ben');
+  for(let i=0;i<2;i++) assert.equal((await call('ben','POST','/api/ai/analyze',{photoId},api)).status,502);
+  const data=(await request('ann')).body;
+  assert.equal(data.calls.find(row=>row.model==='test').errors,2);
+  assert.ok(!JSON.stringify(data).includes('private'));
+  const issue=data.issues.find(i=>i.area==='analyze'&&!i.resolved_at);
+  assert.ok(issue.occurrences>=2);
+  assert.equal((await request('cal','/resolve',{id:issue.id})).status,403);
+  assert.equal((await request('ann','/resolve',{id:issue.id})).status,200);
+  assert.equal((await request('ann','/resolve',{id:issue.id})).status,409);
+  assert.deepEqual((await request('ann')).body.audit.slice(0,3).map(x=>x.action),['resolve','restore','suspend']);
+});
+
+test('usage costs require matching rates and token counts, never exposed in photo results', async () => {
+  const ai=createAi({GEMINI_API_KEY:'fixture',AI_MODEL:'fixture-model'},async()=>Response.json({
+    choices:[{message:{content:'{"retake":true}'}}],usage:{prompt_tokens:1000,completion_tokens:50}
+  }));
+  const env={DOMUS_PRICE_MODEL:'fixture-model',DOMUS_INPUT_USD_PER_MILLION:'2',DOMUS_OUTPUT_USD_PER_MILLION:'4'};
+  for(const price of [true,false]){
+    const ops=operations({ai,sql,env:price?env:{...env,DOMUS_PRICE_MODEL:'other'}});
+    const result=await ops.track('analyze',{data:jpeg(),mime:'image/jpeg'});
+    assert.ok(result.retake && !result.usage);
+    const [row]=await sql`SELECT * FROM ai_calls WHERE model='fixture-model' ORDER BY id DESC LIMIT 1`;
+    assert.equal(row.input_tokens,1000);
+    assert.equal(row.output_tokens,50);
+    assert.equal(row.usd===null?null:Number(row.usd),price?0.0022:null);
+  }
+});
+
+test('pilot: preferences, vacation, feedback, feature guards and controlled template pricing',async()=>{
+  const admin=createApp({sql,verify,ai:createAi({}),platformAdmins:new Set([`u:ann-${run}`])});
+  const change=(key,body)=>call('ann','POST','/api/admin/'+key,body,admin);
+  const pilot=(key,body)=>call('ben','POST','/api/pilot/'+key,body);
+  assert.equal((await pilot('preferences',{cleaning:1,other:999})).status,200);
+  assert.equal((await call('ben','GET','/api/dashboard')).body.preferences.other,0);
+  assert.equal((await pilot('vacation',{until:'2099-12-31'})).status,200);
+  await newTask('ann');
+  assert.equal((await call('ben','GET','/api/dashboard')).body.alerts.length,0);
+  await pilot('vacation',{until:null});
+  assert.equal((await pilot('feedback',{kind:'bug',message:'fixture'})).status,200);
+  const report=(await call('ann','GET','/api/admin',undefined,admin)).body.reports[0];
+  assert.equal((await change('close',{id:report.id})).status,200);
+  assert.equal((await change('switch',{id:'templates',enabled:false})).status,200);
+  assert.equal((await pilot('templates',{index:0})).status,403);
+  await change('switch',{id:'templates',enabled:true});
+  const {id}=(await pilot('templates',{index:0,points:999})).body;
+  assert.equal((await call('ann','GET','/api/tasks/'+id)).body.task.points,10);
+  assert.equal((await pilot('templates',{index:0})).status,409);
+  assert.equal((await pilot('push',{endpoint:'invalid'})).status,403);
+  await change('switch',{id:'push',enabled:true});
+  assert.equal((await pilot('push',{endpoint:'invalid'})).status,400);
+  await change('switch',{id:'push',enabled:false});
+  const guarded=await call('ben','POST','/api/admin/switch',{id:'google',enabled:true},admin);
+  assert.equal(guarded.status,403);
+  assert.equal((await call(null,'GET','/features')).body.google,false);
+  await change('switch',{id:'google',enabled:true});
+  assert.equal((await call(null,'GET','/features')).body.google,true);
+  await change('switch',{id:'google',enabled:false});
+  assert.equal((await change('budget',{amount:0})).status,200);
+  try {
+    const ops=operations({sql,ai:{model:'fixture',analyze:()=>assert.fail('budget bypass')}});
+    await assert.rejects(ops.track('analyze'),/budget/);
+  } finally {await change('budget',{amount:null});}
+});
+
+test('swaps require recipient consent, stay in household and expire on release',async()=>{
+  const one=await newTask('ann'), two=await newTask('ann');
+  const swap=(who,body)=>call(who,'POST','/api/pilot/swaps',body);
+  const offer={action:'offer',offered:one,wanted:two};
+  await call('ben','POST','/api/tasks/'+one+'/claim');
+  await call('cal','POST','/api/tasks/'+two+'/claim');
+  assert.equal((await swap('zed',offer)).status,400);
+  const {id}=(await swap('ben',offer)).body;
+  assert.ok(id);
+  assert.equal((await swap('ben',{action:'accept',id})).status,400);
+  assert.equal((await swap('zed',{action:'accept',id})).status,400);
+  assert.equal((await swap('cal',{action:'accept',id})).status,200);
+  assert.equal((await swap('cal',{action:'accept',id})).status,400);
+  const expired=(await swap('cal',offer)).body.id;
+  assert.ok(expired);
+  await call('cal','POST','/api/tasks/'+one+'/release');
+  assert.equal((await swap('ben',{action:'accept',id:expired})).status,400);
 });

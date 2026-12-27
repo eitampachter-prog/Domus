@@ -1,3 +1,4 @@
+import Pilot from '../../Pilot.js';
 import Link from 'next/link';
 import { api } from '../../../lib/api.js';
 import { requireMe, requireUser } from '../../../lib/session.js';
@@ -8,6 +9,7 @@ import { Flash } from '../../components.js';
 export const dynamic = 'force-dynamic';
 
 export default async function Settings({ searchParams }) {
+  const pilot=await api('/pilot');
   const me = await requireMe();
   const user = await requireUser();
   const { msg } = await searchParams;
@@ -17,6 +19,7 @@ export default async function Settings({ searchParams }) {
     <>
       <h1 className="sr">פרופיל והגדרות הבית</h1>
       <Flash code={msg} />
+      {pilot.ok&&<Pilot data={pilot.data} code={data.household.invite_code}/> }
       <section aria-labelledby="prof" className="box">
         <div className="who">
           <span className="av" aria-hidden="true">{me.name[0]}</span>
