@@ -7,6 +7,7 @@ import { bodyLimit } from 'hono/body-limit';
 import { CATEGORIES, COMPLEXITIES, pointsFor, withinOneLevel } from './points.js';
 import { achievementsFor } from './achievements.js';
 import { LOSER_PENALTY, WINNER_BONUS, standings } from './monthly.js';
+import { awayMonths, awayNow, freeze } from './away.js';
 import { MAX_PHOTO_BYTES, fromBytea, sniffMime, toHex } from './photo.js';
 
 const MAX_UNRELATED_PER_HOUR = 5;
@@ -79,6 +80,7 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
     await experiments.notify(hid,memberId,type).catch(()=>{});
   };
   const experiments=pilot({sql,api,app,member,log});
+  api.use('*',freeze(sql,experiments.features));
   api.use('/tasks/*',async (c,next)=>{
     const flags=await experiments.features();
     c.set('flags',flags);
@@ -155,7 +157,8 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
     const { household_id: hid } = c.get('me');
     const [h] = await sql`SELECT id, name, invite_code FROM households WHERE id = ${hid}`;
     const members = await sql`SELECT id, name, is_admin FROM members WHERE household_id = ${hid} ORDER BY created_at, name`;
-    return c.json({ household: h, members });
+    const away = (await experiments.features()).vacation ? await awayNow(sql, hid) : {};
+    return c.json({ household: h, members, away });
   });
 
   api.post('/household/rotate-code', member, async (c) => {
@@ -168,14 +171,15 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
   // ---- dashboard, board, ledger, activity -------------------------------------------
   // A member's balance is this month's score (see monthly.js).
   const leaderboard = async (hid) => {
-    const [members, earned, [now]] = await Promise.all([
+    const [members, earned, [now], away] = await Promise.all([
       sql`SELECT id, name, is_admin, opening_balance,
         to_char(created_at AT TIME ZONE 'Asia/Jerusalem', 'YYYY-MM') AS joined FROM members WHERE household_id = ${hid}`,
       sql`SELECT l.member_id, to_char(l.created_at AT TIME ZONE 'Asia/Jerusalem', 'YYYY-MM') AS month, sum(l.points)::int AS points
         FROM points_ledger l JOIN members m ON m.id = l.member_id WHERE m.household_id = ${hid} GROUP BY 1, 2`,
       sql`SELECT to_char(now() AT TIME ZONE 'Asia/Jerusalem', 'YYYY-MM') AS month`,
+      awayMonths(sql, hid),
     ]);
-    return standings(members, earned, now.month);
+    return standings(members.map(m => ({ ...m, away: away.get(m.id) })), earned, now.month);
   };
   const activity = (hid, limit) => sql`
     SELECT e.id, e.type, e.note, e.created_at, e.task_id, m.name AS member_name, t.title AS task_title
@@ -200,7 +204,8 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
     ]);
     const flags=await experiments.features();
     const [person]=await sql`SELECT preferences,vacation_until >= (now() AT TIME ZONE 'Asia/Jerusalem')::date AS away FROM members WHERE id=${me.id}`;
-    return c.json({ me, members, month, lastMonth: last, stakes: { bonus: WINNER_BONUS, penalty: LOSER_PENALTY }, open, events, flags, preferences:flags.preferences?person.preferences:{}, alerts:flags.alerts&&!(flags.vacation&&person.away)?alerts:[], scheduled, developer: platformAdmins.has(c.get('userId')), toReview: review.n });
+    const away=flags.vacation?await awayNow(sql,me.household_id):{};
+    return c.json({ away, me, members, month, lastMonth: last, stakes: { bonus: WINNER_BONUS, penalty: LOSER_PENALTY }, open, events, flags, preferences:flags.preferences?person.preferences:{}, alerts:flags.alerts&&!(flags.vacation&&person.away)?alerts:[], scheduled, developer: platformAdmins.has(c.get('userId')), toReview: review.n });
   });
 
   api.get('/tasks', member, async (c) => {
@@ -230,7 +235,8 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
     // Which of this task's Before/After photos this member uploaded, so the page can offer deleting them.
     const ownPhotos = await sql`SELECT id FROM photos WHERE uploaded_by = ${me.id} AND id IN (
       SELECT before_photo_id FROM tasks WHERE id = ${id} UNION SELECT after_photo_id FROM tasks WHERE id = ${id})`;
-    return c.json({ task, events, flags, submissions:flags.history?submissions:[], me, selfClaim: allowSelfClaim,
+    const away = flags.vacation && Boolean((await awayNow(sql, me.household_id))[me.id]);
+    return c.json({ away, task, events, flags, submissions:flags.history?submissions:[], me, selfClaim: allowSelfClaim,
       ownPhotoIds: ownPhotos.map((p) => p.id) });
   });
 
@@ -261,7 +267,8 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
           WHERE household_id = ${hid} AND status = 'completed' GROUP BY GROUPING SETS ((person),())`,
     ]);
     const counts = new Map(done.map(d => [d.member_id, d.n]));
-    return c.json({ total: counts.get(null), members: members.map(m => ({ ...m, completed: counts.get(m.id) ?? 0 })), events });
+    const away = (await experiments.features()).vacation ? await awayNow(sql, hid) : {};
+    return c.json({ away, total: counts.get(null), members: members.map(m => ({ ...m, completed: counts.get(m.id) ?? 0 })), events });
   });
 
   // Chores completed per day over the last seven days, Israel time. Only the home's total is

@@ -2,6 +2,7 @@
 import './icons.css';
 
 const ICONS = {
+  plane: ['swing', '<path class="fill" d="M10 3.5a1.5 1.5 0 0 1 3 0V9l8 5v2l-8-2.500V19l2.500 2v1L12 21l-3.500 1v-1L11 19v-5.500L3 16v-2l7-5z"/>'],
   home: ['bounce', '<path class="fill" d="M5 10v10h14V10l-7-6z"/><path d="M3 11l9-8 9 8M10 20v-6h4v6"/>'],
   board: ['wiggle', '<rect class="fill" x="5" y="5" width="14" height="16" rx="3"/><path d="M9 3h6v4H9zM9 12h6M9 16h4"/>'],
   plus: ['spin', '<path d="M12 5v14M5 12h14"/>'],
