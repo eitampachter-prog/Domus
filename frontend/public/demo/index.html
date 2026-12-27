@@ -268,6 +268,37 @@ const FLAGSHIP = 'ניקוי יסודי של האמבטיה';
 const NAMES = { noa: 'נועה', itai: 'איתי', maya: 'מאיה' };
 const IDS = Object.keys(NAMES);
 const JOINED = { noa: '1 בנובמבר 2026', itai: '3 בנובמבר 2026', maya: '15 בנובמבר 2026' };
+// Sample dates for the actions the demo starts with. Anything done while playing is from today.
+const DATES = {
+  'מאיה לקחה את "תשלום ארנונה"': '26 בדצמבר 2026',
+  'מאיה פרסמה את "קניות שבועיות בסופר"': '23 בדצמבר 2026',
+  'נועה השלימה את "ניקוי הסלון" ו־20 נק׳ נוספו': '22 בדצמבר 2026',
+  'מאיה השלימה את "קניות לשבת" ו־15 נק׳ נוספו': '18 בדצמבר 2026',
+  'איתי השלים את "תשלום חשבון מים" ו־20 נק׳ נוספו': '20 בדצמבר 2026',
+};
+// The monthly race: points count for one month, first place starts the next one ahead, last place in deficit.
+const STAKE = 10;
+const num = (n) => `<bdi dir="ltr">${n}</bdi>`;
+const monthName = (m) => new Date(`${m}-01T12:00:00Z`).toLocaleDateString('he-IL', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const nextMonth = (month) => { const [y, m] = month.split('-').map(Number); return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`; };
+const ranking = (pts) => IDS.map((id) => ({ id, pts: pts[id], rank: 1 + IDS.filter((o) => pts[o] > pts[id]).length })).sort((a, b) => a.rank - b.rank);
+function outcome(pts) {
+  const all = IDS.map((id) => pts[id]), top = Math.max(...all), low = Math.min(...all);
+  return top === low ? { winners: [], losers: [] } : { winners: IDS.filter((id) => pts[id] === top), losers: IDS.filter((id) => pts[id] === low) };
+}
+const carryOf = (u) => {
+  const last = S.history[0]; if (!last) return 0;
+  const o = outcome(last.pts);
+  return o.winners.includes(u) ? STAKE : o.losers.includes(u) ? -STAKE : 0;
+};
+function closeMonth() {
+  const o = outcome(S.pts);
+  S.history.unshift({ month: S.month, pts: { ...S.pts } });
+  S.activity.unshift(`נסגר חודש ${monthName(S.month)}`);
+  S.month = nextMonth(S.month);
+  IDS.forEach((u) => { S.pts[u] = o.winners.includes(u) ? STAKE : o.losers.includes(u) ? -STAKE : 0; });
+}
+
 const TEMPLATES = [
   { title: 'הוצאת אשפה', kind: 'trash', cat: 'cleaning', level: 0 },
   { title: 'כביסה משותפת', kind: 'laundry', cat: 'cleaning', level: 1 },
@@ -285,6 +316,8 @@ function fresh() {
   return {
     user: 'noa', screen: 'welcome', param: null, tab: 'all', flow: null, after: null, toast: '', forceReject: false, rnote: '',
     pts: { noa: 120, itai: 95, maya: 80 },
+    month: '2026-12',
+    history: [{ month: '2026-11', pts: { noa: 110, itai: 85, maya: 60 } }],
     vacation: { noa: false, itai: false, maya: false },
     prefs: { noa: {}, itai: {}, maya: {} },
     kinds: KINDS.map(([id, name, group]) => ({ id, name, group })), nextKind: 1, delKind: null, kindForm: false, prefsOpen: false,
@@ -301,9 +334,9 @@ function fresh() {
     ],
     nextTip: 3, delTip: null, tipForm: false,
     ledger: [
-      { who: 'noa', delta: 20, text: 'ניקוי הסלון' },
-      { who: 'maya', delta: 15, text: 'קניות לשבת' },
-      { who: 'itai', delta: 20, text: 'תשלום חשבון מים' },
+      { who: 'noa', delta: 20, text: 'ניקוי הסלון', m: '2026-12' },
+      { who: 'maya', delta: 15, text: 'קניות לשבת', m: '2026-12' },
+      { who: 'itai', delta: 20, text: 'תשלום חשבון מים', m: '2026-12' },
     ],
     activity: ['מאיה לקחה את "תשלום ארנונה"', 'מאיה פרסמה את "קניות שבועיות בסופר"', 'נועה השלימה את "ניקוי הסלון" ו־20 נק׳ נוספו', 'מאיה השלימה את "קניות לשבת" ו־15 נק׳ נוספו', 'איתי השלים את "תשלום חשבון מים" ו־20 נק׳ נוספו'],
     notes: [{ to: 'noa', text: 'מאיה פרסמה את "קניות שבועיות בסופר"', read: false }],
@@ -340,7 +373,7 @@ function pickReviewer(t, appeal) {
 }
 function award(t) {
   const p = parts(t), base = Math.floor(t.pts / p.length), rem = t.pts - base * p.length;
-  p.forEach((u, i) => { const d = base + (i < rem ? 1 : 0); S.pts[u] += d; S.ledger.unshift({ who: u, delta: d, text: t.title + (p.length > 1 ? ' (ביצוע משותף)' : '') }); S.activity.unshift(`${NAMES[u]} השלים/ה את "${t.title}" ו־${d} נק׳ נוספו`); });
+  p.forEach((u, i) => { const d = base + (i < rem ? 1 : 0); S.pts[u] += d; S.ledger.unshift({ who: u, delta: d, m: S.month, text: t.title + (p.length > 1 ? ' (ביצוע משותף)' : '') }); S.activity.unshift(`${NAMES[u]} השלים/ה את "${t.title}" ו־${d} נק׳ נוספו`); });
   t.status = 'done';
   if (t.recur) {
     const n = mkTask({ id: S.nextId++, title: t.title, kind: t.kind, kindName: t.kindName, cat: t.cat, level: t.level, by: t.by, recur: t.recur, dueDays: t.dueDays, human: true });
@@ -563,7 +596,7 @@ const screens = {
     open = open.filter((t) => prefOf(me, t.kind) !== 'skip').sort((a, b) => rank(a) - rank(b));
     if (S.vacation[me]) open = [];
     const toReview = S.tasks.filter((t) => t.status === 'needs_review' && canDecide(t)).length;
-    const total = IDS.reduce((s, k) => s + S.pts[k], 0), share = Math.round((S.pts[me] / total) * 100);
+    const total = IDS.reduce((s, k) => s + S.pts[k], 0), share = total > 0 ? Math.min(100, Math.max(0, Math.round((S.pts[me] / total) * 100))) : 0;
     const waiting = S.tasks.filter((t) => t.status === 'open' && prefOf(me, t.kind) !== 'skip').length;
     return `
       <div class="card greet row"><div class="grow">
@@ -572,13 +605,13 @@ const screens = {
         <span class="tile" aria-hidden="true">${CAT.cleaning.icon}</span></div>
       ${vacationBanner()}
       <section class="card tint-butter" aria-label="הניקוד שלך">
-        <div class="row between"><strong>מאזן הנקודות שלך</strong><span class="count" style="font-size:2rem;color:var(--ink)">${S.pts[me]} <span style="font-size:1rem">נק׳</span></span></div>
+        <div class="row between"><strong>הנקודות שלך החודש</strong><span class="count" style="font-size:2rem;color:var(--ink)">${num(S.pts[me])} <span style="font-size:1rem">נק׳</span></span></div>
         <div class="meter" style="background:#fff" role="img" aria-label="${share} אחוז מנקודות הבית"><span style="width:${share}%;background:var(--ink)"></span></div>
         <p class="muted" style="margin:8px 0 0">${share}% מהנקודות שנצברו בבית</p></section>
       <section class="card" aria-labelledby="mates-h">
-        <h2 id="mates-h" style="margin:0 0 10px">השותפים בדירה</h2>
-        <div class="mates">${IDS.map((k) => `<button class="mate ${k === me ? 'me' : ''}" data-act="mate" data-u="${k}"><span class="avatar" aria-hidden="true">${NAMES[k][0]}</span><span>${esc(NAMES[k])}${k === me ? ' (אני)' : ''}</span><span class="ptspill">${S.pts[k]} נק׳</span></button>`).join('')}</div>
-        <p class="muted" style="margin:8px 0 0">לחיצה על שותף פותחת את הפרופיל שלו.</p>
+        <h2 id="mates-h" style="margin:0 0 10px">טבלת החודש</h2>
+        <div class="mates">${ranking(S.pts).map(({ id: k, rank }) => `<button class="mate ${k === me ? 'me' : ''}" data-act="mate" data-u="${k}"><span class="avatar" aria-hidden="true">${NAMES[k][0]}</span><span>${esc(NAMES[k])}${k === me ? ' (אני)' : ''}</span><span class="ptspill">${num(S.pts[k])} נק׳</span><span class="muted">מקום ${rank}</span></button>`).join('')}</div>
+        <p class="muted" style="margin:8px 0 0">בסוף החודש הנקודות מתאפסות: מקום ראשון מתחיל את החודש הבא עם ${STAKE} נקודות בונוס, ומקום אחרון בגרעון של ${STAKE}. לחיצה על שותף פותחת את הפרופיל שלו.</p>
       </section>
       ${toReview ? `<button class="btn secondary" data-act="go" data-to="review"><svg class="ico a-swing" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle class="fill" cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/></svg> בדיקות שממתינות לכם (${toReview})</button>` : ''}
       <div class="sectionhead"><h2>המטלות שלי</h2><span class="chip info">${mine.length}</span></div>
@@ -588,7 +621,7 @@ const screens = {
       <button class="scan" data-act="go" data-to="new"><span class="grow"><span class="muted">סריקת AI</span><br><strong>רואים משהו שצריך טיפול?</strong><br><span class="muted">מצלמים, מקבלים הצעת ניקוד ומפרסמים.</span></span>
         <span class="tile" aria-hidden="true">${CAMERA}</span></button>
       <div class="sectionhead"><h2>פעילות בבית</h2></div>
-      <div class="card"><ul class="feed">${S.activity.slice(0, 4).map((a) => `<li><span class="avatar" aria-hidden="true">${esc(a.startsWith('נוצרה') || a.startsWith('התבקשה') || a.startsWith('הוכרע') ? 'D' : a[0])}</span><span>${esc(a)}</span></li>`).join('')}</ul></div>`;
+      <div class="card"><ul class="feed">${S.activity.slice(0, 4).map((a) => `<li><span class="avatar" aria-hidden="true">${esc(a.startsWith('נוצרה') || a.startsWith('התבקשה') || a.startsWith('הוכרע') || a.startsWith('נסגר') ? 'D' : a[0])}</span><span>${esc(a)}</span></li>`).join('')}</ul></div>`;
   },
   board() {
     const list = S.tasks.filter((t) => S.tab === 'all' || (S.tab === 'open' && t.status === 'open') || (S.tab === 'mine' && (parts(t).includes(S.user) || t.by === S.user)));
@@ -823,14 +856,19 @@ const screens = {
         <button class="btn secondary" data-act="readAll">סימון הכול כנקרא</button>` : '<div class="empty card"><div class="big" aria-hidden="true"><svg class="ico a-swing" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M6 16V10a6 6 0 0 1 12 0v6l2 2H4z"/><path d="M10 21h4"/></svg></div><strong>אין התראות</strong></div>'}`;
   },
   points() {
+    const carry = carryOf(S.user), month = S.ledger.filter((l) => l.m === S.month);
     return `
       <h1 data-focus tabindex="-1">נקודות</h1>
-      <p class="muted">הניקוד של כולם בבית. אין כאן מי ש"מנצח", הכול כדי לחלוק את העבודה.</p>
-      ${IDS.map((k) => `<button class="card row" data-act="mate" data-u="${k}"><span class="avatar" aria-hidden="true">${NAMES[k][0]}</span>
-        <span class="grow"><strong>${esc(NAMES[k])}${k === S.user ? ' (אני)' : ''}</strong></span><span class="pts">${S.pts[k]} נק׳</span><span aria-hidden="true">‹</span></button>`).join('')}
+      <p class="muted">טבלת ${monthName(S.month)}. הנקודות תקפות עד סוף החודש.</p>
+      ${ranking(S.pts).map(({ id: k, rank }) => `<button class="card row" data-act="mate" data-u="${k}"><span class="avatar" aria-hidden="true">${NAMES[k][0]}</span>
+        <span class="grow"><strong>${esc(NAMES[k])}${k === S.user ? ' (אני)' : ''}</strong><br><span class="muted">מקום ${rank}</span></span><span class="pts">${num(S.pts[k])} נק׳</span><span aria-hidden="true">‹</span></button>`).join('')}
+      <button class="btn secondary" data-act="endMonth">הדמיית סוף חודש</button>
       ${milestonesBox()}
-      <h2>יומן נקודות</h2>
-      <ul class="ledger">${S.ledger.map((l) => `<li><span>${esc(NAMES[l.who])} · ${esc(l.text)}</span><span class="pts">+${l.delta}</span></li>`).join('')}</ul>`;
+      <h2>יומן נקודות החודש</h2>
+      ${month.length || carry ? `<ul class="ledger">${month.map((l) => `<li><span>${esc(NAMES[l.who])} · ${esc(l.text)}</span><span class="pts">+${l.delta}</span></li>`).join('')}${carry ? `<li><span>${carry > 0 ? 'בונוס מקום ראשון' : 'גרעון מקום אחרון'} בחודש שעבר (אני)</span><span class="pts">${num(carry > 0 ? '+' + carry : '−' + -carry)}</span></li>` : ''}</ul>` : '<p class="muted">עוד לא נצברו נקודות החודש.</p>'}
+      <h2>חודשים קודמים</h2>
+      ${S.history.map((h) => { const o = outcome(h.pts); return `<details class="card"><summary><strong>${monthName(h.month)}</strong></summary>
+        <ul class="ledger">${ranking(h.pts).map(({ id, rank }) => `<li><span>${rank}. ${esc(NAMES[id])}${o.winners.includes(id) ? ' · בונוס לחודש שאחריו' : ''}${o.losers.includes(id) ? ' · גרעון לחודש שאחריו' : ''}</span><span class="pts">${num(h.pts[id])} נק׳</span></li>`).join('')}</ul></details>`; }).join('')}`;
   },
   mate() {
     const u = S.param, recent = S.activity.filter((a) => a.startsWith(NAMES[u] + ' ')).slice(0, 5);
@@ -838,7 +876,7 @@ const screens = {
       <div class="card row"><div class="avatar" aria-hidden="true">${NAMES[u][0]}</div>
         <div class="grow"><h1 data-focus tabindex="-1">${esc(NAMES[u])}</h1><div class="muted">הצטרפות לדירה: ${JOINED[u]}</div></div></div>
       <h2>פעולות אחרונות</h2>
-      ${recent.length ? `<div class="card"><ul class="ledger">${recent.map((a) => `<li><span>${esc(a)}</span></li>`).join('')}</ul></div>` : '<p class="muted">עוד אין פעולות להצגה.</p>'}`;
+      ${recent.length ? `<div class="card"><ul class="ledger">${recent.map((a) => `<li><span>${esc(a)}</span><span class="muted">${DATES[a] || 'היום'}</span></li>`).join('')}</ul></div>` : '<p class="muted">עוד אין פעולות להצגה.</p>'}`;
   },
   profile() {
     return `
@@ -945,7 +983,7 @@ function renderBar() {
   $('#appbar').innerHTML = `
     ${s !== 'home' ? '<button class="iconbtn" data-act="back" style="display:flex;align-items:center;width:auto;padding:0 12px;white-space:nowrap;font-weight:700"><span aria-hidden="true">→</span>&nbsp;חזרה</button>' : ''}
     <div class="brand grow"><strong><span lang="en" dir="ltr">Domus</span></strong><span>${PAGE[s] || 'דירת הרצל 12'}</span></div>
-    <button class="ptspill" data-act="go" data-to="points" aria-label="הניקוד שלך: ${S.pts[me]} נקודות">${S.pts[me]} נק׳</button>
+    <button class="ptspill" data-act="go" data-to="points" aria-label="הניקוד שלך: ${S.pts[me]} נקודות">${num(S.pts[me])} נק׳</button>
     <button class="bell" data-act="go" data-to="notes" aria-label="התראות${unread ? ', ' + unread + ' חדשות' : ''}"><span aria-hidden="true"><svg class="ico a-swing" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M6 16V10a6 6 0 0 1 12 0v6l2 2H4z"/><path d="M10 21h4"/></svg></span>${unread ? `<b aria-hidden="true">${unread}</b>` : ''}</button>
     <button class="iconbtn avatar" data-act="go" data-to="profile" aria-label="הפרופיל של ${NAMES[me]}">${NAMES[me][0]}</button>`;
 }
@@ -1009,6 +1047,7 @@ const SCENARIOS = [
   ['9. מדריך הבית והערות', 'טיפ שמשויך לחדר מופיע במטלה, והערה קצרה על מטלה', 'g9'],
   ['10. הכרעה במשחק', 'אבן, נייר ומספריים בין נועה לאיתי', 'g10'],
   ['11. אבני דרך אישיות', 'איתי משלים מטלה ורואה את אבן הדרך הראשונה', 'g11'],
+  ['12. תחרות חודשית', 'טבלת החודש, סוף חודש, בונוס, גרעון וחודשים קודמים', 'g12'],
 ];
 function renderGuide() {
   $('#steps').innerHTML = SCENARIOS.map(([t, d, k]) => `<li><strong>${t}</strong><div class="muted">${d}</div>
@@ -1079,6 +1118,7 @@ document.addEventListener('click', (e) => {
       notify(parts(t), `ההחלטה על "${t.title}" נשמרה`); S.rnote = ''; return render(false);
     }
     case 'delPhoto': { task(S.param).photo = null; say('התמונה נמחקה'); return render(false); }
+    case 'endMonth': closeMonth(); say(`התחיל חודש ${monthName(S.month)}`); return render();
     case 'readAll': S.notes.forEach((n) => { if (n.to === me) n.read = true; }); return render(false);
     case 'vacation': S.vacation[me] = !S.vacation[me]; return render(false);
     case 'push': S.push[me] = !S.push[me]; say(S.push[me] ? 'התראות בדפדפן הופעלו במכשיר הזה' : 'התראות בדפדפן כבויות'); return render(false);
@@ -1112,6 +1152,7 @@ document.addEventListener('click', (e) => {
     case 'g8': S.user = 'noa'; return go('admin');
     case 'g11': { const f = ensureFlagship('claimed'); S.user = 'itai'; S.ledger = S.ledger.filter((l) => l.who !== 'itai'); return go('complete', f.id); }
     case 'g9': { const f = ensureFlagship('open'); S.user = 'itai'; return go('task', f.id); }
+    case 'g12': S = fresh(); return go('points');
     case 'addNote': {
       const t = task(S.param), v = ($('#cn') ? $('#cn').value : '').trim();
       if (!v) { say('הערה ריקה לא נשמרת'); return render(false); }
