@@ -290,6 +290,57 @@ th, td { border-bottom-color: var(--line); padding: 12px; }
 .box.tip p { margin: 2px 0 10px; }
 .box.tip a, .card.tip summary { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; cursor: pointer; }
 
+/* ---- פריסה בסגנון Stitch: כותרת עליונה, כרטיסים לבנים עם אריח אייקון וסרגל תחתון צמוד ---- */
+.appbar { position: sticky; top: 0; z-index: 9; max-width: 480px; margin: 0 auto; display: flex; align-items: center; gap: 10px; padding: 8px 14px; background: #fff; border-radius: 0 0 22px 22px; box-shadow: 0 2px 10px #14141410; }
+.appbar-title { flex: 1; min-width: 0; line-height: 1.2; }
+.appbar .brand { justify-content: flex-start; font-size: 1.2rem; }
+.appbar-title > span { display: block; font-size: .85rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.appbar .back { flex: none; margin: 0; min-height: 44px; padding: 0 12px; gap: 4px; background: var(--bg); border-color: var(--bg); color: var(--ink); }
+.appbar-av { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--pink); font-weight: 700; text-decoration: none; }
+
+.card, .card:nth-child(n), .box, .box:nth-of-type(even) { background: #fff; border: 0; border-radius: 28px; box-shadow: 0 4px 16px #14141412; }
+.box.amber, .box.tint-butter { background: var(--butter); }
+.grow { flex: 1; min-width: 0; }
+.kicker { margin: 0; font-size: .9rem; color: var(--muted); }
+.tile { width: 46px; height: 46px; flex: none; border-radius: 16px; display: grid; place-items: center; font-size: 1.3rem; background: var(--peri); }
+.tile .ico { margin: 0; }
+.tile.shopping { background: var(--sage); }
+.tile.bills { background: var(--pink); }
+.tile.maintenance { background: var(--butter); }
+.greet, .points-card { display: flex; align-items: center; gap: 12px; }
+.greet h1 { font-size: 1.6rem; margin: 0; }
+.greet p { margin: 4px 0 0; }
+.points-card .tile { background: #fff; }
+.points-card .points { font-size: 1.3rem; }
+
+.task-head { display: flex; align-items: flex-start; gap: 10px; }
+.task-head h3 a { display: inline-block; padding-block: 2px; text-decoration: none; }
+.task .inset { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; background: var(--bg); border-radius: 20px; padding: 10px 12px; margin-top: 10px; font-size: .95rem; }
+.task-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; }
+.task-foot :is(button, .button) { margin: 0; }
+
+.share { height: 12px; border-radius: 99px; background: #fff; overflow: hidden; }
+.share span { display: block; height: 100%; background: var(--ink); }
+.mates { list-style: none; padding: 0; margin: 8px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); gap: 8px; align-items: end; }
+.mates li { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px; border-radius: 24px; background: var(--bg); font-weight: 700; text-align: center; overflow-wrap: anywhere; }
+.mates li.me { background: var(--peri); padding-block: 16px; }
+.mates .av { width: 48px; height: 48px; background: var(--pink); color: var(--ink); border: 3px solid #fff; }
+
+.scan-card { display: flex; align-items: center; gap: 12px; margin: 16px 0; padding: 18px; border-radius: 28px; background: var(--pink); text-decoration: none; }
+.scan-card .grow > * { display: block; }
+.scan-card .tile { width: 56px; height: 56px; border-radius: 50%; background: #fff; }
+
+.hero-photo .photo { height: 220px; object-fit: cover; border-radius: 28px; margin-bottom: 10px; }
+.actions .sticky { position: sticky; bottom: 104px; z-index: 5; flex-basis: 100%; }
+.actions .sticky :is(form, button, .button) { display: flex; width: 100%; margin: 0; }
+.actions .sticky :is(button, .button) { box-shadow: 0 6px 16px #14141430; }
+
+.filters a { border-color: transparent; }
+.tabs { inset-inline: 0; bottom: 0; max-width: 480px; background: #fff; border-radius: 28px 28px 0 0; box-shadow: 0 -4px 16px #14141414; padding: 8px 6px; }
+.tabs a[aria-current] { background: var(--peri); }
+.tabs a.raised, .tabs a.raised[aria-current] { background: none; }
+.tabs a.raised span:first-child { width: 64px; height: 64px; background: var(--peri); border-color: #fff; box-shadow: 0 6px 14px #1414142e; }
+.tabs a.raised[aria-current] span:first-child { background: var(--butter); }
 /* כפתור חזרה: בתחילת הכותרת (מימין), בלי להזיז את הלוגו מהמרכז */
 .top { position: relative; min-height: 56px; }
 .top button.back { position: absolute; inset-inline-start: 16px; top: 12px; background: #fff; color: var(--ink); border: 1px solid var(--line); padding: 0 14px; margin: 0; gap: 6px; font-size: .95rem; }

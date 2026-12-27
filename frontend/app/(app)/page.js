@@ -4,7 +4,7 @@ import { eventText, when } from '../../lib/labels.js';
 import Link from 'next/link';
 import { api } from '../../lib/api.js';
 import { requireMe } from '../../lib/session.js';
-import { Events, Flash, TaskCard } from '../components.js';
+import { CategoryTile, Events, Flash, TaskCard } from '../components.js';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,12 +20,19 @@ export default async function Dashboard({ searchParams }) {
   const mine = tasks.filter((t) => (t.claimed_by === me.id || t.helpers?.includes(me.id)) && MINE.includes(t.status));
   const house = tasks.filter((t) => !mine.includes(t) && !['completed', 'cancelled'].includes(t.status))
     .sort((a,b)=>(data.preferences?.[b.category]??0)-(data.preferences?.[a.category]??0)).slice(0,5);
+  const total = data.members.reduce((sum, m) => sum + m.balance, 0);
+  const share = total > 0 ? Math.max(0, Math.round((balance / total) * 100)) : 0;
   const count = (status) => tasks.filter((t) => t.status === status).length;
 
   return (
     <>
-      <p className="pill"><Icon name="home" /> {me.household_name}</p>
-      <h1>היי {me.name}, איזה כיף שחזרת!</h1>
+      <div className="box greet">
+        <div className="grow">
+          <h1>היי {me.name}, איזה כיף שחזרת!</h1>
+          <p className="hint">{count('open') === 1 ? 'מטלה פתוחה אחת' : `${count('open')} מטלות פתוחות`} בדירה</p>
+        </div>
+        <CategoryTile category="cleaning" />
+      </div>
       <Flash code={msg} />
       {!!suggested.length&&<section className="box"><h2>לפי ההעדפות שלך</h2>
         {suggested.map(t=><p key={t.id}><Link href={`/tasks/${t.id}`}>{t.title} · {t.points} נק׳</Link></p>)}</section>}
@@ -40,15 +47,28 @@ export default async function Dashboard({ searchParams }) {
         <summary>מטלות חוזרות מתוכננות ({data.scheduled.length})</summary>
         {data.scheduled.map(t => <p key={t.id}><Link href={`/tasks/${t.id}`}>{t.title} · {when(t.available_at)}</Link></p>)}
       </details>}
-      <section aria-labelledby="bal" className="box">
+      <section aria-labelledby="bal" className="box tint-butter">
         <div className="row">
-          <div><h2 id="bal">הנקודות שלי</h2><p className="total">{balance} נק׳</p></div>
-          <span className="star" aria-hidden="true"><Icon name="star" /></span>
+          <h2 id="bal">הנקודות שלי</h2>
+          <p className="total">{balance} נק׳</p>
         </div>
+        <div className="share" aria-hidden="true"><span style={{ width: `${share}%` }} /></div>
         <div className="row">
-          {data.members.filter((m) => m.id !== me.id).map((m) => <span key={m.id} className="pill">{m.name} {m.balance}</span>)}
-          <Link href="/points">להיסטוריית הניקוד ‹</Link>
+          <span className="hint">{share}% מהנקודות בבית</span>
+          <Link className="touch-link" href="/points">להיסטוריית הניקוד ‹</Link>
         </div>
+      </section>
+      <section aria-labelledby="mates" className="box">
+        <h2 id="mates">השותפים בדירה</h2>
+        <ul className="mates">
+          {data.members.map((m) => (
+            <li key={m.id} className={m.id === me.id ? 'me' : undefined}>
+              <span className="av" aria-hidden="true">{m.name.slice(0, 1)}</span>
+              <span>{m.name}{m.id === me.id ? ' (אני)' : ''}</span>
+              <span className="points">{m.balance} נק׳</span>
+            </li>
+          ))}
+        </ul>
       </section>
       {data.toReview > 0 && (
         <p className="notice"><Icon name="search" /> {data.toReview} מטלות מחכות לבדיקה שלך. <Link href="/review">לבדיקה</Link></p>
@@ -71,6 +91,13 @@ export default async function Dashboard({ searchParams }) {
         <div className="row"><h2 id="house">מטלות בדירה</h2><Link href="/board">לכל המטלות ‹</Link></div>
         {house.length ? <ul className="cards">{house.map((t) => <TaskCard key={t.id} task={t} meId={me.id} />)}</ul> : <p>אין מטלות פתוחות בדירה.</p>}
       </section>
+      <Link className="scan-card" href="/tasks/new">
+        <span className="grow">
+          <strong>רואים משהו שצריך טיפול?</strong>
+          <span>מצלמים, מקבלים הצעת ניקוד ומפרסמים.</span>
+        </span>
+        <span className="tile" aria-hidden="true"><Icon name="camera" /></span>
+      </Link>
       <section aria-labelledby="recent">
         <h2 id="recent">מה קורה בבית</h2>
         <Events events={data.events} />

@@ -15,18 +15,38 @@ export function Points({ value }) {
   return <strong className="points"><Icon name="bolt" /> {value} נק׳</strong>;
 }
 
+export const CATEGORY_ICONS = { cleaning: 'sponge', shopping: 'cart', bills: 'receipt', maintenance: 'gear', other: 'sparkle' };
+
+export function CategoryTile({ category }) {
+  return <span className={`tile ${category}`} aria-hidden="true"><Icon name={CATEGORY_ICONS[category] ?? 'sparkle'} /></span>;
+}
+
 // With meId, an open chore published by someone else can be claimed from the card.
 export function TaskCard({ task, meId }) {
   return (
-    <li className="card">
-      <h3><a href={`/tasks/${task.id}`}>{task.title}</a></h3>
-      <p>{CATEGORIES[task.category]} · מורכבות {COMPLEXITY[task.complexity]} · <Points value={task.points} /></p>
-      {task.due_on && <p>עד {task.due_on.split('-').reverse().join('/')}</p>}
-      {task.sharing && task.status === 'claimed' && <p>פתוחה לביצוע משותף</p>}
-      <p><StatusChip status={task.status} />{task.claimed_by_name ? ` · ${task.claimed_by_name}` : ''} · פורסם ע״י {task.published_by_name}</p>
-      {meId && task.status === 'open' && task.published_by !== meId && (
-        <form action={claimTask}><input type="hidden" name="id" value={task.id} /><button>לקחת</button></form>
-      )}
+    <li className="card task">
+      <div className="task-head">
+        <CategoryTile category={task.category} />
+        <div className="grow">
+          <p className="kicker">{CATEGORIES[task.category]} · פורסם ע״י {task.published_by_name}</p>
+          <h3><a href={`/tasks/${task.id}`}>{task.title}</a></h3>
+        </div>
+        <Points value={task.points} />
+      </div>
+      <div className="inset">
+        <StatusChip status={task.status} />
+        <span>מורכבות {COMPLEXITY[task.complexity]}</span>
+        {task.due_on && <span>עד {task.due_on.split('-').reverse().join('/')}</span>}
+        {task.sharing && task.status === 'claimed' && <span>פתוחה לביצוע משותף</span>}
+      </div>
+      <div className="task-foot">
+        <span className="hint">{task.claimed_by_name ? `בביצוע של ${task.claimed_by_name}` : ''}</span>
+        {meId && task.status === 'open' && task.published_by !== meId ? (
+          <form action={claimTask}><input type="hidden" name="id" value={task.id} /><button>לקחת</button></form>
+        ) : (
+          <a className="button secondary" href={`/tasks/${task.id}`} aria-label={`לפרטים: ${task.title}`}>לפרטים</a>
+        )}
+      </div>
     </li>
   );
 }

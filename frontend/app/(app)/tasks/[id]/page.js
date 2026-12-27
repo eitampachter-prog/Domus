@@ -5,7 +5,7 @@ import { api } from '../../../../lib/api.js';
 import { when, CATEGORIES, COMPLEXITY } from '../../../../lib/labels.js';
 import Appeal from '../../../Appeal.js';
 import { voteTask, shareTask, joinTask, leaveTask, cancelTask, claimTask, releaseTask, reviewTask, deletePhoto, addNote } from '../../../actions.js';
-import { Events, Flash, Photo, Points, StatusChip } from '../../../components.js';
+import { CategoryTile, Events, Flash, Photo, Points, StatusChip } from '../../../components.js';
 import { RoomTips } from '../../../RoomTips.js';
 
 export const dynamic = 'force-dynamic';
@@ -66,9 +66,14 @@ export default async function TaskPage({ params, searchParams }) {
 
   return (
     <>
+      {t.before_photo_id && !t.after_photo_id && <div className="hero-photo"><Photo id={t.before_photo_id} alt="תמונת לפני הביצוע" /></div>}
+      <p className="kicker">{CATEGORIES[t.category]}{t.area ? ` · ${t.area}` : ''} · מורכבות {COMPLEXITY[t.complexity]}</p>
       <h1>{t.title}</h1>
       <Flash code={msg} />
-      <p>{CATEGORIES[t.category]}{t.area ? ` · ${t.area}` : ''} · מורכבות {COMPLEXITY[t.complexity]} · <Points value={t.points} /></p>
+      <div className="box tint-butter points-card">
+        <CategoryTile category={t.category} />
+        <Points value={t.points} />
+      </div>
       <p><StatusChip status={t.status} />{t.claimed_by_name ? ` · ${t.claimed_by_name}` : ''} · פורסם ע״י {t.published_by_name}</p>
       {t.due_on && <p>תאריך יעד {t.due_on.split('-').reverse().join('/')}</p>}
       {t.repeat_days && <p>חזרה אחרי {t.repeat_days === 1 ? 'יום אחד' : `${t.repeat_days} ימים`} מההשלמה</p>}
@@ -112,11 +117,11 @@ export default async function TaskPage({ params, searchParams }) {
       {closed && ownPhotoIds.length > 0 && <p>אפשר למחוק את התמונות שהעליתם. הנקודות וההיסטוריה של המטלה נשארות.</p>}
 
       <div className="actions">
-        {t.status === 'open' && !t.scheduled && (!publisher || selfClaim) && <Act id={t.id} action={claimTask}>לקחת משימה</Act>}
+        {t.status === 'open' && !t.scheduled && (!publisher || selfClaim) && <div className="sticky"><Act id={t.id} action={claimTask}>לקחת משימה</Act></div>}
         {t.status === 'open' && !t.scheduled && publisher && selfClaim && <p className="notice">מצב בדיקה (סביבת dev): אפשר לקחת מטלה שפרסמתם בעצמכם. בגרסה האמיתית שותף אחר לוקח אותה.</p>}
         {t.status === 'open' && !t.scheduled && publisher && !selfClaim && <p>שותף אחר בבית צריך לקחת את המטלה. אפשר להזמין אותו עם קוד ההזמנה במסך ההגדרות.</p>}
         {['open', 'claimed'].includes(t.status) && publisher && <Act id={t.id} action={cancelTask} secondary>ביטול המטלה</Act>}
-        {t.status === 'claimed' && mine && <a className="button" href={`/tasks/${t.id}/complete`}>סיימתי, לצילום התוצאה</a>}
+        {t.status === 'claimed' && mine && <div className="sticky"><a className="button" href={`/tasks/${t.id}/complete`}>סיימתי, לצילום התוצאה</a></div>}
         {t.status === 'rejected' && mine && !t.appealed && (
           <>
             <a className="button" href={`/tasks/${t.id}/complete`}>הגשה חוזרת</a>
