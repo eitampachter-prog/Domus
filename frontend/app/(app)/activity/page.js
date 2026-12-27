@@ -5,14 +5,26 @@ export const dynamic = 'force-dynamic';
 
 export default async function Activity() {
   const { data } = await api('/activity');
+  const total = data.members.reduce((sum, member) => sum + member.completed, 0);
   return (
     <>
       <h1>פעילות הבית</h1>
-      <p>כל אחד תורם בדרך שלו. כאן רואים מה קרה בבית, בלי שיפוטיות.</p>
-      <h2>תרומה מצטברת</h2>
-      <ul className="balances">
-        {data.members.map((m) => (
-          <li key={m.id}><span>{m.name}</span><span>{m.completed} מטלות הושלמו</span><Points value={m.balance} /></li>
+      <section className="score-panel">
+        <h2>מטלות שהושלמו בבית</h2>
+        <strong>{total}</strong>
+        <a href="/review">לבדיקות ולערעורים שלי</a>
+      </section>
+      <h2>חלקו של כל שותף במטלות שהושלמו</h2>
+      <ul className="balances contributions">
+        {data.members.map(m => (
+          <li key={m.id}>
+            <div className="row"><strong>{m.name}</strong><Points value={m.balance} /></div>
+            <div className="row">
+              <span>{m.completed} מתוך {total}</span>
+              <span>{total ? Math.round(100 * m.completed / total) : 0}%</span>
+            </div>
+            <progress aria-label={`מטלות שהושלמו על ידי ${m.name}`} max={total || 1} value={m.completed} />
+          </li>
         ))}
       </ul>
       <h2>מה קרה לאחרונה</h2>

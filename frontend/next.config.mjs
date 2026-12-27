@@ -7,6 +7,9 @@ nextEnv.loadEnvConfig(fileURLToPath(new URL('..', import.meta.url)), process.env
 
 export default {
   poweredByHeader: false,
+  async redirects() {
+    return [{ source: '/demo', destination: '/demo/index.html', permanent: false }];
+  },
   async headers() {
     return [{ source: '/:path*', headers: [
       { key: 'X-Content-Type-Options', value: 'nosniff' },
