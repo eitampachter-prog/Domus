@@ -206,7 +206,7 @@ function fresh() {
     push: { noa: false, itai: false, maya: false },
     admin: { bonus: true, incidents: [{ id: 1, text: 'שגיאת שרת בניתוח תמונה (503)', n: 3, open: true }, { id: 2, text: 'העלאת תמונה נכשלה (413)', n: 1, open: true }] },
     tasks: [
-      mkTask({ id: 1, title: 'קניות שבועיות בסופר', cat: 'shopping', level: 2, pts: 25, by: 'maya', waitDays: 15, recur: 7, dueDays: 3 }),
+      mkTask({ id: 1, title: 'קניות שבועיות בסופר', cat: 'shopping', level: 2, pts: 25, by: 'maya', waitDays: 4, recur: 7, dueDays: 3 }),
       mkTask({ id: 2, title: 'תשלום ארנונה', cat: 'bills', level: 1, pts: 20, status: 'claimed', by: 'noa', claimer: 'maya', dueDays: 2 }),
     ],
     nextId: 3,
@@ -226,9 +226,9 @@ const task = (id) => S.tasks.find((t) => t.id === Number(id));
 const parts = (t) => [t.claimer, ...t.helpers].filter(Boolean);
 
 /* ---------- business rules (simplified from the real app) ---------- */
-// Offer for an unclaimed task: +5% per full 14 waiting days (max 20%), plus the average vote (-10/0/+10%) when 2+ voted.
+// Offer for an unclaimed task: +5% per full 3 waiting days (max 20%), plus the average vote (-10/0/+10%) when 2+ voted.
 function offerParts(t) {
-  const wait = S.admin.bonus ? Math.min(0.2, Math.floor(t.waitDays / 14) * 0.05) : 0;
+  const wait = S.admin.bonus ? Math.min(0.2, Math.floor(t.waitDays / 3) * 0.05) : 0;
   const v = Object.values(t.votes);
   const vote = v.length >= 2 ? (v.reduce((a, b) => a + b, 0) / v.length) * 0.1 : 0;
   const pts = Math.max(1, Math.min(Math.floor(1.2 * t.base), Math.round(t.base * (1 + wait + vote))));
@@ -441,7 +441,7 @@ const screens = {
       if (t.by !== me) a += `<h2 style="margin-top:6px">מה דעתכם על הניקוד?</h2><div class="row wrap">${[[-1, 'שווה פחות'], [0, 'הוגן'], [1, 'שווה יותר']].map(([v, l]) => `<button class="pill" data-act="vote" data-v="${v}" aria-pressed="${t.votes[me] === v}">${l}</button>`).join('')}</div>`;
       a += `<button class="btn" data-act="claim" data-id="${t.id}">לקחת את המטלה</button>`;
       if (t.by === me) a += '<div class="card" style="margin-top:10px"><span class="chip info"><span aria-hidden="true">ℹ</span> מצב הדגמה</span><p class="muted" style="margin:8px 0 0">פרסמתם את המטלה הזו, ובהדגמה אפשר לקחת אותה בעצמכם כדי לעבור על כל הזרימה לבד. באפליקציה האמיתית זה פעיל רק בסביבת בדיקה.</p></div>';
-      a += '<button class="btn secondary" data-act="wait">הדמיית זמן: עוד 14 ימים בלי לקיחה</button>';
+      a += '<button class="btn secondary" data-act="wait">הדמיית זמן: עוד 3 ימים בלי לקיחה</button>';
     } else if (t.status === 'claimed') {
       if (mine) {
         const free = others(me, ...t.helpers);
@@ -669,7 +669,7 @@ document.addEventListener('click', (e) => {
       S.flow = null; S.screen = 'task'; S.param = t.id; say('המטלה פורסמה בלוח'); return render();
     }
     case 'vote': { const t = task(S.param); t.votes[me] = Number(d.v); notify([t.by], `${NAMES[me]} הצביע/ה על הניקוד של "${t.title}"`); say('ההצבעה נשמרה'); return render(false); }
-    case 'wait': { const t = task(S.param); t.waitDays += 14; say('עברו עוד 14 ימים בלי לקיחה'); return render(false); }
+    case 'wait': { const t = task(S.param); t.waitDays += 3; say('עברו עוד 3 ימים בלי לקיחה'); return render(false); }
     case 'claim': {
       const t = task(d.id); t.pts = offerParts(t).pts; t.status = 'claimed'; t.claimer = me;
       S.activity.unshift(`${NAMES[me]} לקח/ה את "${t.title}"`); notify([t.by], `${NAMES[me]} לקח/ה את "${t.title}"`);
