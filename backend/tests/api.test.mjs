@@ -102,6 +102,26 @@ test('publishing: points come from the table; the suggestion can move one level 
   assert.equal((await call('ann', 'POST', '/api/tasks', { title: 'x', category: 'cleaning', complexity: 'low' })).status, 400);
 });
 
+test('photo descriptions reach the household and never stand in for the AI estimate', async () => {
+  const id = await newTask('ann', { photoAlt: '  כיור מלא בכלים ' + 'א'.repeat(300) });
+  let t = (await call('cal', 'GET', `/api/tasks/${id}`)).body.task;
+  assert.match(t.before_alt, /^כיור מלא בכלים/);
+  assert.equal(t.before_alt.length, 200);
+  assert.equal(t.after_alt, null);
+  assert.equal(t.status, 'open');
+  await call('ben', 'POST', `/api/tasks/${id}/claim`);
+  // A blurry photo is described too, but goes back to its uploader unattached.
+  const blurry = await photoFor('ben', jpeg(100));
+  assert.equal((await call('ben', 'POST', `/api/tasks/${id}/submit`, { photoId: blurry, photoAlt: 'מטושטש' })).body.verdict, 'retake');
+  const publish = await call('ben', 'POST', '/api/tasks', { title: 'x', category: 'cleaning', complexity: 'low', photoId: blurry });
+  assert.equal(publish.body.error, 'analysis_required');
+  const done = await call('ben', 'POST', `/api/tasks/${id}/submit`, { photoId: await photoFor('ben'), photoAlt: 'כיור ריק' });
+  assert.equal(done.body.task.after_alt, 'כיור ריק');
+  // The description is optional.
+  t = (await call('ann', 'GET', `/api/tasks/${await newTask('ann')}`)).body.task;
+  assert.equal(t.before_alt, null);
+});
+
 test('a photo that skipped the AI estimate cannot be published, so points cannot be inflated', async () => {
   const photoId = await photoFor('ann');
   const r = await call('ann', 'POST', '/api/tasks', { title: 'x', category: 'maintenance', complexity: 'high', photoId });

@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { photoAlt } from '../lib/labels.js';
 
 const files = fs.readdirSync('app', { recursive: true }).map((f) => path.join('app', f));
 const read = (f) => fs.readFileSync(f, 'utf8');
@@ -52,6 +53,13 @@ test('error and missing pages stay in Hebrew and have a main landmark', () => {
 test('a busy button keeps the keyboard focus', () => {
   for (const f of files.filter((f) => f.endsWith('.js')))
     assert.doesNotMatch(read(f), /[^-]disabled=\{(busy|pending)\}/, `${f}: use aria-disabled and ignore the second press`);
+});
+
+test('a photo description from its uploader is added to the general one', () => {
+  assert.equal(photoAlt('לפני הביצוע', 'כיור מלא בכלים'), 'לפני הביצוע: כיור מלא בכלים');
+  assert.equal(photoAlt('לפני הביצוע', null), 'לפני הביצוע');
+  for (const f of ['app/(app)/tasks/new/NewTaskFlow.js', 'app/(app)/tasks/[id]/complete/CompleteFlow.js'])
+    assert.match(read(f), /<label>מה (רואים|יראו) בתמונה\? \(לא חובה\)/, f);
 });
 
 test('deleting a photo needs a second step', () => {

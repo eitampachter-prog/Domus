@@ -2,7 +2,7 @@ import Icon from '../../../icons.js';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { loadTask, taskTitle } from '../../../../lib/task.js';
-import { when, CATEGORIES, COMPLEXITY } from '../../../../lib/labels.js';
+import { when, photoAlt, CATEGORIES, COMPLEXITY } from '../../../../lib/labels.js';
 import Appeal from '../../../Appeal.js';
 import { voteTask, shareTask, joinTask, leaveTask, cancelTask, claimTask, releaseTask, reviewTask, deletePhoto, addNote } from '../../../actions.js';
 import { CategoryTile, Events, Flash, Photo, Points, StatusChip } from '../../../components.js';
@@ -74,7 +74,7 @@ export default async function TaskPage({ params, searchParams }) {
 
   return (
     <>
-      {t.before_photo_id && !t.after_photo_id && <div className="hero-photo"><Photo id={t.before_photo_id} alt="תמונת לפני הביצוע" /></div>}
+      {t.before_photo_id && !t.after_photo_id && <div className="hero-photo"><Photo id={t.before_photo_id} alt={photoAlt('תמונת לפני הביצוע', t.before_alt)} /></div>}
       <p className="kicker">{CATEGORIES[t.category]}{t.area ? ` · ${t.area}` : ''} · מורכבות {COMPLEXITY[t.complexity]}</p>
       <h1>{t.title}</h1>
       <Flash code={msg} />
@@ -119,9 +119,9 @@ export default async function TaskPage({ params, searchParams }) {
       {/* Until there is an after photo the before photo is the hero above, so only its delete button belongs here. */}
       {!t.after_photo_id && canDelete(t.before_photo_id) && <DeletePhoto taskId={t.id} photoId={t.before_photo_id} what="תמונת לפני" />}
       {t.after_photo_id && <div className="photos compare">
-        <figure><Photo id={t.before_photo_id} alt="תמונת לפני הביצוע" />{t.before_photo_id && <figcaption>לפני הביצוע</figcaption>}
+        <figure><Photo id={t.before_photo_id} alt={photoAlt('תמונת לפני הביצוע', t.before_alt)} />{t.before_photo_id && <figcaption>לפני הביצוע</figcaption>}
           {canDelete(t.before_photo_id) && <DeletePhoto taskId={t.id} photoId={t.before_photo_id} what="תמונת לפני" />}</figure>
-        <figure><Photo id={t.after_photo_id} alt="תמונת אחרי הביצוע" /><figcaption>אחרי הביצוע</figcaption>
+        <figure><Photo id={t.after_photo_id} alt={photoAlt('תמונת אחרי הביצוע', t.after_alt)} /><figcaption>אחרי הביצוע</figcaption>
           {canDelete(t.after_photo_id) && <DeletePhoto taskId={t.id} photoId={t.after_photo_id} what="תמונת אחרי" />}</figure>
       </div>}
       {closed && ownPhotoIds.length > 0 && <p>אפשר למחוק את התמונות שהעליתם. הנקודות וההיסטוריה של המטלה נשארות.</p>}
@@ -165,7 +165,7 @@ export default async function TaskPage({ params, searchParams }) {
       {!!r.data.submissions?.length && <details className="box">
         <summary>תמונות והגשות קודמות ({r.data.submissions.length})</summary>
         {r.data.submissions.map((item,i) => <figure key={i}>
-          <Photo id={item.photo_id} alt={`תוצאת הביצוע של ${item.name}`} />
+          <Photo id={item.photo_id} alt={photoAlt(`תוצאת הביצוע של ${item.name}`, item.alt)} />
           <figcaption>{item.name} · {when(item.created_at)} · {({approved:'אושר',rejected:'נדחה',retake:'צילום חוזר',uncertain:'הועבר לבדיקה'})[item.outcome]} · {item.note}</figcaption>
         </figure>)}
       </details>}
