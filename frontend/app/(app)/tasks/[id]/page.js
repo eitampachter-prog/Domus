@@ -108,12 +108,14 @@ export default async function TaskPage({ params, searchParams }) {
         <p>{events.findLast(e => e.type === 'appealed')?.note || 'לא צורף נימוק לערעור.'}</p>
       </section>}
       {['open', 'claimed', 'rejected'].includes(t.status) && <RoomTips area={t.area} />}
-      <div className="photos compare">
-        <figure><Photo id={t.before_photo_id} alt="תמונת לפני הביצוע" /><figcaption>לפני הביצוע</figcaption>
+      {/* Until there is an after photo the before photo is the hero above, so only its delete button belongs here. */}
+      {!t.after_photo_id && canDelete(t.before_photo_id) && <DeletePhoto taskId={t.id} photoId={t.before_photo_id} what="תמונת לפני" />}
+      {t.after_photo_id && <div className="photos compare">
+        <figure><Photo id={t.before_photo_id} alt="תמונת לפני הביצוע" />{t.before_photo_id && <figcaption>לפני הביצוע</figcaption>}
           {canDelete(t.before_photo_id) && <DeletePhoto taskId={t.id} photoId={t.before_photo_id} what="תמונת לפני" />}</figure>
-        <figure><Photo id={t.after_photo_id} alt="תמונת אחרי הביצוע" />{t.after_photo_id && <figcaption>אחרי הביצוע</figcaption>}
+        <figure><Photo id={t.after_photo_id} alt="תמונת אחרי הביצוע" /><figcaption>אחרי הביצוע</figcaption>
           {canDelete(t.after_photo_id) && <DeletePhoto taskId={t.id} photoId={t.after_photo_id} what="תמונת אחרי" />}</figure>
-      </div>
+      </div>}
       {closed && ownPhotoIds.length > 0 && <p>אפשר למחוק את התמונות שהעליתם. הנקודות וההיסטוריה של המטלה נשארות.</p>}
 
       <div className="actions">
