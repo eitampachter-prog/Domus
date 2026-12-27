@@ -15,7 +15,7 @@ export default async function SignUpPage() {
       <p>עם חשבון אפשר להצטרף לדירה, לנהל מטלות ולצבור נקודות יחד עם השותפים.</p>
       <Providers flags={await features()} />
       <div className="box"><AuthForm action={signUp} isSignUp /></div>
-      <p className="center">כבר יש לכם חשבון? <Link href="/auth/sign-in">להתחברות</Link></p>
+      <p className="center">כבר יש לכם חשבון? <Link className="touch-link" href="/auth/sign-in">להתחברות</Link></p>
     </main>
   );
 }
