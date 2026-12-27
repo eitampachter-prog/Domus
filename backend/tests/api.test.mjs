@@ -744,3 +744,19 @@ test('last month decides who starts this month ahead and who starts in deficit',
   const ledger = (await call('mo', 'GET', '/api/ledger')).body;
   assert.deepEqual([ledger.balance, ledger.carry, ledger.entries.length, ledger.count], [-10, -10, 0, 0]);
 });
+
+test('a roommate profile dates each action, newest first, and leaves check verdicts out', async () => {
+  const { members } = (await call('ann', 'GET', '/api/household')).body;
+  let seen = 0;
+  for (const m of members) {
+    const { events } = (await call('ann', 'GET', `/api/members/${m.id}`)).body;
+    assert.ok(events.length <= 5);
+    for (const [i, e] of events.entries()) {
+      assert.ok(Date.parse(e.created_at));
+      assert.ok(!['rejected', 'retake', 'needs_review', 'review_rejected'].includes(e.type));
+      if (i) assert.ok(events[i - 1].id > e.id);
+    }
+    seen += events.length;
+  }
+  assert.ok(seen > 0);
+});

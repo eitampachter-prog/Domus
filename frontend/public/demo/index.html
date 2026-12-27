@@ -196,6 +196,14 @@ const FLAGSHIP = 'ניקוי יסודי של האמבטיה';
 const NAMES = { noa: 'נועה', itai: 'איתי', maya: 'מאיה' };
 const IDS = Object.keys(NAMES);
 const JOINED = { noa: '1 בנובמבר 2026', itai: '3 בנובמבר 2026', maya: '15 בנובמבר 2026' };
+// Sample dates for the actions the demo starts with. Anything done while playing is from today.
+const DATES = {
+  'מאיה לקחה את "תשלום ארנונה"': '26 בדצמבר 2026',
+  'מאיה פרסמה את "קניות שבועיות בסופר"': '23 בדצמבר 2026',
+  'נועה השלימה את "ניקוי הסלון" ו־20 נק׳ נוספו': '22 בדצמבר 2026',
+  'מאיה השלימה את "קניות לשבת" ו־15 נק׳ נוספו': '18 בדצמבר 2026',
+  'איתי השלים את "תשלום חשבון מים" ו־20 נק׳ נוספו': '20 בדצמבר 2026',
+};
 const TEMPLATES = [
   { title: 'הוצאת אשפה', cat: 'cleaning', level: 0 },
   { title: 'כביסה משותפת', cat: 'cleaning', level: 1 },
@@ -642,7 +650,7 @@ const screens = {
       <div class="card row"><div class="avatar" aria-hidden="true">${NAMES[u][0]}</div>
         <div class="grow"><h1 data-focus tabindex="-1">${esc(NAMES[u])}</h1><div class="muted">הצטרפות לדירה: ${JOINED[u]}</div></div></div>
       <h2>פעולות אחרונות</h2>
-      ${recent.length ? `<ul class="ledger">${recent.map((a) => `<li><span>${esc(a)}</span></li>`).join('')}</ul>` : '<p class="muted">עוד אין פעולות להצגה.</p>'}
+      ${recent.length ? `<ul class="ledger">${recent.map((a) => `<li><span>${esc(a)}</span><span class="muted">${DATES[a] || 'היום'}</span></li>`).join('')}</ul>` : '<p class="muted">עוד אין פעולות להצגה.</p>'}
       <button class="btn secondary" data-act="go" data-to="points">חזרה לנקודות</button>`;
   },
   profile() {
