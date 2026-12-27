@@ -7,7 +7,7 @@ import { usePathname } from 'next/navigation';
 const TABS = [
   ['/', 'בית', 'home'],
   ['/board', 'לוח מטלות', 'board'],
-  ['/tasks/new', 'מטלה חדשה', 'plus'],
+  ['/tasks/new', 'מטלה חדשה', 'camera'],
   ['/points', 'נקודות', 'star'],
   ['/settings', 'פרופיל', 'user'],
 ];

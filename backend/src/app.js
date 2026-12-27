@@ -1,11 +1,14 @@
 import { pilot } from './pilot.js';
 import { operations } from './operations.js';
+import { guide } from './guide.js';
 import { randomInt, randomUUID } from 'node:crypto';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { CATEGORIES, COMPLEXITIES, pointsFor, withinOneLevel } from './points.js';
+import { achievementsFor } from './achievements.js';
 import { MAX_PHOTO_BYTES, fromBytea, sniffMime, toHex } from './photo.js';
 
+const MAX_UNRELATED_PER_HOUR = 5;
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newCode = () => Array.from({ length: 6 }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join('');
 const clean = (value, max) => String(value ?? '').trim().slice(0, max);
@@ -65,7 +68,7 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
       AND (${id}::int IS NULL OR t.id = ${id})
       AND (${status}::text IS NULL OR t.status = ${status})
       AND (${notClaimedBy}::text IS NULL OR (t.claimed_by <> ${notClaimedBy} AND ${notClaimedBy} <> ALL(t.helpers)))
-      AND (${reviewer}::text IS NULL OR t.arbiter_id IS NULL OR t.arbiter_id = ${reviewer})
+        AND (${reviewer}::text IS NULL OR t.arbiter_id IS NULL OR t.arbiter_id = ${reviewer})
     ORDER BY t.id DESC LIMIT ${limit}::int`;
   const oneTask = async (hid, id) => (await tasksOf(hid, { id }))[0] ?? null;
   const log = async (hid, taskId, memberId, type, note = null) => {
@@ -194,9 +197,18 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
     return c.json({ tasks: await tasksOf(c.get('me').household_id, { status: c.req.query('status') ?? null }) });
   });
 
+  const recoverVerification = (id, hid, claimant) => sql`UPDATE tasks
+    SET status = verification_prior_status, after_photo_id = verification_prior_photo_id,
+        verdict_note = verification_prior_note, verification_token = NULL,
+        verification_deadline = NULL, verification_prior_status = NULL,
+        verification_prior_photo_id = NULL, verification_prior_note = NULL
+    WHERE id = ${id} AND household_id = ${hid} AND claimed_by = ${claimant}
+      AND status = 'pending_verification' AND verification_deadline <= now()`;
+
   api.get('/tasks/:id', member, async (c) => {
     const id = taskId(c);
     const me = c.get('me');
+    if (id) await recoverVerification(id, me.household_id, me.id);
     const task = id && (await oneTask(me.household_id, id));
     if (!task) return fail(c, 404, 'not_found');
     const events = await sql`SELECT e.type, e.note, e.created_at, m.name AS member_name FROM events e
@@ -204,7 +216,11 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
     const submissions = await sql`SELECT s.photo_id,s.outcome,s.note,s.created_at,m.name
       FROM submissions s JOIN members m ON m.id=s.member_id WHERE task_id=${id} ORDER BY s.id DESC`;
     const flags=await experiments.features();
-    return c.json({ task, events, flags, submissions:flags.history?submissions:[], me, selfClaim: allowSelfClaim });
+    // Which of this task's Before/After photos this member uploaded, so the page can offer deleting them.
+    const ownPhotos = await sql`SELECT id FROM photos WHERE uploaded_by = ${me.id} AND id IN (
+      SELECT before_photo_id FROM tasks WHERE id = ${id} UNION SELECT after_photo_id FROM tasks WHERE id = ${id})`;
+    return c.json({ task, events, flags, submissions:flags.history?submissions:[], me, selfClaim: allowSelfClaim,
+      ownPhotoIds: ownPhotos.map((p) => p.id) });
   });
 
   api.get('/ledger', member, async (c) => {
@@ -250,6 +266,17 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
     return c.json({ days });
   });
 
+  // The signed-in person's own milestones: chores completed where they claimed or helped.
+  // Only a count goes out, no points and no other member's data.
+  api.get('/achievements', member, async (c) => {
+    const me = c.get('me');
+    const [row] = await sql`
+      SELECT count(DISTINCT t.id)::int AS n FROM tasks t
+      WHERE t.household_id = ${me.household_id} AND t.status = 'completed'
+        AND (t.claimed_by = ${me.id} OR ${me.id} = ANY(t.helpers))`;
+    return c.json(achievementsFor(row?.n ?? 0));
+  });
+
   // ---- photos -----------------------------------------------------------------------
   api.post('/photos', member, bodyLimit({ maxSize: MAX_PHOTO_BYTES, onError: (c) => fail(c, 413, 'too_large') }), async (c) => {
     const bytes = Buffer.from(await c.req.arrayBuffer());
@@ -277,15 +304,49 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
     } });
   });
 
+  // The AI is for chores only. After a few unrelated photos in an hour, it stops answering this
+  // member until the hour passes. Chores can still be published from a template.
+  const aiPaused = async (me) => {
+    const [row] = await sql`SELECT count(*)::int AS n FROM photos WHERE uploaded_by = ${me.id}
+      AND analysis->>'unrelated' = 'true' AND created_at > now() - interval '1 hour'`;
+    return row.n >= MAX_UNRELATED_PER_HOUR;
+  };
+
+  // Only the member who uploaded a photo can delete it, and only once every chore that uses it is
+  // closed (completed or cancelled). Points and the ledger stay; the photo and its copies are removed.
+  api.delete('/photos/:id', member, async (c) => {
+    const me = c.get('me');
+    const id = c.req.param('id');
+    if (!UUID.test(String(id))) return fail(c, 404, 'not_found');
+    const [photo] = await sql`SELECT id, uploaded_by FROM photos WHERE id = ${id} AND household_id = ${me.household_id}`;
+    if (!photo || photo.uploaded_by !== me.id) return fail(c, 404, 'not_found');
+    const [busy] = await sql`
+      SELECT 1 FROM tasks WHERE (before_photo_id = ${id} OR after_photo_id = ${id}) AND status NOT IN ('completed', 'cancelled')
+      UNION ALL
+      SELECT 1 FROM submissions s JOIN tasks t ON t.id = s.task_id WHERE s.photo_id = ${id} AND t.status NOT IN ('completed', 'cancelled')`;
+    if (busy) return fail(c, 409, 'photo_in_use');
+    await sql.transaction([
+      sql`UPDATE tasks SET before_photo_id = NULL WHERE before_photo_id = ${id}`,
+      sql`UPDATE tasks SET after_photo_id = NULL WHERE after_photo_id = ${id}`,
+      sql`DELETE FROM submissions WHERE photo_id = ${id}`,
+      sql`DELETE FROM photos WHERE id = ${id}`,
+    ]);
+    return c.json({ ok: true });
+  });
+
   // ---- publishing -------------------------------------------------------------------
   api.post('/ai/analyze', member, async (c) => {
     const me = c.get('me');
     const photo = await loadPhoto(me.household_id, (await c.req.json().catch(() => ({}))).photoId);
     if (!photo || photo.uploaded_by !== me.id) return fail(c, 404, 'not_found');
+    // A photo that was turned down keeps its answer, so sending it again does not use the AI again.
+    if (photo.analysis?.retake && photo.analysis.reason) return c.json({ ...photo.analysis, demo: photo.analysis.demo ?? false });
+    if (await aiPaused(me)) return fail(c, 429, 'ai_paused');
     let result;
     try { result = await ops.track('analyze',photo); } catch (e) { return e.message==='budget'?fail(c,429,'budget'):fail(c,502,'ai_unavailable'); }
-    await sql`UPDATE photos SET analysis = ${JSON.stringify(result.retake ? { retake: true } : result)}::jsonb WHERE id = ${photo.id}`;
-    if (result.retake) return c.json({ retake: true, reason: result.reason, demo: result.demo ?? false });
+    if (result.retake) result = { retake: true, ...(result.unrelated ? { unrelated: true } : {}), reason: result.reason, demo: result.demo ?? false };
+    await sql`UPDATE photos SET analysis = ${JSON.stringify(result)}::jsonb WHERE id = ${photo.id}`;
+    if (result.retake) return c.json(result);
     return c.json({ ...result, points: pointsFor(result.category, result.complexity) });
   });
 
@@ -300,6 +361,7 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
     if (used) return fail(c, 400, 'photo_used');
     // Points come from the AI estimate the user may move one level, so the photo must have been analysed.
     if (!photo.analysis) return fail(c, 400, 'analysis_required');
+    if (photo.analysis?.unrelated) return fail(c, 400, 'not_a_chore');
     // A photo the AI could not read must be retaken, so the client cannot publish around that screen.
     if (photo.analysis?.retake) return fail(c, 400, 'retake_required');
     // The AI suggestion was stored with the photo, so the client cannot invent one.
@@ -380,6 +442,20 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
   // publisher nor the person who did the chore. The member who has arbitrated least goes first, so
   // the role rotates. Only members with an account can be chosen, since others cannot decide.
   // With no such member (a two-person home) there is no arbiter and any other member may decide.
+  // A short note on a chore. It is kept in the household history and sends no push.
+  api.post('/tasks/:id/note', member, async (c) => {
+    const id = taskId(c);
+    const me = c.get('me');
+    if (!id) return fail(c, 404, 'not_found');
+    const body = await c.req.json().catch(() => null);
+    const note = clean(body?.note, 280);
+    if (!note) return fail(c, 400, 'empty_note');
+    const [task] = await sql`SELECT id FROM tasks WHERE id = ${id} AND household_id = ${me.household_id}`;
+    if (!task) return fail(c, 404, 'not_found');
+    await log(me.household_id, id, me.id, 'note', note);
+    return c.json({ ok: true });
+  });
+
   api.post('/tasks/:id/appeal', member, async (c) => {
     const id = taskId(c);
     const me = c.get('me');
@@ -407,10 +483,13 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
   });
 
   // Points are credited by this one statement, and task_id is UNIQUE in the ledger.
-  const credit = async (id, hid, note, reviewer = null, reviewNote = null) => (await sql`
+  const credit = async (id, hid, note, reviewer = null, reviewNote = null, token = null) => (await sql`
     WITH done AS (
-      UPDATE tasks SET status = 'completed', verdict_note = ${note}, arbiter_note = ${reviewNote}
+      UPDATE tasks SET status = 'completed', verdict_note = ${note}, arbiter_note = ${reviewNote},
+        verification_token = NULL, verification_deadline = NULL, verification_prior_status = NULL,
+        verification_prior_photo_id = NULL, verification_prior_note = NULL
       WHERE id = ${id} AND household_id = ${hid} AND status = ${reviewer ? 'needs_review' : 'pending_verification'}
+        AND (${token}::uuid IS NULL OR verification_token = ${token}::uuid)
         AND (${reviewer}::text IS NULL OR (claimed_by <> ${reviewer} AND ${reviewer} <> ALL(helpers) AND (arbiter_id IS NULL OR arbiter_id = ${reviewer})))
       RETURNING *),
     upcoming AS (
@@ -434,25 +513,38 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
     const id = taskId(c);
     const me = c.get('me');
     if (!id) return fail(c, 404, 'not_found');
+    await recoverVerification(id, me.household_id, me.id);
+    const token = randomUUID();
     const photo = await loadPhoto(me.household_id, (await c.req.json().catch(() => ({}))).photoId);
     if (!photo || photo.uploaded_by !== me.id) return fail(c, 400, 'photo_required');
-    const [used] = await sql`SELECT 1 FROM tasks WHERE before_photo_id = ${photo.id} OR after_photo_id = ${photo.id}`;
+    const [used] = await sql`SELECT 1 FROM tasks WHERE before_photo_id = ${photo.id} OR after_photo_id = ${photo.id}
+      OR verification_prior_photo_id = ${photo.id}`;
     if (used) return fail(c, 400, 'photo_used');
+    if (await aiPaused(me)) return fail(c, 429, 'ai_paused');
 
-    const [task] = await sql`
+    const tasks = await sql`
       WITH prior AS (
         SELECT id, status, after_photo_id, verdict_note FROM tasks
         WHERE id = ${id} AND household_id = ${me.household_id} AND claimed_by = ${me.id}
           AND status IN ('claimed', 'rejected') AND appealed = false FOR UPDATE
       )
-      UPDATE tasks t SET status = 'pending_verification', after_photo_id = ${photo.id}, verdict_note = NULL
+      UPDATE tasks t SET status = 'pending_verification', after_photo_id = ${photo.id}, verdict_note = NULL,
+          verification_token = ${token}, verification_deadline = now() + interval '5 minutes',
+          verification_prior_status = prior.status, verification_prior_photo_id = prior.after_photo_id,
+          verification_prior_note = prior.verdict_note
       FROM prior WHERE t.id = prior.id
-      RETURNING t.id, t.title, t.before_photo_id, prior.status, prior.after_photo_id, prior.verdict_note`;
+      RETURNING t.id, t.title, t.before_photo_id, prior.status, prior.after_photo_id, prior.verdict_note`.catch((error) => {
+        if (error.code === '23505' && error.constraint === 'tasks_after_photo_once') return null;
+        throw error;
+      });
+    if (!tasks) return fail(c, 400, 'photo_used');
+    const [task] = tasks;
     if (!task) return fail(c, 409, 'not_allowed');
     // A failed retry must not replace evidence or close a previous appeal window.
     const restore = () => sql`UPDATE tasks SET status = ${task.status}, after_photo_id = ${task.after_photo_id},
-      verdict_note = ${task.verdict_note}
-      WHERE id = ${id} AND status = 'pending_verification' AND after_photo_id = ${photo.id}`;
+      verdict_note = ${task.verdict_note}, verification_token = NULL, verification_deadline = NULL,
+      verification_prior_status = NULL, verification_prior_photo_id = NULL, verification_prior_note = NULL
+      WHERE id = ${id} AND status = 'pending_verification' AND verification_token = ${token} RETURNING id`;
 
     let result;
     try {
@@ -467,26 +559,36 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
             if(e.message==='budget')return {verdict:'uncertain',reason:'תקציב ה־AI מוגבל. נדרשת בדיקה אנושית.'};
             throw e;
           });
-      await sql`INSERT INTO submissions(task_id,member_id,photo_id,outcome,note)
-        VALUES (${id},${me.id},${photo.id},${result.verdict},${result.reason ?? null})`;
+      const [submission] = await sql`INSERT INTO submissions(task_id,member_id,photo_id,outcome,note)
+        SELECT id, ${me.id}, ${photo.id}, ${result.verdict}, ${result.reason ?? null} FROM tasks
+        WHERE id = ${id} AND status = 'pending_verification' AND verification_token = ${token}
+        FOR UPDATE RETURNING id`;
+      if (!submission) return fail(c, 409, 'not_allowed');
+      if (result.unrelated) await sql`UPDATE photos SET analysis = ${JSON.stringify({ retake: true, unrelated: true, reason: result.reason })}::jsonb WHERE id = ${photo.id}`;
     } catch {
       await restore();
       return fail(c, 502, 'ai_unavailable');
     }
 
+    const finish = async (status, afterPhoto) => (await sql`UPDATE tasks
+      SET status = ${status}, after_photo_id = ${afterPhoto}, verdict_note = ${result.reason},
+          verification_token = NULL, verification_deadline = NULL, verification_prior_status = NULL,
+          verification_prior_photo_id = NULL, verification_prior_note = NULL
+      WHERE id = ${id} AND status = 'pending_verification' AND verification_token = ${token} RETURNING id`).length > 0;
+
     const { verdict, reason } = result;
     if (verdict === 'approved') {
-      if (!(await credit(id, me.household_id, reason))) return fail(c, 409, 'not_allowed');
+      if (!(await credit(id, me.household_id, reason, null, null, token))) return fail(c, 409, 'not_allowed');
       await log(me.household_id, id, me.id, 'completed', reason);
     } else if (verdict === 'retake') {
-      if (task.status === 'rejected') await restore();
-      else await sql`UPDATE tasks SET status = 'claimed', after_photo_id = NULL, verdict_note = ${reason} WHERE id = ${id}`;
+      const saved = task.status === 'rejected' ? (await restore()).length > 0 : await finish('claimed', null);
+      if (!saved) return fail(c, 409, 'not_allowed');
       await log(me.household_id, id, me.id, 'retake', reason);
     } else if (verdict === 'rejected') {
-      await sql`UPDATE tasks SET status = 'rejected', verdict_note = ${reason} WHERE id = ${id}`;
+      if (!(await finish('rejected', photo.id))) return fail(c, 409, 'not_allowed');
       await log(me.household_id, id, me.id, 'rejected', reason);
     } else {
-      await sql`UPDATE tasks SET status = 'needs_review', verdict_note = ${reason} WHERE id = ${id}`;
+      if (!(await finish('needs_review', photo.id))) return fail(c, 409, 'not_allowed');
       await log(me.household_id, id, me.id, 'needs_review', reason);
     }
     return c.json({ verdict, reason, demo: result.demo ?? false, task: await oneTask(me.household_id, id) });
@@ -535,6 +637,7 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
   });
 
   ops.register(api);
+  guide({ sql, api, member });
 
   app.route('/api', api);
   app.onError(async (err, c) => {

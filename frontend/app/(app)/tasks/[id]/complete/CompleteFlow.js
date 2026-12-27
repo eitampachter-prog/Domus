@@ -24,9 +24,10 @@ export default function CompleteFlow({ task }) {
       URL.revokeObjectURL(up.preview);
       const r = await submitAfter(task.id, up.id);
       if (!r.ok) throw new Error(r.error);
-      setState({ step: 'result', result: r });
+      setState({ step: 'result', result: r, afterId: up.id });
     } catch (err) {
       setError(err.message === 'ai_unavailable' ? 'האימות לא זמין כרגע. אפשר לנסות שוב מאוחר יותר.'
+        : err.message === 'ai_paused' ? 'נשלחו כמה תמונות שלא קשורות למטלות, ולכן הבדיקה בהפסקה קצרה. המטלה נשארת אצלכם, ואפשר לנסות שוב בעוד שעה.'
         : err.message === 'not_allowed' ? 'אי אפשר להגיש את המטלה כרגע. ייתכן שמישהו כבר טיפל בה.' : uploadError(err));
       setState({ step: 'photo' });
     } finally {
@@ -34,7 +35,7 @@ export default function CompleteFlow({ task }) {
     }
   }
 
-  const { step, result } = state;
+  const { step, result, afterId } = state;
   return (
     <div>
       <p role="alert" className="error">{error}</p>
@@ -59,6 +60,10 @@ export default function CompleteFlow({ task }) {
           {result.verdict === 'approved' && (
             <>
               <h2 id="c3" ref={heading} tabIndex={-1}><span className="confetti" aria-hidden="true"><Icon name="party" /></span> אומת! +{Math.ceil(result.task.points / (1 + (result.task.helpers?.length ?? 0)))} נק׳</h2>
+              {task.beforePhotoId && <div className="photos compare">
+                <figure><img className="photo" src={`/photos/${task.beforePhotoId}`} alt="לפני הביצוע" /><figcaption>לפני</figcaption></figure>
+                <figure><img className="photo" src={`/photos/${afterId}`} alt="אחרי הביצוע" /><figcaption>אחרי</figcaption></figure>
+              </div>}
               <p>{result.reason}</p>
               <p>הנקודות נוספו למאזן שלך.</p>
               <a className="button" href="/points">למאזן הנקודות</a>

@@ -16,6 +16,8 @@ const ERRORS = {
   ai_unavailable: 'ניתוח ה־AI לא זמין כרגע. אפשר לנסות שוב.',
   too_far_from_suggestion: 'אפשר לשנות את המורכבות רמה אחת בלבד מההצעה.',
   photo_required: 'צריך תמונת Before.',
+  ai_paused: 'נשלחו כמה תמונות שלא קשורות למטלות, ולכן הסריקה בהפסקה קצרה. אפשר לנסות שוב בעוד שעה, או לפרסם מתבנית אם היא זמינה.',
+  not_a_chore: 'לא זיהינו בתמונה מטלת בית. צלמו את מה שצריך לעשות.',
   retake_required: 'התמונה לא הייתה ברורה מספיק. צלמו אותה מחדש.',
 };
 
@@ -29,6 +31,7 @@ export default function NewTaskFlow({flags}) {
   const [error, setError] = useState('');
   const [failure, setFailure] = useState(''); // message shown on the upload_failed screen
   const [retakeReason, setRetakeReason] = useState('');
+  const [unrelated, setUnrelated] = useState(false);
   const [retakeDemo, setRetakeDemo] = useState(false);
   const [photo, setPhoto] = useState(null); // { id, preview } once uploaded
   const [ai, setAi] = useState(null);
@@ -59,7 +62,7 @@ export default function NewTaskFlow({flags}) {
     try {
       const r = await analyzePhoto(up.id);
       if (!r.ok) throw new Error(r.error);
-      if (r.retake) { setRetakeReason(r.reason); setRetakeDemo(r.demo !== false); setStep('retake'); return; }
+      if (r.retake) { setRetakeReason(r.reason); setUnrelated(r.unrelated === true); setRetakeDemo(r.demo !== false); setStep('retake'); return; }
       setAi(r);
       setTitle(r.title ?? '');
       setCategory(r.category);
@@ -104,7 +107,7 @@ export default function NewTaskFlow({flags}) {
       {step === 'photo' && (
         <section aria-labelledby="s1">
           <h2 id="s1" ref={heading} tabIndex={-1}>שלב 1: צילום לפני הביצוע</h2>
-          <p>צלמו את המצב הקיים (או את המסמך או הצורך). ה־AI יציע סוג מטלה, מורכבות וניקוד, ואתם תאשרו.</p>
+          <p>צלמו את המצב הקיים (או את המסמך או הצורך). ה־AI יציע סוג מטלה, מורכבות וניקוד, ואתם תאשרו. הוא מיועד לתמונות של מטלות בית בלבד.</p>
           <ul className="tips">{TIPS.map((t) => <li key={t}>{t}</li>)}</ul>
           {picker('צילום במצלמה')}
         </section>
@@ -122,9 +125,10 @@ export default function NewTaskFlow({flags}) {
       )}
       {step === 'retake' && (
         <section aria-labelledby="s4">
-          <h2 id="s4" ref={heading} tabIndex={-1}><Icon name="retry" /> צריך תמונה נוספת</h2>
-          {photo && <img className="photo" src={photo.preview} alt="התמונה שצולמה ולא הייתה ברורה מספיק" />}
+          <h2 id="s4" ref={heading} tabIndex={-1}><Icon name="retry" /> {unrelated ? 'צריך תמונה של מטלה' : 'צריך תמונה נוספת'}</h2>
+          {photo && <img className="photo" src={photo.preview} alt={unrelated ? 'התמונה שנשלחה, ולא זוהתה בה מטלת בית' : 'התמונה שצולמה ולא הייתה ברורה מספיק'} />}
           <p role="status">{retakeReason}</p>
+          {unrelated && <p className="hint">ה־AI ב־Domus מיועד למטלות הבית בלבד. אם זו כן מטלה, נסו לצלם קרוב יותר או מזווית אחרת.</p>}
           {retakeDemo && <p className="hint">הבדיקה הזו היא הדגמה: היא מסתמכת על גודל התמונה ולא על תוכנה.</p>}
           <ul className="tips">{TIPS.map((t) => <li key={t}>{t}</li>)}</ul>
           {picker(<><Icon name="camera" /> צילום מחדש</>)}

@@ -35,7 +35,7 @@ after(() => server?.kill());
 const get = (path) => fetch(base + path, { redirect: 'manual' });
 
 test('every app page sends a signed-out visitor to sign-in', async () => {
-  for (const path of ['/', '/admin', '/board', '/tasks/new', '/tasks/1', '/tasks/1/complete', '/review', '/points', '/activity', '/settings', '/join', '/created']) {
+  for (const path of ['/', '/admin', '/board', '/tasks/new', '/tasks/1', '/tasks/1/complete', '/review', '/points', '/activity', '/guide', '/settings', '/join', '/created']) {
     const r = await get(path);
     assert.equal(r.status, 307, path);
     assert.match(r.headers.get('location'), /\/auth\/sign-in$/, path);
@@ -67,7 +67,7 @@ test('no session without signing in', async () => {
 
 test('forged action posts from a signed-out client are stopped', async () => {
   const manifest = JSON.parse(fs.readFileSync('.next/server/server-reference-manifest.json', 'utf8'));
-  const wanted = ['claimTask', 'releaseTask', 'cancelTask', 'appealTask', 'reviewTask', 'publishTask', 'submitAfter', 'createHome', 'joinHome', 'renameMe', 'rotateCode', 'analyzePhoto'];
+  const wanted = ['claimTask', 'releaseTask', 'cancelTask', 'appealTask', 'reviewTask', 'publishTask', 'submitAfter', 'createHome', 'joinHome', 'renameMe', 'rotateCode', 'analyzePhoto', 'saveTip', 'deleteTip'];
   const actions = Object.entries(manifest.node).filter(([, v]) => wanted.includes(v.exportedName));
   assert.equal(actions.length, wanted.length, 'every action is in the build');
   for (const [id] of actions) {
@@ -93,7 +93,8 @@ test('public provider flags, install assets and invitation handoff',async()=>{
   switches={google:true,apple:true,magic:true,invites:true,pwa:true};
   try {
     const html=await (await get('/auth/sign-in')).text();
-    assert.match(html,/Google/);
+    assert.match(html,/המשך עם .*?Google/);
+    assert.match(html,/<a[^>]*href="\/auth\/sign-up"[^>]*>הרשמה עם אימייל<\/a>/);
     assert.match(html,/Apple/);
     assert.match(html,/כניסה בקישור חד־פעמי/);
     assert.match(html,/manifest.webmanifest/);

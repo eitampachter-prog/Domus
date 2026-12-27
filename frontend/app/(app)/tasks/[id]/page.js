@@ -4,8 +4,9 @@ import Link from 'next/link';
 import { api } from '../../../../lib/api.js';
 import { when, CATEGORIES, COMPLEXITY } from '../../../../lib/labels.js';
 import Appeal from '../../../Appeal.js';
-import { voteTask, shareTask, joinTask, leaveTask, cancelTask, claimTask, releaseTask, reviewTask } from '../../../actions.js';
-import { Events, Flash, Photo, Points, StatusChip } from '../../../components.js';
+import { voteTask, shareTask, joinTask, leaveTask, cancelTask, claimTask, releaseTask, reviewTask, deletePhoto, addNote } from '../../../actions.js';
+import { CategoryTile, Events, Flash, Photo, Points, StatusChip } from '../../../components.js';
+import { RoomTips } from '../../../RoomTips.js';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,14 +20,28 @@ function Act({ id, action, children, secondary, extra }) {
   );
 }
 
+function DeletePhoto({ taskId, photoId, what }) {
+  return (
+    <form action={deletePhoto} className="inline">
+      <input type="hidden" name="id" value={taskId} />
+      <input type="hidden" name="photoId" value={photoId} />
+      <button className="secondary">מחיקת {what}</button>
+    </form>
+  );
+}
+
 export default async function TaskPage({ params, searchParams }) {
   const { id } = await params;
   const { msg } = await searchParams;
   const r = await api(`/tasks/${/^\d{1,9}$/.test(id) ? id : 0}`);
   if (!r.ok) notFound();
-  const { task: t, events, me, selfClaim } = r.data;
+  const { task: t, events, me, selfClaim, ownPhotoIds = [] } = r.data;
+  const notes = events.filter((e) => e.type === 'note');
   const mine = t.claimed_by === me.id;
   const publisher = t.published_by === me.id;
+  // A photo can be deleted by whoever uploaded it, once the chore is closed.
+  const closed = ['completed', 'cancelled'].includes(t.status);
+  const canDelete = (photoId) => closed && Boolean(photoId) && ownPhotoIds.includes(photoId);
   // The arbiter decides a dispute. With no arbiter, anyone but the person who did the chore may.
   const helping = t.helpers?.includes(me.id);
   const participants = [t.claimed_by_name, ...(t.helper_names ?? [])];
@@ -51,16 +66,21 @@ export default async function TaskPage({ params, searchParams }) {
 
   return (
     <>
+      {t.before_photo_id && !t.after_photo_id && <div className="hero-photo"><Photo id={t.before_photo_id} alt="תמונת לפני הביצוע" /></div>}
+      <p className="kicker">{CATEGORIES[t.category]}{t.area ? ` · ${t.area}` : ''} · מורכבות {COMPLEXITY[t.complexity]}</p>
       <h1>{t.title}</h1>
       <Flash code={msg} />
-      <p>{CATEGORIES[t.category]}{t.area ? ` · ${t.area}` : ''} · מורכבות {COMPLEXITY[t.complexity]} · <Points value={t.points} /></p>
+      <div className="box tint-butter points-card">
+        <CategoryTile category={t.category} />
+        <Points value={t.points} />
+      </div>
       <p><StatusChip status={t.status} />{t.claimed_by_name ? ` · ${t.claimed_by_name}` : ''} · פורסם ע״י {t.published_by_name}</p>
       {t.due_on && <p>תאריך יעד {t.due_on.split('-').reverse().join('/')}</p>}
       {t.repeat_days && <p>חזרה אחרי {t.repeat_days === 1 ? 'יום אחד' : `${t.repeat_days} ימים`} מההשלמה</p>}
       {t.scheduled && <p className="notice">תיפתח ב־{when(t.available_at)}. ביטול יעצור את החזרה.</p>}
       {t.status === 'open' && !t.scheduled && <details className="box">
         <summary>איך נקבע הניקוד? · {t.vote_count} הצבעות</summary>
-        <p>הבסיס הוא {t.original_points} נק׳. {t.demand_bonus ? 'כל 14 ימי המתנה מוסיפים 5% מהבסיס, עד 20%. בכל חזרה נצברים עד 7 ימים מהסבב הקודם. לקיחה תוך פחות מיום מפחיתה 7 ימים מהצבירה לסבב הבא.' : 'תוספת הביקוש כבויה למטלה הזו.'}
+        <p>הבסיס הוא {t.original_points} נק׳. {t.demand_bonus ? 'כל 3 ימי המתנה מוסיפים 5% מהבסיס, עד 20%. בכל חזרה נצברים עד 7 ימים מהסבב הקודם. לקיחה תוך פחות מיום מפחיתה 7 ימים מהצבירה לסבב הבא.' : 'תוספת הביקוש כבויה למטלה הזו.'}
           משתי הצבעות ומעלה ממוצע הקולות משנה את הניקוד בעד 10% מהבסיס. התקרה הכוללת היא 120%. הניקוד ננעל בלקיחה.</p>
         {t.demand_bonus && <p>תוספת ביקוש {t.bonus_pct}% · {t.prior_wait_days} ימי המתנה מסבבים קודמים. הניקוד מעוגל לנקודות שלמות.</p>}
         {!publisher && r.data.flags.votes && <form action={voteTask}>
@@ -87,17 +107,21 @@ export default async function TaskPage({ params, searchParams }) {
         <h2>ערעור על הביצוע</h2>
         <p>{events.findLast(e => e.type === 'appealed')?.note || 'לא צורף נימוק לערעור.'}</p>
       </section>}
+      {['open', 'claimed', 'rejected'].includes(t.status) && <RoomTips area={t.area} />}
       <div className="photos compare">
-        <figure><Photo id={t.before_photo_id} alt="תמונת לפני הביצוע" /><figcaption>לפני הביצוע</figcaption></figure>
-        <figure><Photo id={t.after_photo_id} alt="תמונת אחרי הביצוע" />{t.after_photo_id && <figcaption>אחרי הביצוע</figcaption>}</figure>
+        <figure><Photo id={t.before_photo_id} alt="תמונת לפני הביצוע" /><figcaption>לפני הביצוע</figcaption>
+          {canDelete(t.before_photo_id) && <DeletePhoto taskId={t.id} photoId={t.before_photo_id} what="תמונת לפני" />}</figure>
+        <figure><Photo id={t.after_photo_id} alt="תמונת אחרי הביצוע" />{t.after_photo_id && <figcaption>אחרי הביצוע</figcaption>}
+          {canDelete(t.after_photo_id) && <DeletePhoto taskId={t.id} photoId={t.after_photo_id} what="תמונת אחרי" />}</figure>
       </div>
+      {closed && ownPhotoIds.length > 0 && <p>אפשר למחוק את התמונות שהעליתם. הנקודות וההיסטוריה של המטלה נשארות.</p>}
 
       <div className="actions">
-        {t.status === 'open' && !t.scheduled && (!publisher || selfClaim) && <Act id={t.id} action={claimTask}>לקחת משימה</Act>}
+        {t.status === 'open' && !t.scheduled && (!publisher || selfClaim) && <div className="sticky"><Act id={t.id} action={claimTask}>לקחת משימה</Act></div>}
         {t.status === 'open' && !t.scheduled && publisher && selfClaim && <p className="notice">מצב בדיקה (סביבת dev): אפשר לקחת מטלה שפרסמתם בעצמכם. בגרסה האמיתית שותף אחר לוקח אותה.</p>}
         {t.status === 'open' && !t.scheduled && publisher && !selfClaim && <p>שותף אחר בבית צריך לקחת את המטלה. אפשר להזמין אותו עם קוד ההזמנה במסך ההגדרות.</p>}
         {['open', 'claimed'].includes(t.status) && publisher && <Act id={t.id} action={cancelTask} secondary>ביטול המטלה</Act>}
-        {t.status === 'claimed' && mine && <a className="button" href={`/tasks/${t.id}/complete`}>סיימתי, לצילום התוצאה</a>}
+        {t.status === 'claimed' && mine && <div className="sticky"><a className="button" href={`/tasks/${t.id}/complete`}>סיימתי, לצילום התוצאה</a></div>}
         {t.status === 'rejected' && mine && !t.appealed && (
           <>
             <a className="button" href={`/tasks/${t.id}/complete`}>הגשה חוזרת</a>
@@ -135,8 +159,19 @@ export default async function TaskPage({ params, searchParams }) {
           <figcaption>{item.name} · {when(item.created_at)} · {({approved:'אושר',rejected:'נדחה',retake:'צילום חוזר',uncertain:'הועבר לבדיקה'})[item.outcome]} · {item.note}</figcaption>
         </figure>)}
       </details>}
+      <section className="box" aria-labelledby="notes-title">
+        <h2 id="notes-title">הערות על המטלה</h2>
+        {notes.length ? <ul>{notes.map((n, i) => <li key={i}><strong>{n.member_name ?? 'שותף'}</strong> · {when(n.created_at)}<br />{n.note}</li>)}</ul>
+          : <p>עדיין אין הערות. הערה קצרה יכולה לחסוך שאלה מיותרת.</p>}
+        <form action={addNote}>
+          <input type="hidden" name="id" value={t.id} />
+          <label htmlFor="task-note">הערה חדשה (עד 280 תווים)</label>
+          <textarea id="task-note" name="note" maxLength={280} required />
+          <div className="actions"><button>שמירת הערה</button></div>
+        </form>
+      </section>
       <h2>היסטוריה</h2>
-      <Events events={events.map((e) => ({ ...e, task_title: null }))} />
+      <Events events={events.filter((e) => e.type !== 'note').map((e) => ({ ...e, task_title: null }))} />
     </>
   );
 }

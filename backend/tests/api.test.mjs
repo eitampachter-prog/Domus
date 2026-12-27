@@ -127,6 +127,44 @@ test('a Before photo the AI cannot read asks for a retake and cannot be publishe
   await newTask('ann');
 });
 
+test('unrelated photos are not published, cost no second AI call, and pause the AI after five', async () => {
+  let calls = 0;
+  const strict = createApp({ sql, verify, ai: { demo: false,
+    analyze: async () => { calls++; return { retake: true, unrelated: true, reason: 'לא מטלה', demo: false }; },
+    verify: async () => { calls++; return { verdict: 'retake', unrelated: true, reason: 'לא קשור', demo: false }; } } });
+  const analyze = async (photoId) => call('una', 'POST', '/api/ai/analyze', { photoId }, strict);
+  assert.equal((await call('una', 'POST', '/api/households', { name: 'בית בדיקה', memberName: 'אונה' })).status, 201);
+  const code = (await call('una', 'GET', '/api/household')).body.household.invite_code;
+  assert.equal((await call('dov', 'POST', '/api/households/join', { code, member: 'new', name: 'דב' })).status, 200);
+
+  // A chore whose After photo is unrelated goes back to the person who took it, with no points.
+  const id = await newTask('dov');
+  assert.equal((await call('una', 'POST', `/api/tasks/${id}/claim`)).status, 200);
+  const after = await call('una', 'POST', `/api/tasks/${id}/submit`, { photoId: await photoFor('una') }, strict);
+  assert.deepEqual([after.body.verdict, after.body.task.status], ['retake', 'claimed']);
+
+  const first = await photoFor('una');
+  assert.deepEqual((await analyze(first)).body, { retake: true, unrelated: true, reason: 'לא מטלה', demo: false });
+  assert.equal((await call('una', 'POST', '/api/tasks', { title: 'x', category: 'other', complexity: 'low', photoId: first })).body.error, 'not_a_chore');
+  assert.equal(calls, 2);
+  assert.equal((await analyze(first)).body.unrelated, true);
+  assert.equal(calls, 2, 'the same photo is not sent to the AI again');
+
+  for (let i = 0; i < 3; i++) assert.equal((await analyze(await photoFor('una'))).status, 200);
+  assert.equal(calls, 5);
+  const paused = await analyze(await photoFor('una'));
+  assert.deepEqual([paused.status, paused.body.error], [429, 'ai_paused']);
+  const submit = await call('una', 'POST', `/api/tasks/${id}/submit`, { photoId: await photoFor('una') }, strict);
+  assert.deepEqual([submit.status, submit.body.error], [429, 'ai_paused']);
+  assert.equal(calls, 5, 'a paused member does not reach the AI');
+  assert.equal((await call('una', 'GET', `/api/tasks/${id}`)).body.task.status, 'claimed');
+
+  // Only that member is paused, and only until the hour passes.
+  await newTask('dov');
+  await sql`UPDATE photos SET created_at = now() - interval '61 minutes' WHERE uploaded_by = (SELECT id FROM members WHERE user_id = ${`u:una-${run}`})`;
+  await newTask('una');
+});
+
 test('households never see each other', async () => {
   const id = await newTask('ann');
   assert.equal((await call('zed', 'GET', `/api/tasks/${id}`)).status, 404);
@@ -161,7 +199,16 @@ test('release and cancel follow ownership', async () => {
   assert.equal((await call('cal', 'POST', `/api/tasks/${id}/claim`)).status, 409);
 });
 
-const balanceOf = async (who) => (await call(who, 'GET', '/api/ledger')).body.balance;
+test('notes: a blank note is refused, housemates see the note in the task, outsiders get 404', async () => {
+  const id = await newTask('ann');
+  assert.equal((await call('ann', 'POST', `/api/tasks/${id}/note`, { note: '   ' })).status, 400);
+  assert.equal((await call('zed', 'POST', `/api/tasks/${id}/note`, { note: 'שלום' })).status, 404);
+  assert.equal((await call('ben', 'POST', `/api/tasks/${id}/note`, { note: 'הכלי במרפסת' })).status, 200);
+  const { body } = await call('ann', 'GET', `/api/tasks/${id}`);
+  assert.ok(body.events.some((e) => e.type === 'note' && e.note === 'הכלי במרפסת' && e.member_name));
+});
+
+const balanceOf = async (who) =>(await call(who, 'GET', '/api/ledger')).body.balance;
 
 test('verified completion credits the points once', async () => {
   const id = await newTask('ann');
@@ -286,6 +333,10 @@ test('dashboard, ledger, and activity reflect what happened', async () => {
   const ledger = (await call('ben', 'GET', '/api/ledger')).body;
   assert.ok(ledger.entries.length >= 2);
   assert.equal(ledger.balance, ledger.opening + ledger.entries.reduce((s, e) => s + e.points, 0));
+  const ach = (await call('ben', 'GET', '/api/achievements')).body;
+  assert.ok(Number.isInteger(ach.count) && ach.count >= 0);
+  assert.ok(Array.isArray(ach.earned));
+  assert.equal('balance' in ach, false);
 });
 
 test('a full balance survives the history cap and dashboard only shows five open tasks', async () => {
@@ -344,7 +395,7 @@ test('age and votes change only open offers, release resets and cap holds', asyn
   const path = `/api/tasks/${id}`;
   const offer = async () => (await call('ben','GET',path)).body.task.points;
   await sql`UPDATE tasks SET points=20 WHERE id=${id}`;
-  for (const [hours,price] of [[0,20],[96,20],[335,20],[336,21],[672,22],[1008,23],[1344,24],[2400,24]]) {
+  for (const [hours,price] of [[0,20],[48,20],[71,20],[72,21],[144,22],[216,23],[288,24],[2400,24]]) {
     await sql`UPDATE tasks SET available_at=now()-${hours}::int*interval '1 hour' WHERE id=${id}`;
     assert.equal(await offer(),price);
   }
@@ -438,7 +489,7 @@ test('duplicate content warning, schedule validation and reused evidence', async
 
 test('repeat carries at most seven idle days, ignores execution time and decays on fast pickup', async () => {
   let id = await newTask('ann',{repeatDays:1});
-  for (const [wait,prior,expected] of [[30,0,22],[7,7,21],[0,14,21],[0,7,20]]) {
+  for (const [wait,prior,expected] of [[30,0,24],[7,7,24],[0,14,24],[0,7,22]]) {
     await sql`UPDATE tasks SET points=20,available_at=now()-${wait}::int*interval '24 hours' WHERE id=${id}`;
     const path = `/api/tasks/${id}`;
     const task = (await call('ben','POST',path+'/claim')).body.task;
@@ -519,8 +570,10 @@ test('pilot: preferences, vacation, feedback, feature guards and controlled temp
   await change('switch',{id:'push',enabled:true});
   assert.equal((await pilot('push',{endpoint:'invalid'})).status,400);
   await change('switch',{id:'push',enabled:false});
-  const guarded=await call('ben','POST','/api/admin/switch',{id:'google',enabled:true},admin);
+  const guarded=await call('ben','POST','/api/admin/switch',{id:'google',enabled:false},admin);
   assert.equal(guarded.status,403);
+  assert.equal((await call(null,'GET','/features')).body.google,true);
+  await change('switch',{id:'google',enabled:false});
   assert.equal((await call(null,'GET','/features')).body.google,false);
   await change('switch',{id:'google',enabled:true});
   assert.equal((await call(null,'GET','/features')).body.google,true);
@@ -549,4 +602,66 @@ test('swaps require recipient consent, stay in household and expire on release',
   assert.ok(expired);
   await call('cal','POST','/api/tasks/'+one+'/release');
   assert.equal((await swap('ben',{action:'accept',id:expired})).status,400);
+});
+
+test('photos: only the uploader can delete one, and not while a chore still uses it', async () => {
+  const unused = await photoFor('ann');
+  assert.equal((await call('ben', 'DELETE', `/api/photos/${unused}`)).status, 404);
+  assert.equal((await call('ann', 'DELETE', `/api/photos/${unused}`)).status, 200);
+  assert.equal((await call('ann', 'GET', `/api/photos/${unused}`)).status, 404);
+  assert.equal((await call('ann', 'DELETE', '/api/photos/not-a-uuid')).status, 404);
+
+  const id = await newTask('ann');
+  const { before_photo_id: beforePhoto } = (await call('ann', 'GET', `/api/tasks/${id}`)).body.task;
+  assert.equal((await call('ann', 'DELETE', `/api/photos/${beforePhoto}`)).status, 409);
+  assert.equal((await call('ann', 'GET', `/api/photos/${beforePhoto}`)).status, 200);
+  const owned = (await call('ann', 'GET', `/api/tasks/${id}`)).body.ownPhotoIds;
+  assert.ok(owned.includes(beforePhoto));
+});
+
+test('an expired verification restores rejection and ignores the old result', async () => {
+  const id = await newTask('ann');
+  const path = `/api/tasks/${id}`;
+  const post = (action, body, instance) => call('ben', 'POST', path + action, body, instance);
+  assert.equal((await post('/claim')).status, 200);
+  const originalPhoto = await photoFor('ben');
+  const rejecting = createApp({ sql, verify, ai: { verify: async () => ({ verdict: 'rejected', reason: 'original' }) } });
+  assert.equal((await post('/submit', { photoId: originalPhoto }, rejecting)).status, 200);
+
+  let started;
+  let finishOld;
+  const entered = new Promise((resolve) => { started = resolve; });
+  const delayed = new Promise((resolve) => { finishOld = resolve; });
+  const oldApp = createApp({ sql, verify, ai: { verify: () => { started(); return delayed; } } });
+  const retryPhoto = await photoFor('ben');
+  const oldRequest = post('/submit', { photoId: retryPhoto }, oldApp);
+  try {
+    await Promise.race([entered, oldRequest.then(() => { throw new Error('Verification did not start'); })]);
+    await sql`UPDATE tasks SET verification_deadline = now() - interval '1 second' WHERE id = ${id}`;
+    const restored = (await call('ben', 'GET', path)).body.task;
+    assert.equal(restored.status, 'rejected');
+    assert.equal(restored.after_photo_id, originalPhoto);
+    assert.equal(restored.verdict_note, 'original');
+
+    const next = await post('/submit', { photoId: retryPhoto }, rejecting);
+    assert.equal(next.status, 200);
+    finishOld({ verdict: 'approved', reason: 'late result' });
+    assert.equal((await oldRequest).status, 409);
+    const current = (await call('ben', 'GET', path)).body.task;
+    assert.equal(current.status, 'rejected');
+    assert.equal(current.after_photo_id, retryPhoto);
+    assert.equal(current.verdict_note, 'original');
+  } finally {
+    finishOld({ verdict: 'rejected', reason: 'cleanup' });
+    await oldRequest;
+  }
+});
+
+test('concurrent submissions cannot assign the same after photo to two tasks', async () => {
+  const ids = [await newTask('ann'), await newTask('ann')];
+  for (const id of ids) assert.equal((await call('ben', 'POST', `/api/tasks/${id}/claim`)).status, 200);
+  const photoId = await photoFor('ben');
+  const results = await Promise.all(ids.map((id) => call('ben', 'POST', `/api/tasks/${id}/submit`, { photoId })));
+  assert.deepEqual(results.map(({ status }) => status).sort(), [200, 400]);
+  assert.equal(results.find(({ status }) => status === 400).body.error, 'photo_used');
 });
