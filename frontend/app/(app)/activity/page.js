@@ -1,5 +1,6 @@
 import { api } from '../../../lib/api.js';
 import { Events, Points } from '../../components.js';
+import { WeekGraph } from './week.js';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,6 +28,7 @@ export default async function Activity() {
           </li>
         ))}
       </ul>
+      <WeekGraph />
       <h2>מה קרה לאחרונה</h2>
       <Events events={data.events} />
     </>

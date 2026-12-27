@@ -197,6 +197,21 @@ export function createApp({ sql, verify, ai, allowSelfClaim = false }) {
     return c.json({ members: members.map(m => ({ ...m, completed: counts.get(m.id) ?? 0 })), events });
   });
 
+  // Chores completed per day over the last seven days, Israel time. Only the home's total is
+  // returned, with no member names, so the graph cannot turn into a ranking.
+  api.get('/activity/week', member, async (c) => {
+    const days = await sql`
+      WITH today AS (SELECT (now() AT TIME ZONE 'Asia/Jerusalem')::date AS d),
+      done AS (
+        SELECT (l.created_at AT TIME ZONE 'Asia/Jerusalem')::date AS d, count(DISTINCT l.task_id)::int AS n
+        FROM points_ledger l JOIN tasks t ON t.id = l.task_id
+        WHERE t.household_id = ${c.get('me').household_id} GROUP BY 1)
+      SELECT to_char(today.d - ago, 'YYYY-MM-DD') AS day, coalesce(done.n, 0) AS completed
+      FROM today CROSS JOIN generate_series(6, 0, -1) AS ago LEFT JOIN done ON done.d = today.d - ago
+      ORDER BY ago DESC`;
+    return c.json({ days });
+  });
+
   // ---- photos -----------------------------------------------------------------------
   api.post('/photos', member, bodyLimit({ maxSize: MAX_PHOTO_BYTES, onError: (c) => fail(c, 413, 'too_large') }), async (c) => {
     const bytes = Buffer.from(await c.req.arrayBuffer());
