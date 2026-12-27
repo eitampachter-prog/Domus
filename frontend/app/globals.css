@@ -341,3 +341,6 @@ th, td { border-bottom-color: var(--line); padding: 12px; }
 .tabs a.raised, .tabs a.raised[aria-current] { background: none; }
 .tabs a.raised span:first-child { width: 64px; height: 64px; background: var(--peri); border-color: #fff; box-shadow: 0 6px 14px #1414142e; }
 .tabs a.raised[aria-current] span:first-child { background: var(--butter); }
+/* כפתור חזרה: בתחילת הכותרת (מימין), בלי להזיז את הלוגו מהמרכז */
+.top { position: relative; min-height: 56px; }
+.top button.back { position: absolute; inset-inline-start: 16px; top: 12px; background: #fff; color: var(--ink); border: 1px solid var(--line); padding: 0 14px; margin: 0; gap: 6px; font-size: .95rem; }

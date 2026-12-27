@@ -532,8 +532,10 @@ test('pilot: preferences, vacation, feedback, feature guards and controlled temp
   await change('switch',{id:'push',enabled:true});
   assert.equal((await pilot('push',{endpoint:'invalid'})).status,400);
   await change('switch',{id:'push',enabled:false});
-  const guarded=await call('ben','POST','/api/admin/switch',{id:'google',enabled:true},admin);
+  const guarded=await call('ben','POST','/api/admin/switch',{id:'google',enabled:false},admin);
   assert.equal(guarded.status,403);
+  assert.equal((await call(null,'GET','/features')).body.google,true);
+  await change('switch',{id:'google',enabled:false});
   assert.equal((await call(null,'GET','/features')).body.google,false);
   await change('switch',{id:'google',enabled:true});
   assert.equal((await call(null,'GET','/features')).body.google,true);
@@ -562,6 +564,21 @@ test('swaps require recipient consent, stay in household and expire on release',
   assert.ok(expired);
   await call('cal','POST','/api/tasks/'+one+'/release');
   assert.equal((await swap('ben',{action:'accept',id:expired})).status,400);
+});
+
+test('photos: only the uploader can delete one, and not while a chore still uses it', async () => {
+  const unused = await photoFor('ann');
+  assert.equal((await call('ben', 'DELETE', `/api/photos/${unused}`)).status, 404);
+  assert.equal((await call('ann', 'DELETE', `/api/photos/${unused}`)).status, 200);
+  assert.equal((await call('ann', 'GET', `/api/photos/${unused}`)).status, 404);
+  assert.equal((await call('ann', 'DELETE', '/api/photos/not-a-uuid')).status, 404);
+
+  const id = await newTask('ann');
+  const { before_photo_id: beforePhoto } = (await call('ann', 'GET', `/api/tasks/${id}`)).body.task;
+  assert.equal((await call('ann', 'DELETE', `/api/photos/${beforePhoto}`)).status, 409);
+  assert.equal((await call('ann', 'GET', `/api/photos/${beforePhoto}`)).status, 200);
+  const owned = (await call('ann', 'GET', `/api/tasks/${id}`)).body.ownPhotoIds;
+  assert.ok(owned.includes(beforePhoto));
 });
 
 test('an expired verification restores rejection and ignores the old result', async () => {
