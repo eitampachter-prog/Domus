@@ -344,7 +344,7 @@ test('age and votes change only open offers, release resets and cap holds', asyn
   const path = `/api/tasks/${id}`;
   const offer = async () => (await call('ben','GET',path)).body.task.points;
   await sql`UPDATE tasks SET points=20 WHERE id=${id}`;
-  for (const [hours,price] of [[0,20],[96,20],[335,20],[336,21],[672,22],[1008,23],[1344,24],[2400,24]]) {
+  for (const [hours,price] of [[0,20],[48,20],[71,20],[72,21],[144,22],[216,23],[288,24],[2400,24]]) {
     await sql`UPDATE tasks SET available_at=now()-${hours}::int*interval '1 hour' WHERE id=${id}`;
     assert.equal(await offer(),price);
   }
@@ -438,7 +438,7 @@ test('duplicate content warning, schedule validation and reused evidence', async
 
 test('repeat carries at most seven idle days, ignores execution time and decays on fast pickup', async () => {
   let id = await newTask('ann',{repeatDays:1});
-  for (const [wait,prior,expected] of [[30,0,22],[7,7,21],[0,14,21],[0,7,20]]) {
+  for (const [wait,prior,expected] of [[30,0,24],[7,7,24],[0,14,24],[0,7,22]]) {
     await sql`UPDATE tasks SET points=20,available_at=now()-${wait}::int*interval '24 hours' WHERE id=${id}`;
     const path = `/api/tasks/${id}`;
     const task = (await call('ben','POST',path+'/claim')).body.task;

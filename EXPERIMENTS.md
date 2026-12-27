@@ -8,7 +8,7 @@ The ledger now permits one row per participant per task. Do not roll back to
 a single-recipient schema after shared awards without reconciling those rows.
 
 - Apply migration 007 after 006. Unclaimed time is a proxy for demand.
-  Each full 14 days adds 5% of base, capped at 20%. Recurring tasks carry
+  Each full 3 days adds 5% of base, capped at 20%. Recurring tasks carry
   up to 7 whole waiting days per completed occurrence (56 total). Pickup in
   under 24h removes 7 carried days for the next occurrence. Time spent
   working or awaiting review never counts. Waiting can still affect offers. Two or more
