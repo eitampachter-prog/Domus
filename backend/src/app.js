@@ -389,6 +389,20 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
   // publisher nor the person who did the chore. The member who has arbitrated least goes first, so
   // the role rotates. Only members with an account can be chosen, since others cannot decide.
   // With no such member (a two-person home) there is no arbiter and any other member may decide.
+  // A short note on a chore. It is kept in the household history and sends no push.
+  api.post('/tasks/:id/note', member, async (c) => {
+    const id = taskId(c);
+    const me = c.get('me');
+    if (!id) return fail(c, 404, 'not_found');
+    const body = await c.req.json().catch(() => null);
+    const note = clean(body?.note, 280);
+    if (!note) return fail(c, 400, 'empty_note');
+    const [task] = await sql`SELECT id FROM tasks WHERE id = ${id} AND household_id = ${me.household_id}`;
+    if (!task) return fail(c, 404, 'not_found');
+    await log(me.household_id, id, me.id, 'note', note);
+    return c.json({ ok: true });
+  });
+
   api.post('/tasks/:id/appeal', member, async (c) => {
     const id = taskId(c);
     const me = c.get('me');
