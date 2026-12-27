@@ -19,6 +19,9 @@ export function standings(members, earned, current) {
   const first = [...members.map((m) => m.joined), ...earned.map((e) => e.month)].sort()[0] ?? current;
   let carry = new Map();
   let last = null;
+  const history = []; // finished months, newest first
+  // Equal scores share a place.
+  const placeIn = (rows, row) => 1 + rows.filter((o) => o.balance > row.balance).length;
   for (let month = first; ; month = nextMonth(month)) {
     const rows = members
       .filter((m) => m.joined <= month || points.has(`${m.id} ${month}`))
@@ -30,11 +33,18 @@ export function standings(members, earned, current) {
       })
       .sort((a, b) => b.balance - a.balance || a.name.localeCompare(b.name, 'he'));
     if (month >= current) {
-      // Equal scores share a place.
-      return { month, last, members: rows.map(({ joined, ...r }) => ({ ...r, rank: 1 + rows.filter((o) => o.balance > r.balance).length })) };
+      return { month, last, history, members: rows.map(({ joined, ...r }) => ({ ...r, rank: placeIn(rows, r) })) };
     }
     carry = new Map();
     last = null;
+    const finished = {
+      month,
+      members: rows.map((r) => ({ id: r.id, name: r.name, balance: r.balance, rank: placeIn(rows, r) })),
+      winners: [],
+      losers: [],
+    };
+    // A month in which nobody had any points has nothing to show.
+    if (rows.some((r) => r.balance !== 0)) history.unshift(finished);
     // No result when there is nobody to compare with, or when everyone finished level.
     if (rows.length < 2 || rows[0].balance === rows.at(-1).balance) continue;
     const winners = rows.filter((r) => r.balance === rows[0].balance);
@@ -44,5 +54,7 @@ export function standings(members, earned, current) {
     for (const r of losers) carry.set(r.id, -LOSER_PENALTY);
     const brief = ({ id, name }) => ({ id, name });
     last = { month, winners: winners.map(brief), losers: losers.map(brief) };
+    finished.winners = winners.map((r) => r.id);
+    finished.losers = losers.map((r) => r.id);
   }
 }
