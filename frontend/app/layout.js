@@ -1,6 +1,10 @@
+import { features } from '../lib/features.js';
 import './globals.css';
 
-export const metadata = { title: 'Domus · לוח מטלות' };
+export async function generateMetadata(){
+  const install=(await features()).pwa;
+  return {title:'Domus · לוח מטלות',...(install?{manifest:'/manifest.webmanifest',icons:{apple:'/domus-192.png'}}:{})};
+}
 export const viewport = { width: 'device-width', initialScale: 1 };
 
 export default function RootLayout({ children }) {

@@ -4,16 +4,18 @@ export const LEVELS = ['low', 'medium', 'high'];
 
 // Every status has an icon and text, never color alone.
 export const STATUS = {
-  open: ['🟢', 'פתוחה', 'open'],
-  claimed: ['👤', 'נלקחה', 'claimed'],
-  pending_verification: ['⏳', 'ממתינה לאימות', 'claimed'],
-  needs_review: ['🔎', 'בבדיקה נוספת', 'claimed'],
-  completed: ['✅', 'הושלמה', 'completed'],
-  rejected: ['↩️', 'לא אושרה', 'rejected'],
-  cancelled: ['✖️', 'בוטלה', 'completed'],
+  open: ['open', 'פתוחה', 'open'],
+  claimed: ['user', 'נלקחה', 'claimed'],
+  pending_verification: ['hourglass', 'ממתינה לאימות', 'claimed'],
+  needs_review: ['search', 'בבדיקה נוספת', 'claimed'],
+  completed: ['done', 'הושלמה', 'completed'],
+  rejected: ['return', 'לא אושרה', 'rejected'],
+  cancelled: ['cross', 'בוטלה', 'completed'],
 };
 
 export const MESSAGES = {
+  voted: 'ההצבעה נשמרה',
+  updated: 'השותפות במטלה עודכנה',
   published: 'המטלה פורסמה',
   claimed: 'לקחתם את המטלה',
   released: 'המטלה חזרה ללוח',
@@ -32,6 +34,12 @@ export function eventText(e) {
   const who = e.member_name ?? 'שותף';
   const task = e.task_title ? ` "${e.task_title}"` : '';
   switch (e.type) {
+    case 'voted': return `${who} הצביע/ה על הניקוד${task}`;
+    case 'shared': return `${who} עדכן/ה את אפשרות ההצטרפות${task}`;
+    case 'joined_task': return `${who} הצטרף/ה לביצוע${task}`;
+    case 'left_task': return `${who} עזב/ה את הביצוע המשותף${task}`;
+    case 'swapped': return `${who} קיבל/ה אחריות בהחלפה${task}`;
+    case 'swap_offer': return `${who} הציע/ה החלפה${task}`;
     case 'published': return `${who} פרסם/ה את המטלה${task}`;
     case 'claimed': return `${who} לקח/ה את המטלה${task}`;
     case 'released': return `${who} החזיר/ה את המטלה${task} ללוח`;

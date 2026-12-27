@@ -1,5 +1,6 @@
 'use client';
 
+import Icon from '../../../../icons.js';
 import { useEffect, useRef, useState } from 'react';
 import Appeal from '../../../../Appeal.js';
 import PhotoPicker from '../../../../PhotoPicker.js';
@@ -57,7 +58,7 @@ export default function CompleteFlow({ task }) {
           {result.demo && <p className="notice">מצב הדגמה: האימות לא בדק את תוכן התמונות.</p>}
           {result.verdict === 'approved' && (
             <>
-              <h2 id="c3" ref={heading} tabIndex={-1}><span className="confetti" aria-hidden="true">🎉</span> אומת! +{task.points} נק׳</h2>
+              <h2 id="c3" ref={heading} tabIndex={-1}><span className="confetti" aria-hidden="true"><Icon name="party" /></span> אומת! +{Math.ceil(result.task.points / (1 + (result.task.helpers?.length ?? 0)))} נק׳</h2>
               <p>{result.reason}</p>
               <p>הנקודות נוספו למאזן שלך.</p>
               <a className="button" href="/points">למאזן הנקודות</a>
