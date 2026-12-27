@@ -5,11 +5,13 @@ import { useEffect, useRef, useState } from 'react';
 import Appeal from '../../../../Appeal.js';
 import PhotoPicker from '../../../../PhotoPicker.js';
 import { submitAfter } from '../../../../actions.js';
+import { photoAlt } from '../../../../../lib/labels.js';
 import { uploadError, uploadPhoto } from '../../../../upload.js';
 
 export default function CompleteFlow({ task }) {
   const [state, setState] = useState({ step: 'photo' }); // photo | checking | result
   const [error, setError] = useState('');
+  const [alt, setAlt] = useState(''); // kept while a photo is taken again
   const heading = useRef(null);
   const submitting = useRef(false);
   useEffect(() => heading.current?.focus(), [state.step, state.result?.verdict]);
@@ -22,7 +24,7 @@ export default function CompleteFlow({ task }) {
     try {
       const up = await uploadPhoto(file);
       URL.revokeObjectURL(up.preview);
-      const r = await submitAfter(task.id, up.id);
+      const r = await submitAfter(task.id, up.id, alt);
       if (!r.ok) throw new Error(r.error);
       setState({ step: 'result', result: r, afterId: up.id });
     } catch (err) {
@@ -43,7 +45,9 @@ export default function CompleteFlow({ task }) {
         <section className="proof" aria-labelledby="c1">
           <h2 id="c1" ref={heading} tabIndex={-1}>צילום אחרי הביצוע</h2>
           <p>צלמו את המצב אחרי הביצוע (או קבלה, או אישור תשלום).</p>
-          {task.beforePhotoId && <figure><img className="photo" src={`/photos/${task.beforePhotoId}`} alt="המצב לפני ביצוע המטלה" /><figcaption>לפני הביצוע · נסו לצלם מאותה זווית</figcaption></figure>}
+          {task.beforePhotoId && <figure><img className="photo" src={`/photos/${task.beforePhotoId}`} alt={photoAlt('המצב לפני ביצוע המטלה', task.beforeAlt)} /><figcaption>לפני הביצוע · נסו לצלם מאותה זווית</figcaption></figure>}
+          <label>מה יראו בתמונה? (לא חובה)<input value={alt} onChange={(e) => setAlt(e.target.value)} maxLength={200} aria-describedby="alt-hint" placeholder="למשל: כיור ריק ונקי" /></label>
+          <p id="alt-hint" className="hint">התיאור יוקרא לשותפים שמשתמשים בקורא מסך.</p>
           <PhotoPicker onChoose={onFile} />
         </section>
       )}
@@ -61,8 +65,8 @@ export default function CompleteFlow({ task }) {
             <>
               <h2 id="c3" ref={heading} tabIndex={-1}><span className="confetti" aria-hidden="true"><Icon name="party" /></span> אומת! +{Math.ceil(result.task.points / (1 + (result.task.helpers?.length ?? 0)))} נק׳</h2>
               {task.beforePhotoId && <div className="photos compare">
-                <figure><img className="photo" src={`/photos/${task.beforePhotoId}`} alt="לפני הביצוע" /><figcaption>לפני</figcaption></figure>
-                <figure><img className="photo" src={`/photos/${afterId}`} alt="אחרי הביצוע" /><figcaption>אחרי</figcaption></figure>
+                <figure><img className="photo" src={`/photos/${task.beforePhotoId}`} alt={photoAlt('לפני הביצוע', task.beforeAlt)} /><figcaption>לפני</figcaption></figure>
+                <figure><img className="photo" src={`/photos/${afterId}`} alt={photoAlt('אחרי הביצוע', alt.trim())} /><figcaption>אחרי</figcaption></figure>
               </div>}
               <p>{result.reason}</p>
               <p>הנקודות נוספו למאזן שלך.</p>

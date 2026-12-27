@@ -37,10 +37,10 @@ export async function publishTask(input) {
   return r.ok ? { ok: true, id: r.data.id } : { ok: false, duplicate: r.data.duplicate, error: r.data.error ?? 'failed' };
 }
 
-export async function submitAfter(id, photoId) {
+export async function submitAfter(id, photoId, photoAlt) {
   await requireUser();
   if (!/^\d{1,9}$/.test(String(id))) return { ok: false, error: 'failed' };
-  const r = await api(`/tasks/${id}/submit`, { method: 'POST', body: { photoId } });
+  const r = await api(`/tasks/${id}/submit`, { method: 'POST', body: { photoId, photoAlt } });
   return r.ok ? { ok: true, ...r.data } : { ok: false, error: r.data.error ?? 'failed' };
 }
 

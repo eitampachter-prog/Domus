@@ -16,7 +16,7 @@ export default async function Complete({ params }) {
   return (
     <>
       <h1>סיימתם? {t.title}</h1>
-      <CompleteFlow task={{ id: t.id, points: t.points, beforePhotoId: t.before_photo_id }} />
+      <CompleteFlow task={{ id: t.id, points: t.points, beforePhotoId: t.before_photo_id, beforeAlt: t.before_alt }} />
     </>
   );
 }

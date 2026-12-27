@@ -91,7 +91,7 @@ export default function NewTaskFlow({flags}) {
     setBusy(true);
     setError('');
     const form = new FormData(e.currentTarget);
-    const r = await publishTask({ title, category, complexity, ...(step === 'nophoto' ? { noPhoto: true } : { photoId: photo.id }),
+    const r = await publishTask({ title, category, complexity, ...(step === 'nophoto' ? { noPhoto: true } : { photoId: photo.id, photoAlt: form.get('alt') }),
       dueOn: form.get('due'), repeatDays: Number(form.get('repeat')),
       confirmDuplicate: form.has('confirm') ? duplicate : null });
     setDuplicate(r.duplicate ?? null);
@@ -176,6 +176,8 @@ export default function NewTaskFlow({flags}) {
         <form onSubmit={publish} className="new">
           <h2 ref={heading} tabIndex={-1}>שלב 2: אישור ופרסום</h2>
           <img className="photo" src={photo.preview} alt="התמונה שצילמתם לפני הביצוע" />
+          <label>מה רואים בתמונה? (לא חובה)<input name="alt" maxLength={200} aria-describedby="alt-hint" placeholder="למשל: כיור מלא בכלים" /></label>
+          <p id="alt-hint" className="hint">התיאור יוקרא לשותפים שמשתמשים בקורא מסך.</p>
           {ai.demo && <p className="notice">מצב הדגמה: ההצעה נוצרה בלי ניתוח אמיתי של התמונה. את הסוג והמורכבות כדאי לבדוק בעצמכם.</p>}
           <p>{ai.summary}{ai.area ? ` (אזור: ${ai.area})` : ''}</p>
           {ai.amount && <p>כמות שזוהתה: <strong>{AMOUNT[ai.amount]}</strong>, ולכן המורכבות המוצעת היא {COMPLEXITY[ai.complexity]}.</p>}

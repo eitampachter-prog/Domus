@@ -66,5 +66,8 @@ export function eventText(e) {
   }
 }
 
+// What a screen reader says for a photo: which photo it is, and what its uploader wrote about it.
+export const photoAlt = (which, description) => (description ? `${which}: ${description}` : which);
+
 export const when = (iso) =>
   new Date(iso).toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem', dateStyle: 'short', timeStyle: 'short' });
