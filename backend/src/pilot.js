@@ -12,7 +12,7 @@ export function pilot({sql,api,app,member,log}) {
   const ready=!!(publicKey && privateKey && subject);
   const features=async()=> {
     const [row]=await sql`SELECT switches FROM offer_settings`;
-    return Object.fromEntries(flags.map(k=>[k,row.switches[k]??!['google','apple','magic','push','votes'].includes(k)]));
+    return Object.fromEntries(flags.map(k=>[k,row.switches[k]??!['google','apple','magic','push'].includes(k)]));
   };
   app.get('/features',async c=>c.json(await features()));
   async function notify(hid,who,type) {

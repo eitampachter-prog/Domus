@@ -339,31 +339,7 @@ test('a failed retry and a retake both preserve the rejected evidence and right 
   assert.equal((await post('appeal', { note: 'check again' })).status, 200);
 });
 
-// The waiting bonus and the price votes are off by default. These tests turn them on and off again.
-async function withPricing(body) {
-  await sql`UPDATE offer_settings SET demand_bonus=true, switches=switches || '{"votes":true}'`;
-  try { await body(); }
-  finally { await sql`UPDATE offer_settings SET demand_bonus=false, switches=switches || '{"votes":false}'`; }
-}
-
-test('points stay fixed while a chore waits, and saved votes do not change them', async () => {
-  const id = await newTask('ann',{repeatDays:7});
-  const path = `/api/tasks/${id}`;
-  await sql`UPDATE tasks SET points=20, available_at=now()-interval '100 days', votes='{"x":1,"y":1}' WHERE id=${id}`;
-  const task = (await call('ben','GET',path)).body.task;
-  assert.equal(task.points,20);
-  assert.equal(task.bonus_pct,0);
-  assert.equal((await call('ben','POST',path+'/vote',{vote:1})).body.error,'disabled');
-  assert.equal((await call('ben','GET','/features')).body.votes,false);
-  assert.equal((await call('ben','POST',path+'/claim')).body.task.points,20);
-  await call('ben','POST',path+'/submit',{photoId:await photoFor('ben')});
-  if ((await call('ben','GET',path)).body.task.status==='needs_review') await call('ann','POST',path+'/review',{decision:'approve'});
-  assert.deepEqual((await sql`SELECT points FROM points_ledger WHERE task_id=${id}`).map(x=>x.points),[20]);
-  const [next] = await sql`SELECT points,demand_bonus,prior_wait_days FROM tasks WHERE title=${task.title} AND id<>${id}`;
-  assert.deepEqual(next,{points:20,demand_bonus:false,prior_wait_days:0});
-});
-
-test('with pricing on, age and votes change only open offers, release resets and cap holds', () => withPricing(async () => {
+test('age and votes change only open offers, release resets and cap holds', async () => {
   const id = await newTask('ann');
   const path = `/api/tasks/${id}`;
   const offer = async () => (await call('ben','GET',path)).body.task.points;
@@ -381,7 +357,7 @@ test('with pricing on, age and votes change only open offers, release resets and
   assert.equal((await call('cal','POST',path+'/vote',{vote:1})).status,409);
   await call('ben','POST',path+'/release');
   assert.equal(await offer(),20);
-}));
+});
 
 test('shared review excludes helpers, conserves odd totals and schedules one successor', async () => {
   const id = await newTask('ann',{repeatDays:7,dueOn:'2099-01-01'});
@@ -433,16 +409,12 @@ test('alerts advance only for their reader and admin requires explicit account',
   assert.ok((await call('ben','GET','/api/admin',undefined,admin)).body.homes>=2);
   const setting = (who, enabled) => call(who,'POST','/api/admin/demand',{enabled},admin);
   assert.equal((await setting('ann',false)).status,403);
-  const waited = async () => {
+  assert.equal((await setting('ben',false)).status,200);
+  try {
     const id = await newTask('ann');
     await sql`UPDATE tasks SET available_at=now()-interval '60 days', points=20 WHERE id=${id}`;
-    return (await call('ben','GET',`/api/tasks/${id}`)).body.task.points;
-  };
-  try {
-    assert.equal((await setting('ben',true)).status,200);
-    assert.equal(await waited(),24);
-  } finally { assert.equal((await setting('ben',false)).status,200); }
-  assert.equal(await waited(),20);
+    assert.equal((await call('ben','GET',`/api/tasks/${id}`)).body.task.points,20);
+  } finally { await setting('ben',true); }
 });
 
 test('duplicate content warning, schedule validation and reused evidence', async () => {
@@ -464,7 +436,7 @@ test('duplicate content warning, schedule validation and reused evidence', async
   }
 });
 
-test('with pricing on, repeat carries at most seven idle days, ignores execution time and decays on fast pickup', () => withPricing(async () => {
+test('repeat carries at most seven idle days, ignores execution time and decays on fast pickup', async () => {
   let id = await newTask('ann',{repeatDays:1});
   for (const [wait,prior,expected] of [[30,0,22],[7,7,21],[0,14,21],[0,7,20]]) {
     await sql`UPDATE tasks SET points=20,available_at=now()-${wait}::int*interval '24 hours' WHERE id=${id}`;
@@ -478,7 +450,7 @@ test('with pricing on, repeat carries at most seven idle days, ignores execution
     const next=(await call('ann','GET','/api/dashboard')).body.scheduled.find(t=>t.title===task.title);
     id=next.id;
   }
-}));
+});
 
 test('operations: protected dashboard, reversible suspension, audit and incident lifecycle', async () => {
   const platformAdmins = new Set([`u:ann-${run}`]);
