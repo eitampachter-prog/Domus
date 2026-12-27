@@ -1,5 +1,6 @@
 import { pilot } from './pilot.js';
 import { operations } from './operations.js';
+import { guide } from './guide.js';
 import { randomInt, randomUUID } from 'node:crypto';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
@@ -535,6 +536,7 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
   });
 
   ops.register(api);
+  guide({ sql, api, member });
 
   app.route('/api', api);
   app.onError(async (err, c) => {

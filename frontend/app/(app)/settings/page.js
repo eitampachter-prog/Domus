@@ -52,6 +52,7 @@ export default async function Settings({ searchParams }) {
         <Link className="button secondary" href="/points">לפירוט הנקודות</Link>
       </section>
       <nav aria-label="עוד בדירה" className="box menu">
+        <Link href="/guide"><span>מדריך הבית</span><span aria-hidden="true">‹</span></Link>
         <Link href="/activity"><span>פעילות הדירה</span><span aria-hidden="true">‹</span></Link>
         <Link href="/review"><span>בדיקות ממתינות</span><span aria-hidden="true">‹</span></Link>
         <Link href="/accessibility"><span>הצהרת נגישות</span><span aria-hidden="true">‹</span></Link>

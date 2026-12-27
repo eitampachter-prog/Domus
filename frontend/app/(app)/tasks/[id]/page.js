@@ -6,6 +6,7 @@ import { when, CATEGORIES, COMPLEXITY } from '../../../../lib/labels.js';
 import Appeal from '../../../Appeal.js';
 import { voteTask, shareTask, joinTask, leaveTask, cancelTask, claimTask, releaseTask, reviewTask } from '../../../actions.js';
 import { Events, Flash, Photo, Points, StatusChip } from '../../../components.js';
+import { RoomTips } from '../../../RoomTips.js';
 
 export const dynamic = 'force-dynamic';
 
@@ -87,6 +88,7 @@ export default async function TaskPage({ params, searchParams }) {
         <h2>ערעור על הביצוע</h2>
         <p>{events.findLast(e => e.type === 'appealed')?.note || 'לא צורף נימוק לערעור.'}</p>
       </section>}
+      {['open', 'claimed', 'rejected'].includes(t.status) && <RoomTips area={t.area} />}
       <div className="photos compare">
         <figure><Photo id={t.before_photo_id} alt="תמונת לפני הביצוע" /><figcaption>לפני הביצוע</figcaption></figure>
         <figure><Photo id={t.after_photo_id} alt="תמונת אחרי הביצוע" />{t.after_photo_id && <figcaption>אחרי הביצוע</figcaption>}</figure>

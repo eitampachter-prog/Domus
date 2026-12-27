@@ -63,6 +63,19 @@ export async function renameMe(form) {
   redirect(`/settings?msg=${r.ok ? 'renamed' : 'invalid'}`);
 }
 
+export async function saveTip(form) {
+  await requireUser();
+  const id = idOf(form);
+  const r = await api(id ? `/guide/${id}` : '/guide', { method: id ? 'PUT' : 'POST', body: { title: text(form, 'title'), body: text(form, 'body'), area: text(form, 'area') } });
+  redirect(`/guide?msg=${r.ok ? 'tip_saved' : { invalid: 'invalid', full: 'tip_full' }[r.data.error] ?? 'tip_failed'}`);
+}
+
+export async function deleteTip(form) {
+  await requireUser();
+  const r = await api(`/guide/${idOf(form) ?? 0}`, { method: 'DELETE' });
+  redirect(`/guide?msg=${r.ok ? 'tip_deleted' : 'tip_failed'}`);
+}
+
 export async function rotateCode() {
   await requireUser();
   const r = await api('/household/rotate-code', { method: 'POST' });
