@@ -7,6 +7,8 @@ import VerifyForm from './VerifyForm.js';
 
 export const dynamic = 'force-dynamic';
 
+export const metadata = { title: 'אימות כתובת המייל' };
+
 export default async function VerifyEmailPage({ searchParams }) {
   const email = (await cookies()).get('domus-verify')?.value;
   if (!email) redirect('/auth/sign-in');

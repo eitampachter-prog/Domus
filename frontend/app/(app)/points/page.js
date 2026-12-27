@@ -5,6 +5,8 @@ import { milestonesFor } from '../../../lib/milestones.js';
 
 export const dynamic = 'force-dynamic';
 
+export const metadata = { title: 'הנקודות שלי' };
+
 export default async function PointsPage() {
   const { data } = await api('/ledger');
   return (

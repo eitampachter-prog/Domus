@@ -50,12 +50,15 @@ test('photo routes need a session', async () => {
 });
 
 test('public pages render in Hebrew, right to left, with a skip link', async () => {
+  const titles = new Set();
   for (const path of ['/welcome', '/auth/sign-in', '/auth/sign-up', '/accessibility']) {
     const html = await (await get(path)).text();
     assert.match(html, /<html[^>]*lang="he"[^>]*dir="rtl"|<html[^>]*dir="rtl"[^>]*lang="he"/, path);
     assert.match(html, /href="#main"/, `${path} skip link`);
+    titles.add(html.match(/<title>([^<]+)<\/title>/)[1]);
     assert.match(html, /href="\/accessibility"/, `${path} accessibility link`);
   }
+  assert.equal(titles.size, 4, 'every page has its own title');
   assert.match(await (await get('/auth/sign-in')).text(), /type="password"/);
 });
 

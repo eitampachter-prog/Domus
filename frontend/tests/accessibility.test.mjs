@@ -1,0 +1,59 @@
+// Accessibility rules that are easy to break by accident. They read the source, so no server is needed.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const files = fs.readdirSync('app', { recursive: true }).map((f) => path.join('app', f));
+const read = (f) => fs.readFileSync(f, 'utf8');
+const css = read('app/globals.css');
+
+// The last definition of a color wins, as in the browser.
+const color = (name) => [...css.matchAll(new RegExp(`--${name}: (#[0-9a-f]{6})`, 'g'))].at(-1)[1];
+const light = (hex) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contrast = (a, b) => {
+  const [hi, lo] = [light(a), light(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
+
+test('every screen has its own title', () => {
+  const pages = files.filter((f) => path.basename(f) === 'page.js');
+  assert.ok(pages.length > 15);
+  const titles = [];
+  for (const f of pages) {
+    const s = read(f);
+    assert.match(s, /export const (metadata = \{ title: '|generateMetadata = )/, f);
+    const title = s.match(/metadata = \{ title: '([^']+)'/)?.[1];
+    if (title) titles.push(title);
+  }
+  assert.equal(new Set(titles).size, titles.length, 'titles are different from each other');
+});
+
+test('text is readable on every surface of the palette (4.5:1)', () => {
+  const surfaces = ['bg', 'mint', 'coral', 'amber', 'butter', 'pink', 'sage', 'peri', 'soft'].map(color).concat('#ffffff');
+  for (const text of ['ink', 'muted'])
+    for (const surface of surfaces)
+      assert.ok(contrast(color(text), surface) >= 4.5, `${text} on ${surface}: ${contrast(color(text), surface).toFixed(2)}`);
+  for (const text of ['mint-text', 'coral-text', 'amber-text'])
+    for (const surface of [color('bg'), '#ffffff'])
+      assert.ok(contrast(color(text), surface) >= 4.5, `${text} on ${surface}`);
+});
+
+test('error and missing pages stay in Hebrew and have a main landmark', () => {
+  for (const f of ['app/error.js', 'app/global-error.js', 'app/not-found.js', 'app/suspended/page.js'])
+    assert.match(read(f), /<main id="main">/, f);
+  assert.match(read('app/global-error.js'), /<html lang="he" dir="rtl">/);
+});
+
+test('a busy button keeps the keyboard focus', () => {
+  for (const f of files.filter((f) => f.endsWith('.js')))
+    assert.doesNotMatch(read(f), /[^-]disabled=\{(busy|pending)\}/, `${f}: use aria-disabled and ignore the second press`);
+});
+
+test('deleting a photo needs a second step', () => {
+  assert.match(read('app/(app)/tasks/[id]/page.js'), /<details className="confirm">[\s\S]*action=\{deletePhoto\}/);
+});

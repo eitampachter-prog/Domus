@@ -16,6 +16,8 @@ const ERRORS = {
   invalid: 'חסרים פרטים.',
 };
 
+export const metadata = { title: 'הצטרפות לדירה או יצירת דירה' };
+
 export default async function Join({ searchParams }) {
   const user = await requireUser();
   const me = (await api('/me')).data.me;

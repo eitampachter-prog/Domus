@@ -8,6 +8,7 @@ export default function Providers({flags}){
   const [msg,set]=useState('');
   const [busy,wait]=useState(false);
   async function login(provider,email){
+    if(busy)return;
     wait(true);
     set('');
     try {
@@ -20,11 +21,11 @@ export default function Providers({flags}){
     finally{wait(false);}
   }
   return <>
-    {['google','apple'].filter(k=>flags[k]).map(k=><p key={k}><button className="secondary wide provider" disabled={busy} onClick={()=>login(k)}>{k==='google'&&<GoogleG />}המשך עם {k==='google'?'Google':'Apple'}</button></p>)}
+    {['google','apple'].filter(k=>flags[k]).map(k=><p key={k}><button className="secondary wide provider" aria-disabled={busy} onClick={()=>login(k)}>{k==='google'&&<GoogleG />}המשך עם {k==='google'?'Google':'Apple'}</button></p>)}
     {flags.magic&&<details className="box"><summary>כניסה בקישור חד־פעמי</summary>
       <form onSubmit={e=>{e.preventDefault();login('magic',new FormData(e.currentTarget).get('email'));}}>
         <label>כתובת מייל<input type="email" name="email" dir="ltr" required /></label>
-        <button disabled={busy}>שליחת קישור כניסה</button>
+        <button aria-disabled={busy}>שליחת קישור כניסה</button>
       </form></details>}
     <div role="status">{msg}</div>
   </>;

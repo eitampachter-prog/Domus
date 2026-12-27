@@ -15,7 +15,7 @@ const ERRORS = {
   photo_used: 'כבר פורסמה מטלה עם התמונה הזו. בדקו את הלוח לפני ניסיון נוסף.',
   ai_unavailable: 'ניתוח ה־AI לא זמין כרגע. אפשר לנסות שוב.',
   too_far_from_suggestion: 'אפשר לשנות את המורכבות רמה אחת בלבד מההצעה.',
-  photo_required: 'צריך תמונת Before.',
+  photo_required: 'צריך תמונה מלפני הביצוע.',
   ai_paused: 'נשלחו כמה תמונות שלא קשורות למטלות, ולכן הסריקה בהפסקה קצרה. אפשר לנסות שוב בעוד שעה, או לפרסם מתבנית אם היא זמינה.',
   not_a_chore: 'לא זיהינו בתמונה מטלת בית. צלמו את מה שצריך לעשות.',
   retake_required: 'התמונה לא הייתה ברורה מספיק. צלמו אותה מחדש.',
@@ -87,6 +87,7 @@ export default function NewTaskFlow({flags}) {
 
   async function publish(e) {
     e.preventDefault();
+    if (busy) return;
     setBusy(true);
     setError('');
     const form = new FormData(e.currentTarget);
@@ -135,11 +136,11 @@ export default function NewTaskFlow({flags}) {
             {[1,7,14,30].map(d => <option key={d} value={d}>{d === 1 ? 'אחרי יום' : `אחרי ${d} ימים`}</option>)}
           </select></label>}
           {duplicate && <div className="notice" role="alert">
-            <a href={`/tasks/${duplicate}`} target="_blank" rel="noreferrer">כבר יש מטלה עם אותה כותרת. לצפייה במטלה</a>
+            <a href={`/tasks/${duplicate}`} target="_blank" rel="noreferrer">כבר יש מטלה עם אותה כותרת. לצפייה במטלה (נפתח בלשונית חדשה)</a>
             <label><input required type="checkbox" name="confirm" /> זו מטלה נוספת</label>
           </div>}
           <p className="big" role="status">ניקוד בסיסי: <strong><Icon name="bolt" /> {points} נק׳</strong></p>
-          <button disabled={busy}>{busy ? 'מפרסמים…' : 'פרסום ללוח'}</button>
+          <button aria-disabled={busy}>{busy ? 'מפרסמים…' : 'פרסום ללוח'}</button>
           <button type="button" className="secondary" onClick={() => { setError(''); setStep('photo'); }}>חזרה לצילום</button>
         </form>
       )}
@@ -174,7 +175,7 @@ export default function NewTaskFlow({flags}) {
       {step === 'confirm' && (
         <form onSubmit={publish} className="new">
           <h2 ref={heading} tabIndex={-1}>שלב 2: אישור ופרסום</h2>
-          <img className="photo" src={photo.preview} alt="תמונת Before שצילמתם" />
+          <img className="photo" src={photo.preview} alt="התמונה שצילמתם לפני הביצוע" />
           {ai.demo && <p className="notice">מצב הדגמה: ההצעה נוצרה בלי ניתוח אמיתי של התמונה. את הסוג והמורכבות כדאי לבדוק בעצמכם.</p>}
           <p>{ai.summary}{ai.area ? ` (אזור: ${ai.area})` : ''}</p>
           {ai.amount && <p>כמות שזוהתה: <strong>{AMOUNT[ai.amount]}</strong>, ולכן המורכבות המוצעת היא {COMPLEXITY[ai.complexity]}.</p>}
@@ -195,12 +196,12 @@ export default function NewTaskFlow({flags}) {
             {[1,7,14,30].map(d => <option key={d} value={d}>{d === 1 ? 'אחרי יום' : `אחרי ${d} ימים`}</option>)}
           </select></label>}
           {duplicate && <div className="notice" role="alert">
-            <a href={`/tasks/${duplicate}`} target="_blank" rel="noreferrer">כבר יש מטלה עם אותה כותרת או תמונה. לצפייה במטלה</a>
+            <a href={`/tasks/${duplicate}`} target="_blank" rel="noreferrer">כבר יש מטלה עם אותה כותרת או תמונה. לצפייה במטלה (נפתח בלשונית חדשה)</a>
             <label><input required type="checkbox" name="confirm" /> זו מטלה נוספת</label>
           </div>}
           <p>הניקוד עשוי להשתנות לפי הצבעות ולפי הגדרות הביקוש, עד 120% מהבסיס.</p>
           <p className="big" role="status">ניקוד בסיסי: <strong><Icon name="bolt" /> {points} נק׳</strong></p>
-          <button disabled={busy}>{busy ? 'מפרסמים…' : 'פרסום ללוח'}</button>
+          <button aria-disabled={busy}>{busy ? 'מפרסמים…' : 'פרסום ללוח'}</button>
         </form>
       )}
     </div>
