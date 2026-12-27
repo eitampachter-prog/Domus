@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Domus · דמו אינטראקטיבי</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
   --indigo:#3D2FB0; --indigo-soft:#ECE9FB; --mint:#2EC4A0; --coral:#FF6B5B; --amber:#FFB020;
@@ -95,6 +95,63 @@ label{display:block;font-weight:500;margin:10px 0 4px}
 .guide li.done{border-color:var(--mint)}
 .guide .btn{margin-top:8px}
 .guide a{color:var(--indigo)}
+
+/* אייקונים מונפשים במקום אימוג'י. התנועה נעצרת אחרי כ־3 שניות (WCAG 2.2.2) וחוזרת בריחוף או בפוקוס. */
+.ico { display: inline-block; width: 1.25em; height: 1.25em; flex: none; vertical-align: -.25em; margin-inline-end: .2em; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transform-origin: 50% 60%; animation: 1.4s ease-in-out 2 both; }
+.ico .fill { fill: var(--ico-fill, #f8e17c); }
+.a-bounce { animation-name: ico-bounce; }
+.a-wiggle { animation-name: ico-wiggle; }
+.a-swing { animation-name: ico-swing; }
+.a-pulse { animation-name: ico-pulse; }
+.a-spin { animation-name: ico-spin; }
+.a-flip { animation-name: ico-flip; }
+.a-draw .draw { stroke-dasharray: 1; animation: ico-draw 1.4s ease-out 2 both; }
+a:hover .ico, a:focus-visible .ico, button:hover .ico, button:focus-visible .ico, label:hover .ico, label:focus-within .ico { animation-iteration-count: infinite; }
+@keyframes ico-bounce { 30% { transform: translateY(-18%); } 55% { transform: translateY(0) scale(1.08, .92); } }
+@keyframes ico-wiggle { 20% { transform: rotate(-12deg); } 45% { transform: rotate(10deg); } 70% { transform: rotate(-5deg); } }
+@keyframes ico-swing { 30% { transform: translateX(-10%) rotate(-14deg); } 65% { transform: translateX(10%) rotate(12deg); } }
+@keyframes ico-pulse { 40% { transform: scale(1.25); } 70% { transform: scale(.95); } }
+@keyframes ico-spin { to { transform: rotate(360deg); } }
+@keyframes ico-flip { 60%, 100% { transform: rotate(180deg); } }
+@keyframes ico-draw { from { stroke-dashoffset: 1; } 60%, to { stroke-dashoffset: 0; } }
+.tabs, .button, button { --ico-fill: transparent; }
+.tabs .ico { width: 24px; height: 24px; margin: 0; }
+.empty-icon .ico, .circle .ico { width: 1.3em; height: 1.3em; margin: 0; }
+@media (prefers-reduced-motion: reduce) { .ico, .ico * { animation: none !important; } }
+
+/* ערכת הפסטל של האפליקציה: קרם, חמאה, ורוד, מרווה ותכלת. */
+:root{--indigo:#141414;--indigo-soft:#c6cbf4;--mint:#b5c98a;--coral:#f4a09c;--amber:#f7d966;--mint-text:#33491a;--coral-text:#9a2b22;--amber-text:#6e4700;--ink:#141414;--muted:#46443d;--line:#ded7c3;--bg:#fbf6e9;--butter:#f8e17c;--pink:#f6c1da;--sage:#c5d49c;--peri:#c6cbf4}
+body{font-family:Assistant,system-ui,sans-serif;font-size:1.0625rem}
+.phone{background:var(--bg)}
+h1{font-size:1.9rem;font-weight:500;line-height:1.1}
+h2{font-size:1.3rem;font-weight:500}
+.btn,.task,.card,.opt,.sw,.banner,.toast,input[type=text],select{border-radius:24px}
+.btn{border-radius:999px}
+.card,.task{border:2px solid transparent;background:var(--butter)}
+.card:nth-of-type(4n+2),.task:nth-of-type(4n+2){background:var(--pink)}
+.card:nth-of-type(4n+3),.task:nth-of-type(4n+3){background:var(--sage)}
+.card:nth-of-type(4n),.task:nth-of-type(4n){background:var(--peri)}
+.task:hover{border-color:var(--ink)}
+.guide{background:#fff;border-radius:28px}
+.hero{background:var(--peri);color:var(--ink);border-radius:28px}
+.hero .muted{color:var(--muted)}
+.chip{border:1px solid var(--ink);background:#fff}
+.chip.open{background:var(--mint)}.chip.claimed{background:var(--amber)}.chip.done{background:var(--mint)}
+.chip.bad{background:var(--coral)}.chip.info{background:#fff;color:var(--ink)}
+.pts{color:var(--ink)}
+.avatar{background:var(--pink);color:var(--ink)}
+.photo{background:#ece7d8;border-color:#8d8874;border-radius:24px}
+.banner{background:var(--butter);color:var(--ink)}
+.banner.err{background:var(--coral);color:var(--ink)}
+.tabbar{background:var(--peri);border:0;border-radius:34px;margin:0 10px 10px;padding:6px}
+.tab{color:var(--ink);border-radius:999px}
+.tab[aria-current=page]{background:#fff;color:var(--ink)}
+.tab.plus .ic{background:#fff;color:var(--ink);width:60px;height:60px;border:5px solid var(--bg);box-shadow:none;margin-top:-30px}
+.tab.plus[aria-current=page]{background:none}
+.tab .ico{width:24px;height:24px;margin:0}
+.badge .ico,.big .ico,.photo .ic .ico,.bell .ico{width:1.2em;height:1.2em;margin:0}
+.success .badge{background:var(--sage)}
+.toast{bottom:104px}
 </style>
 </head>
 <body>
@@ -117,9 +174,9 @@ label{display:block;font-weight:500;margin:10px 0 4px}
 
 <script>
 const CAT = {
-  cleaning: { name: 'ניקיון', icon: '🧽', pts: [10, 20, 35] },
-  shopping: { name: 'קניות', icon: '🛒', pts: [10, 15, 25] },
-  bills: { name: 'חשבונות', icon: '🧾', pts: [15, 20, 30] },
+  cleaning: { name: 'ניקיון', icon: '<svg class="ico a-wiggle" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect class="fill" x="3" y="9" width="18" height="11" rx="4"/><path d="M8 14h.01M13 16h.01M16 13h.01"/><circle cx="8" cy="4.500" r="1.500"/><circle cx="15" cy="4" r="2"/></svg>', pts: [10, 20, 35] },
+  shopping: { name: 'קניות', icon: '<svg class="ico a-bounce" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M6 7h15l-2 8H8z"/><path d="M2 3h3l3 12"/><circle cx="9" cy="20" r="1.500"/><circle cx="18" cy="20" r="1.500"/></svg>', pts: [10, 15, 25] },
+  bills: { name: 'חשבונות', icon: '<svg class="ico a-wiggle" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M5 3h14v18l-2.300-1.500L14.300 21 12 19.500 9.700 21l-2.400-1.500L5 21z"/><path d="M9 8h6M9 12h6"/></svg>', pts: [15, 20, 30] },
 };
 const LEVEL = ['קלה', 'בינונית', 'גדולה'];
 const AMOUNT = { few: 'מעט', some: 'בינונית', many: 'הרבה' };
@@ -215,18 +272,18 @@ function ensureFlagship(stage) {
 /* ---------- small views ---------- */
 function statusChip(t) {
   const m = {
-    open: ['open', '○', 'פתוחה'], claimed: ['claimed', '◐', 'נלקחה'], needs_review: ['claimed', '🔎', 'בבדיקה נוספת'],
-    rejected: ['bad', '↩', 'לא אושרה'], declined: ['bad', '✕', 'נדחתה סופית'], done: ['done', '✓', 'הושלמה'],
+    open: ['open', '<svg class="ico a-pulse" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8"/><circle class="fill" cx="12" cy="12" r="3.500"/></svg>', 'פתוחה'], claimed: ['claimed', '<svg class="ico a-bounce" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle class="fill" cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>', 'נלקחה'], needs_review: ['claimed', '<svg class="ico a-swing" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle class="fill" cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/></svg>', 'בבדיקה נוספת'],
+    rejected: ['bad', '<svg class="ico a-swing" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 7 4 12l5 5M4 12h11a5 5 0 0 0 0-10"/></svg>', 'לא אושרה'], declined: ['bad', '<svg class="ico a-draw" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="draw" pathLength="1" d="M6 6l12 12M18 6 6 18"/></svg>', 'נדחתה סופית'], done: ['done', '<svg class="ico a-draw" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="draw" pathLength="1" d="m4 12.500 5.500 5.500L20 6.500"/></svg>', 'הושלמה'],
   }[t.status];
   return `<span class="chip ${m[0]}"><span aria-hidden="true">${m[1]}</span> ${m[2]}</span>`;
 }
 function extras(t) {
   const out = [];
-  if (t.recur) out.push(`<span class="chip info"><span aria-hidden="true">↻</span> כל ${t.recur} ימים</span>`);
-  if (t.dueDays && t.status !== 'done') out.push(`<span class="chip info"><span aria-hidden="true">⏰</span> בעוד ${t.dueDays} ימים</span>`);
-  if (t.status === 'open') { const o = offerParts(t); if (o.pts > t.base) out.push('<span class="chip done"><span aria-hidden="true">▲</span> בונוס המתנה</span>'); }
-  if (t.human) out.push('<span class="chip info"><span aria-hidden="true">👤</span> בדיקה אנושית</span>');
-  if (t.status === 'open' && S.prefs[S.user] === t.cat) out.push('<span class="chip info"><span aria-hidden="true">★</span> מהקטגוריה שבחרתם</span>');
+  if (t.recur) out.push(`<span class="chip info"><span aria-hidden="true"><svg class="ico a-spin" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5"/></svg></span> כל ${t.recur} ימים</span>`);
+  if (t.dueDays && t.status !== 'done') out.push(`<span class="chip info"><span aria-hidden="true"><svg class="ico a-swing" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle class="fill" cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/></svg></span> בעוד ${t.dueDays} ימים</span>`);
+  if (t.status === 'open') { const o = offerParts(t); if (o.pts > t.base) out.push('<span class="chip done"><span aria-hidden="true"><svg class="ico a-bounce" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M12 4 3 20h18z"/></svg></span> בונוס המתנה</span>'); }
+  if (t.human) out.push('<span class="chip info"><span aria-hidden="true"><svg class="ico a-bounce" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle class="fill" cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></span> בדיקה אנושית</span>');
+  if (t.status === 'open' && S.prefs[S.user] === t.cat) out.push('<span class="chip info"><span aria-hidden="true"><svg class="ico a-pulse" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="m12 3 2.700 5.600 6.100.8-4.500 4.200 1.100 6.100L12 16.800l-5.400 2.900 1.100-6.100-4.500-4.200 6.100-.8z"/></svg></span> מהקטגוריה שבחרתם</span>');
   return out.join('');
 }
 const photo = (label, icon, url) => url
@@ -235,7 +292,7 @@ const photo = (label, icon, url) => url
 const picker = (kind, sampleAct, note = '') => `
   <div role="group" aria-label="בחירת תמונה">
     ${note ? `<p role="alert" class="muted">${esc(note)}</p>` : ''}
-    <button class="btn" data-act="camera" data-kind="${kind}"><span aria-hidden="true">📷</span> צילום במצלמה</button>
+    <button class="btn" data-act="camera" data-kind="${kind}"><span aria-hidden="true"><svg class="ico a-wiggle" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13.500" r="3.500"/></svg></span> צילום במצלמה</button>
     <label class="btn secondary file">בחירה מהגלריה
       <input type="file" accept="image/*" data-file="${kind}"></label>
     <button class="btn secondary" data-act="${sampleAct}">להמשיך עם תמונה לדוגמה</button>
@@ -247,14 +304,14 @@ const taskCard = (t) => `
       <span class="muted">${CAT[t.cat].name} · ${esc(NAMES[t.by])}${t.claimer ? ' ← ' + esc(NAMES[t.claimer]) : ''}</span></div>
     <div class="chips" style="margin-top:8px">${extras(t)}</div>
   </button>`;
-const vacationBanner = () => S.vacation[S.user] ? '<div class="banner" role="status">🌴 מצב חופשה פעיל: לא מגיעות אליכם התראות, בדיקות חדשות והצעות חדשות. מה שכבר לקחתם נשאר אצלכם.</div>' : '';
+const vacationBanner = () => S.vacation[S.user] ? '<div class="banner" role="status"><svg class="ico a-swing" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M5 19C4 9 11 4 20 4c0 10-6 16-15 15z"/><path d="M5 19c3-6 6-8 10-10"/></svg> מצב חופשה פעיל: לא מגיעות אליכם התראות, בדיקות חדשות והצעות חדשות. מה שכבר לקחתם נשאר אצלכם.</div>' : '';
 
 /* ---------- screens ---------- */
 const screens = {
   welcome() {
     return `
       <div class="success" style="padding-top:34px">
-        <div class="badge" style="background:var(--indigo);color:#fff" aria-hidden="true">🏠</div>
+        <div class="badge" style="background:var(--indigo);color:#fff" aria-hidden="true"><svg class="ico a-bounce" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M5 10v10h14V10l-7-6z"/><path d="M3 11l9-8 9 8M10 20v-6h4v6"/></svg></div>
         <h1 data-focus tabindex="-1">Domus</h1>
         <p class="muted">מחלקים את עבודות הבית בהוגנות, בלי ויכוחים.</p>
       </div>
@@ -286,11 +343,11 @@ const screens = {
     return `
       <div class="row between"><div><p class="muted" style="margin:0">דירת הרצל 12</p>
         <h1 data-focus tabindex="-1">שלום, ${esc(NAMES[S.user])}</h1></div>
-        <button class="bell" data-act="go" data-to="notes" aria-label="התראות${unread ? ', ' + unread + ' חדשות' : ''}"><span aria-hidden="true">🔔</span>${unread ? `<b aria-hidden="true">${unread}</b>` : ''}</button></div>
+        <button class="bell" data-act="go" data-to="notes" aria-label="התראות${unread ? ', ' + unread + ' חדשות' : ''}"><span aria-hidden="true"><svg class="ico a-swing" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M6 16V10a6 6 0 0 1 12 0v6l2 2H4z"/><path d="M10 21h4"/></svg></span>${unread ? `<b aria-hidden="true">${unread}</b>` : ''}</button></div>
       ${vacationBanner()}
       <section class="hero" aria-label="הניקוד שלך"><div class="muted">הניקוד שלך</div>
         <div class="big">${S.pts[S.user]} <span style="font-size:1rem">נק׳</span></div></section>
-      ${toReview ? `<button class="btn secondary" data-act="go" data-to="review">🔎 בדיקות שממתינות לכם (${toReview})</button>` : ''}
+      ${toReview ? `<button class="btn secondary" data-act="go" data-to="review"><svg class="ico a-swing" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle class="fill" cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/></svg> בדיקות שממתינות לכם (${toReview})</button>` : ''}
       <h2>המטלות שלי</h2>
       ${mine.length ? mine.map(taskCard).join('') : '<p class="muted">אין מטלות בביצוע כרגע.</p>'}
       <h2>מחכות בלוח</h2>
@@ -306,7 +363,7 @@ const screens = {
         ${[['all', 'הכול'], ['open', 'פתוחות'], ['mine', 'שלי'], ['none', 'לוח ריק (הדגמה)']].map(([k, l]) => `<button class="pill" data-act="tab" data-k="${k}" aria-pressed="${S.tab === k}">${l}</button>`).join('')}
       </div>
       ${S.tab === 'none' || !list.length
-        ? `<div class="empty card"><div class="big" aria-hidden="true">🌿</div><strong>אין כאן מטלות כרגע</strong>
+        ? `<div class="empty card"><div class="big" aria-hidden="true"><svg class="ico a-swing" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M5 19C4 9 11 4 20 4c0 10-6 16-15 15z"/><path d="M5 19c3-6 6-8 10-10"/></svg></div><strong>אין כאן מטלות כרגע</strong>
             <p class="muted">מצוין, הבית מסודר. אפשר לפרסם מטלה חדשה כשצריך.</p>
             <button class="btn" data-act="go" data-to="new">פרסום מטלה</button></div>`
         : list.map(taskCard).join('')}`;
@@ -316,8 +373,8 @@ const screens = {
     if (f.step === 'start') return `
       <h1 data-focus tabindex="-1">מטלה חדשה</h1>
       <p class="muted">איך רוצים להתחיל?</p>
-      <button class="btn" data-act="step" data-to="photo"><span aria-hidden="true">📷</span> צילום והערכת AI</button>
-      <button class="btn secondary" data-act="step" data-to="templates"><span aria-hidden="true">📋</span> תבנית מוכנה (בלי תמונה)</button>`;
+      <button class="btn" data-act="step" data-to="photo"><span aria-hidden="true"><svg class="ico a-wiggle" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13.500" r="3.500"/></svg></span> צילום והערכת AI</button>
+      <button class="btn secondary" data-act="step" data-to="templates"><span aria-hidden="true"><svg class="ico a-wiggle" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect class="fill" x="5" y="5" width="14" height="16" rx="3"/><path d="M9 3h6v4H9zM9 12h6M9 16h4"/></svg></span> תבנית מוכנה (בלי תמונה)</button>`;
     if (f.step === 'templates') return `
       <h1 data-focus tabindex="-1">תבניות</h1>
       <p class="muted">מחיר קבוע, ובלי תמונת לפני ולכן בדיקה אנושית אחרי הביצוע.</p>
@@ -333,13 +390,13 @@ const screens = {
     if (f.step === 'camera') return cameraHtml('before');
     if (f.step === 'retake') return `
       <h1 data-focus tabindex="-1">צריך תמונה נוספת</h1>
-      ${photo('התמונה שצולמה', '📷', f.photo && f.photo.url)}
+      ${photo('התמונה שצולמה', '<svg class="ico a-wiggle" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13.500" r="3.500"/></svg>', f.photo && f.photo.url)}
       <p role="status">התמונה קטנה או לא ברורה מספיק. צלמו קרוב יותר ובאור טוב.</p>
       <p class="muted">בהדגמה הבדיקה מסתמכת על גודל הקובץ בלבד, כמו במצב ההדגמה באפליקציה.</p>
       ${picker('before', 'shoot')}`;
     if (f.step === 'analyzing') return `
       <h1 data-focus tabindex="-1">ה־AI בוחן את התמונה</h1>
-      ${f.photo ? photo('התמונה שלכם', '📷', f.photo.url) : ''}
+      ${f.photo ? photo('התמונה שלכם', '<svg class="ico a-wiggle" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13.500" r="3.500"/></svg>', f.photo.url) : ''}
       <div class="spinner" role="status" aria-label="מנתח"></div>
       <p class="muted" style="text-align:center">מזהה סוג מטלה וכמות…</p>`;
     const first = !flagship(), am = f.ai.amount;
@@ -351,11 +408,11 @@ const screens = {
       ${photo('תמונת לפני', CAT[sug.cat].icon, f.photo && f.photo.url)}
       <p class="muted">${f.photo ? 'זיהוי ההדגמה מבוסס על כמה "עמוסה" התמונה, לא על הבנה אמיתית שלה. באפליקציה האמיתית מנתח את התמונה מודל AI.' : 'תמונה לדוגמה: ההצעה קבועה מראש.'}</p>
       <div class="card">
-        <div class="row between"><span class="chip info"><span aria-hidden="true">✨</span> זיהוי AI</span>
+        <div class="row between"><span class="chip info"><span aria-hidden="true"><svg class="ico a-pulse" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="m11 3 2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/><path d="M19 3v4M17 5h4"/></svg></span> זיהוי AI</span>
           <span class="muted">${CAT[sug.cat].name} · כמות: ${sug.amount}</span></div>
         <label for="ttl">שם המטלה (אפשר לערוך)</label>
         <input id="ttl" type="text" value="${esc(f.title)}" maxlength="60">
-        <div id="dup">${dup ? '<p class="muted" style="margin:8px 0 0">⚠ כבר יש מטלה פעילה בשם הזה. כדאי לבדוק בלוח לפני פרסום.</p>' : ''}</div>
+        <div id="dup">${dup ? '<p class="muted" style="margin:8px 0 0"><svg class="ico a-wiggle" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></svg> כבר יש מטלה פעילה בשם הזה. כדאי לבדוק בלוח לפני פרסום.</p>' : ''}</div>
       </div>
       <h2 style="margin-top:6px">רמת מאמץ</h2>
       <p class="muted">אפשר לשנות רמה אחת מההצעה של ה־AI, לא יותר.</p>
@@ -390,8 +447,8 @@ const screens = {
         const free = others(me, ...t.helpers);
         a += `<div class="card"><strong>ביצוע משותף</strong>
           <p class="muted" style="margin:4px 0 8px">${t.helpers.length ? 'משתתפים: ' + parts(t).map((u) => NAMES[u]).join(', ') + '. הנקודות יתחלקו שווה בשווה.' : 'אפשר להוסיף שותפים שעוזרים, והנקודות יתחלקו שווה בשווה.'}</p>
-          <div class="row wrap">${free.map((u) => `<button class="pill" data-act="helper" data-u="${u}">+ ${NAMES[u]}</button>`).join('')}${t.helpers.map((u) => `<button class="pill" data-act="unhelper" data-u="${u}" aria-label="הסרת ${NAMES[u]}">${NAMES[u]} ✕</button>`).join('')}</div></div>
-          <button class="btn" data-act="after" data-id="${t.id}"><span aria-hidden="true">📷</span> צילום אחרי והגשה</button>
+          <div class="row wrap">${free.map((u) => `<button class="pill" data-act="helper" data-u="${u}">+ ${NAMES[u]}</button>`).join('')}${t.helpers.map((u) => `<button class="pill" data-act="unhelper" data-u="${u}" aria-label="הסרת ${NAMES[u]}">${NAMES[u]} <svg class="ico a-draw" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="draw" pathLength="1" d="M6 6l12 12M18 6 6 18"/></svg></button>`).join('')}</div></div>
+          <button class="btn" data-act="after" data-id="${t.id}"><span aria-hidden="true"><svg class="ico a-wiggle" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13.500" r="3.500"/></svg></span> צילום אחרי והגשה</button>
           <button class="btn secondary" data-act="release" data-id="${t.id}">שחרור חזרה ללוח</button>`;
       } else {
         a += `<div class="banner" role="status">המטלה כבר נלקחה על ידי ${esc(NAMES[t.claimer])}. אפשר לחזור ללוח ולבחור אחרת, או להציע החלפה.</div>
@@ -412,7 +469,7 @@ const screens = {
     } else if (t.status === 'declined') {
       a += `<div class="banner err">הבדיקה הסתיימה והמטלה לא אושרה.${t.note ? ' נימוק: ' + esc(t.note) : ''}</div>`;
     } else {
-      a += `<div class="card"><span class="chip done"><span aria-hidden="true">✓</span> אומתה</span><p class="muted" style="margin:8px 0 0">${t.pts} נקודות נוספו ל${parts(t).map((u) => esc(NAMES[u])).join(' ו')}.${t.note ? ' נימוק: ' + esc(t.note) : ''}</p></div>`;
+      a += `<div class="card"><span class="chip done"><span aria-hidden="true"><svg class="ico a-draw" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="draw" pathLength="1" d="m4 12.500 5.500 5.500L20 6.500"/></svg></span> אומתה</span><p class="muted" style="margin:8px 0 0">${t.pts} נקודות נוספו ל${parts(t).map((u) => esc(NAMES[u])).join(' ו')}.${t.note ? ' נימוק: ' + esc(t.note) : ''}</p></div>`;
     }
     return `
       <button class="pill" data-act="go" data-to="board" style="margin-bottom:8px">→ חזרה ללוח</button>
@@ -436,11 +493,11 @@ const screens = {
     if (p.step === 'camera') return cameraHtml('after');
     if (p.step === 'verifying') return `
       <h1 data-focus tabindex="-1">בודקים את התוצאה</h1>
-      ${p.url ? photo('תמונת אחרי', '✨', p.url) : ''}
+      ${p.url ? photo('תמונת אחרי', '<svg class="ico a-pulse" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="m11 3 2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/><path d="M19 3v4M17 5h4"/></svg>', p.url) : ''}
       <div class="spinner" role="status" aria-label="בודק"></div>
       <p class="muted" style="text-align:center">משווים בין לפני לאחרי…</p>`;
     if (p.step === 'review') return `
-      <div class="success"><div class="badge" style="background:var(--amber)" aria-hidden="true">🔎</div>
+      <div class="success"><div class="badge" style="background:var(--amber)" aria-hidden="true"><svg class="ico a-swing" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle class="fill" cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/></svg></div>
         <h1 data-focus tabindex="-1">ההגשה נשלחה לבדיקה</h1>
         <p class="muted">${esc(p.who)} יבדק/תבדוק את ההגשה ויכריע/תכריע. נעדכן אתכם.</p></div>
       <button class="btn" data-act="go" data-to="board">חזרה ללוח</button>`;
@@ -451,13 +508,13 @@ const screens = {
       <button class="btn secondary" data-act="appeal" data-id="${t.id}">בקשת בדיקה נוספת</button>`;
     const split = parts(t).length > 1;
     return `
-      <div class="success"><div class="badge" aria-hidden="true">✓</div>
+      <div class="success"><div class="badge" aria-hidden="true"><svg class="ico a-draw" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="draw" pathLength="1" d="m4 12.500 5.500 5.500L20 6.500"/></svg></div>
         <h1 data-focus tabindex="-1">המטלה אומתה</h1>
         <p class="muted">עבודה יפה, ${parts(t).map((u) => esc(NAMES[u])).join(' ו')}. הניקוד התעדכן.</p>
         <div class="card"><div class="muted">הניקוד של ${esc(NAMES[t.claimer])}</div>
           <div class="count" id="count" aria-live="polite">${p.from}</div>
           <div class="muted">+${p.gain} נק׳${split ? ' (חלוקה שווה בין המשתתפים)' : ''}</div></div>
-        ${p.again ? '<div class="banner" role="status">↻ נוצרה אוטומטית המטלה החוזרת הבאה, עם בדיקה אנושית.</div>' : ''}</div>
+        ${p.again ? '<div class="banner" role="status"><svg class="ico a-spin" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5"/></svg> נוצרה אוטומטית המטלה החוזרת הבאה, עם בדיקה אנושית.</div>' : ''}</div>
       <button class="btn" data-act="go" data-to="points">לראות את הניקוד</button>
       <button class="btn secondary" data-act="go" data-to="board">חזרה ללוח</button>`;
   },
@@ -466,7 +523,7 @@ const screens = {
     return `
       <h1 data-focus tabindex="-1">בדיקות ממתינות</h1>
       <p class="muted">שותף שלא לקח חלק במטלה מכריע, בלי לשפוט אף אחד.</p>
-      ${list.length ? list.map(taskCard).join('') : '<div class="empty card"><div class="big" aria-hidden="true">✅</div><strong>אין בדיקות ממתינות</strong></div>'}`;
+      ${list.length ? list.map(taskCard).join('') : '<div class="empty card"><div class="big" aria-hidden="true"><svg class="ico a-draw" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle class="fill" cx="12" cy="12" r="9"/><path class="draw" pathLength="1" d="m7.500 12.500 3 3 6-6.500"/></svg></div><strong>אין בדיקות ממתינות</strong></div>'}`;
   },
   notes() {
     const mine = S.notes.filter((n) => n.to === S.user);
@@ -474,7 +531,7 @@ const screens = {
       <h1 data-focus tabindex="-1">התראות</h1>
       ${vacationBanner()}
       ${mine.length ? `<ul class="ledger">${mine.map((n) => `<li><span>${n.read ? '' : '<span class="chip info">חדש</span> '}${esc(n.text)}</span></li>`).join('')}</ul>
-        <button class="btn secondary" data-act="readAll">סימון הכול כנקרא</button>` : '<div class="empty card"><div class="big" aria-hidden="true">🔔</div><strong>אין התראות</strong></div>'}`;
+        <button class="btn secondary" data-act="readAll">סימון הכול כנקרא</button>` : '<div class="empty card"><div class="big" aria-hidden="true"><svg class="ico a-swing" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M6 16V10a6 6 0 0 1 12 0v6l2 2H4z"/><path d="M10 21h4"/></svg></div><strong>אין התראות</strong></div>'}`;
   },
   points() {
     return `
@@ -522,7 +579,7 @@ const screens = {
         <div class="meter" role="img" aria-label="42 אחוז מהתקציב נוצלו"><span style="width:42%"></span></div></div>
       <h2>תקלות</h2>
       ${S.admin.incidents.map((i) => `<div class="card row"><div class="grow"><strong>${esc(i.text)}</strong><div class="muted">${i.n} מקרים</div></div>
-        ${i.open ? `<button class="btn small secondary" data-act="incident" data-id="${i.id}">סימון כטופל</button>` : '<span class="chip done"><span aria-hidden="true">✓</span> טופל</span>'}</div>`).join('')}`;
+        ${i.open ? `<button class="btn small secondary" data-act="incident" data-id="${i.id}">סימון כטופל</button>` : '<span class="chip done"><span aria-hidden="true"><svg class="ico a-draw" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="draw" pathLength="1" d="m4 12.500 5.500 5.500L20 6.500"/></svg></span> טופל</span>'}</div>`).join('')}`;
   },
 };
 
@@ -550,7 +607,7 @@ function render(focus = true) {
   const bare = S.screen === 'welcome' || S.screen === 'join';
   const cur = { home: 'home', board: 'board', task: 'board', new: 'new', complete: 'board', review: 'home', notes: 'home', points: 'points', profile: 'profile', admin: 'profile' }[S.screen];
   $('#tabbar').hidden = bare;
-  $('#tabbar').innerHTML = [['home', '🏠', 'בית'], ['board', '📋', 'לוח מטלות'], ['new', '+', 'מטלה חדשה', 'plus'], ['points', '⭐', 'נקודות'], ['profile', '👤', 'פרופיל']]
+  $('#tabbar').innerHTML = [['home', '<svg class="ico a-bounce" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M5 10v10h14V10l-7-6z"/><path d="M3 11l9-8 9 8M10 20v-6h4v6"/></svg>', 'בית'], ['board', '<svg class="ico a-wiggle" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect class="fill" x="5" y="5" width="14" height="16" rx="3"/><path d="M9 3h6v4H9zM9 12h6M9 16h4"/></svg>', 'לוח מטלות'], ['new', '<svg class="ico a-spin" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>', 'מטלה חדשה', 'plus'], ['points', '<svg class="ico a-pulse" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="m12 3 2.700 5.600 6.100.8-4.500 4.200 1.100 6.100L12 16.800l-5.400 2.900 1.100-6.100-4.500-4.200 6.100-.8z"/></svg>', 'נקודות'], ['profile', '<svg class="ico a-bounce" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle class="fill" cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>', 'פרופיל']]
     .map(([k, ic, l, c]) => `<button class="tab ${c || ''}" data-act="go" data-to="${k}" ${cur === k ? 'aria-current="page"' : ''}><span class="ic" aria-hidden="true">${ic}</span><span>${l}</span></button>`).join('');
   renderGuide();
   if (focus) { const h = $('[data-focus]'); if (h) h.focus({ preventScroll: true }); $('#main').scrollTop = 0; }
@@ -655,7 +712,7 @@ document.addEventListener('click', (e) => {
     case 'g8': S.user = 'noa'; return go('admin');
   }
 });
-document.addEventListener('input', (e) => { if (e.target.id === 'ttl' && S.flow) { S.flow.title = e.target.value; const dup = S.tasks.some((t) => t.title === e.target.value.trim() && t.status !== 'done'); $('#dup').innerHTML = dup ? '<p class="muted" style="margin:8px 0 0">⚠ כבר יש מטלה פעילה בשם הזה. כדאי לבדוק בלוח לפני פרסום.</p>' : ''; } if (e.target.id === 'rn') S.rnote = e.target.value; });
+document.addEventListener('input', (e) => { if (e.target.id === 'ttl' && S.flow) { S.flow.title = e.target.value; const dup = S.tasks.some((t) => t.title === e.target.value.trim() && t.status !== 'done'); $('#dup').innerHTML = dup ? '<p class="muted" style="margin:8px 0 0"><svg class="ico a-wiggle" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></svg> כבר יש מטלה פעילה בשם הזה. כדאי לבדוק בלוח לפני פרסום.</p>' : ''; } if (e.target.id === 'rn') S.rnote = e.target.value; });
 document.addEventListener('change', (e) => {
   if (e.target.id === 'rec' && S.flow) S.flow.recur = Number(e.target.value);
   if (e.target.id === 'due' && S.flow) S.flow.due = Number(e.target.value);
