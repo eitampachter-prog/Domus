@@ -1,21 +1,34 @@
 import Providers from '../Providers.js';
+import Perks from '../Perks.js';
 import {features} from '../../../lib/features.js';
 export const dynamic='force-dynamic';
 import Link from 'next/link';
-import { Brand, Step } from '../../brand.js';
+import { ONBOARDING } from '../../art.js';
+import { Art, Brand, Step } from '../../brand.js';
 import { signUp } from '../actions.js';
 import AuthForm from '../AuthForm.js';
 
 export default async function SignUpPage() {
+  const flags = await features();
   return (
-    <main id="main">
+    <main id="main" className="auth">
       <Brand />
       <Step n={1} />
-      <h1>יוצרים חשבון ומתחילים</h1>
-      <p>עם חשבון אפשר להצטרף לדירה, לנהל מטלות ולצבור נקודות יחד עם השותפים.</p>
-      <Providers flags={await features()} />
-      <div className="box"><AuthForm action={signUp} isSignUp /></div>
-      <p className="center">כבר יש לכם חשבון? <Link className="touch-link" href="/auth/sign-in">להתחברות</Link></p>
+      <div className="auth-hero">
+        <Art svg={ONBOARDING} width={200} />
+        <h1>יוצרים חשבון ומתחילים</h1>
+        <p>עם חשבון אפשר להצטרף לדירה, לנהל מטלות ולצבור נקודות יחד עם השותפים. הכול בלי כסף, רק נקודות.</p>
+      </div>
+      <div className="auth-card">
+        <Providers flags={flags} />
+        {(flags.google || flags.apple) && <p className="divider"><span>או עם אימייל</span></p>}
+        <AuthForm action={signUp} isSignUp />
+      </div>
+      <Perks />
+      <div className="auth-switch">
+        <p>כבר יש לכם חשבון?</p>
+        <Link className="button secondary wide" href="/auth/sign-in">להתחברות</Link>
+      </div>
     </main>
   );
 }

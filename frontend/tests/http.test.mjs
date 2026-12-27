@@ -94,7 +94,7 @@ test('public provider flags, install assets and invitation handoff',async()=>{
   try {
     const html=await (await get('/auth/sign-in')).text();
     assert.match(html,/המשך עם .*?Google/);
-    assert.match(html,/<a[^>]*href="\/auth\/sign-up"[^>]*>הרשמה עם אימייל<\/a>/);
+    assert.match(html,/<a[^>]*href="\/auth\/sign-up"[^>]*>יוצרים חשבון בכמה שניות<\/a>/);
     assert.match(html,/Apple/);
     assert.match(html,/כניסה בקישור חד־פעמי/);
     assert.match(html,/manifest.webmanifest/);
