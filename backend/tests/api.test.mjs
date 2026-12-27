@@ -161,7 +161,16 @@ test('release and cancel follow ownership', async () => {
   assert.equal((await call('cal', 'POST', `/api/tasks/${id}/claim`)).status, 409);
 });
 
-const balanceOf = async (who) => (await call(who, 'GET', '/api/ledger')).body.balance;
+test('notes: a blank note is refused, housemates see the note in the task, outsiders get 404', async () => {
+  const id = await newTask('ann');
+  assert.equal((await call('ann', 'POST', `/api/tasks/${id}/note`, { note: '   ' })).status, 400);
+  assert.equal((await call('zed', 'POST', `/api/tasks/${id}/note`, { note: 'שלום' })).status, 404);
+  assert.equal((await call('ben', 'POST', `/api/tasks/${id}/note`, { note: 'הכלי במרפסת' })).status, 200);
+  const { body } = await call('ann', 'GET', `/api/tasks/${id}`);
+  assert.ok(body.events.some((e) => e.type === 'note' && e.note === 'הכלי במרפסת' && e.member_name));
+});
+
+const balanceOf = async (who) =>(await call(who, 'GET', '/api/ledger')).body.balance;
 
 test('verified completion credits the points once', async () => {
   const id = await newTask('ann');

@@ -72,6 +72,14 @@ export async function rotateCode() {
 export async function voteTask(form) { await transition(form, 'vote', 'voted'); }
 export async function shareTask(form) { await transition(form, 'share', 'updated'); }
 export async function joinTask(form) { await transition(form, 'join', 'updated'); }
+
+export async function addNote(form) {
+  await requireUser();
+  const id = idOf(form);
+  if (!id) redirect('/board');
+  const r = await api(`/tasks/${id}/note`, { method: 'POST', body: { note: text(form, 'note') } });
+  redirect(`/tasks/${id}?msg=${r.ok ? 'noted' : 'note_failed'}`);
+}
 export async function leaveTask(form) { await transition(form, 'leave', 'updated'); }
 
 export async function readAlerts(form) {
