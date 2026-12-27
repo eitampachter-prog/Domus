@@ -204,7 +204,7 @@ const REASON = 'לא רואים בבירור את האזור אחרי הניקו
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 function mkTask(o) {
-  return Object.assign({ status: 'open', claimer: null, helpers: [], votes: {}, waitDays: 0, recur: 0, dueDays: 0, human: false, photo: null, flagship: false, appealed: false, reviewer: null, note: '' }, o,
+  return Object.assign({ status: 'open', claimer: null, helpers: [], votes: {}, waitDays: 0, recur: 0, dueDays: 0, human: false, photo: null, flagship: false, appealed: false, reviewer: null, note: '', comments: [], area: '' }, o,
     { base: CAT[o.cat].pts[o.level] });
 }
 function fresh() {
@@ -220,6 +220,11 @@ function fresh() {
       mkTask({ id: 2, title: 'תשלום ארנונה', cat: 'bills', level: 1, pts: 20, status: 'claimed', by: 'noa', claimer: 'maya', dueDays: 2 }),
     ],
     nextId: 3,
+    tips: [
+      { id: 1, room: 'אמבטיה', title: 'ברז המים הראשי', text: 'מתחת לכיור במטבח. מסובבים עם כיוון השעון כדי לסגור.', by: 'maya' },
+      { id: 2, room: '', title: 'פינוי אשפה', text: 'ימי שני וחמישי בערב, הפח בכניסה לבניין.', by: 'itai' },
+    ],
+    nextTip: 3, delTip: null, tipForm: false,
     ledger: [
       { who: 'noa', delta: 20, text: 'ניקוי הסלון' },
       { who: 'maya', delta: 15, text: 'קניות לשבת' },
@@ -274,7 +279,7 @@ function createTask(o) {
 }
 function ensureFlagship(stage) {
   let f = flagship();
-  if (!f) { f = mkTask({ id: S.nextId++, title: FLAGSHIP, cat: 'cleaning', level: 2, by: 'noa', flagship: true, dueDays: 3 }); f.pts = f.base; S.tasks.unshift(f); }
+  if (!f) { f = mkTask({ id: S.nextId++, title: FLAGSHIP, cat: 'cleaning', level: 2, by: 'noa', flagship: true, dueDays: 3, area: 'אמבטיה' }); f.pts = f.base; S.tasks.unshift(f); }
   if (stage === 'claimed' && f.status === 'open') { f.status = 'claimed'; f.claimer = 'itai'; f.pts = offerParts(f).pts; }
   return f;
 }
@@ -317,6 +322,19 @@ const taskCard = (t) => `
 const vacationBanner = () => S.vacation[S.user] ? '<div class="banner" role="status"><svg class="ico a-swing" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M5 19C4 9 11 4 20 4c0 10-6 16-15 15z"/><path d="M5 19c3-6 6-8 10-10"/></svg> מצב חופשה פעיל: לא מגיעות אליכם התראות, בדיקות חדשות והצעות חדשות. מה שכבר לקחתם נשאר אצלכם.</div>' : '';
 
 /* ---------- screens ---------- */
+const ROOMS = ['', 'מטבח', 'אמבטיה', 'סלון', 'מרפסת'];
+function tipsFor(t) {
+  const list = t.area && ['open', 'claimed', 'rejected'].includes(t.status) ? S.tips.filter((x) => x.room === t.area) : [];
+  return list.length ? `<h2>טיפים על ${esc(t.area)}</h2>${list.map((x) => `<div class="card"><strong>${esc(x.title)}</strong><p class="muted" style="margin:4px 0 0">${esc(x.text)}</p></div>`).join('')}` : '';
+}
+function notesBox(t) {
+  return `<h2>הערות על המטלה</h2>
+    ${t.comments.length ? `<ul class="ledger">${t.comments.map((c) => `<li><span><strong>${esc(NAMES[c.by])}</strong>: ${esc(c.text)}</span></li>`).join('')}</ul>` : '<p class="muted">אין הערות עדיין.</p>'}
+    <label for="cn">הערה קצרה (עד 280 תווים)</label>
+    <input id="cn" type="text" maxlength="280" placeholder="למשל: הכלי במרפסת">
+    <button class="btn secondary" data-act="addNote">הוספת הערה</button>
+    <p class="muted" style="margin:6px 0 0">ההערה לא משנה ניקוד או סטטוס, ולא שולחת התראה.</p>`;
+}
 const screens = {
   welcome() {
     return `
@@ -533,7 +551,9 @@ const screens = {
       ${photo(t.photo ? 'תמונת לפני' : t.human ? 'מטלה מתבנית: בלי תמונה' : 'תמונה לדוגמה: לפני', CAT[t.cat].icon, t.photo)}
       <div class="card"><div class="muted">פורסמה על ידי ${esc(NAMES[t.by])}${t.claimer ? ' · נלקחה על ידי ' + esc(NAMES[t.claimer]) : ''}</div>
         <div class="muted">${CAT[t.cat].name} · רמה ${LEVEL[t.level]}</div></div>
-      ${a}`;
+      ${a}
+      ${tipsFor(t)}
+      ${notesBox(t)}`;
   },
   complete() {
     const t = task(S.param), p = S.after || (S.after = { step: 'photo' });
@@ -614,7 +634,28 @@ const screens = {
       <div role="group" aria-label="החלפת משתמש">
       ${IDS.map((k) => `<button class="opt" role="radio" aria-checked="${S.user === k}" data-act="user" data-u="${k}"><span class="grow">${esc(NAMES[k])}</span>${S.user === k ? '<span class="chip info">מחובר/ת</span>' : ''}</button>`).join('')}
       </div>
+      <h2>עוד בדירה</h2>
+      <button class="btn secondary" data-act="go" data-to="guide">מדריך הבית (${S.tips.length} טיפים)</button>
       <button class="btn secondary" data-act="go" data-to="admin">מסך ניהול למפתחים</button>`;
+  },
+  guide() {
+    const ideas = ['איפה ארון החשמל', 'קוד לדלת הכניסה לבניין'].filter((i) => !S.tips.some((x) => x.title === i));
+    return `
+      <button class="pill" data-act="go" data-to="profile" style="margin-bottom:8px">→ חזרה לפרופיל</button>
+      <h1 data-focus tabindex="-1">מדריך הבית</h1>
+      <p class="muted">מקום אחד לכל מה שטוב לדעת על הדירה. טיפ שמשויך לחדר מופיע גם בתוך מטלות של אותו חדר.</p>
+      <p class="banner" role="note">לא שומרים כאן סיסמאות וקודי כניסה, כי כל השותפים רואים את המדריך.</p>
+      ${S.tips.map((x) => `<div class="card"><div class="row between"><strong>${esc(x.title)}</strong>${x.room ? `<span class="chip info">${esc(x.room)}</span>` : ''}</div>
+        <p class="muted" style="margin:4px 0 8px">${esc(x.text)}</p>
+        ${S.delTip === x.id
+          ? `<p role="alert">למחוק את הטיפ "${esc(x.title)}"?</p><div class="row"><button class="btn small" data-act="delTip" data-id="${x.id}">כן, למחוק</button><button class="btn small secondary" data-act="cancelDel">ביטול</button></div>`
+          : `<button class="btn small secondary" data-act="askDel" data-id="${x.id}">מחיקה</button>`}</div>`).join('')}
+      ${S.tipForm ? `<div class="card"><label for="tt">כותרת</label><input id="tt" type="text" maxlength="60">
+        <label for="tx">הטיפ</label><input id="tx" type="text" maxlength="300">
+        <label for="tr">חדר (לא חובה)</label><select id="tr">${ROOMS.map((r) => `<option value="${r}">${r || 'ללא חדר'}</option>`).join('')}</select>
+        <button class="btn" data-act="saveTip">שמירה</button><button class="btn secondary" data-act="tipForm">ביטול</button></div>`
+        : `<button class="btn" data-act="tipForm">הוספת טיפ</button>`}
+      ${ideas.length && !S.tipForm ? `<h2>רעיונות לטיפים</h2><div class="row wrap">${ideas.map((i) => `<button class="pill" data-act="idea" data-t="${esc(i)}">${esc(i)}</button>`).join('')}</div>` : ''}`;
   },
   admin() {
     const done = S.tasks.filter((t) => t.status === 'done').length, appeals = S.tasks.filter((t) => t.appealed).length;
@@ -659,7 +700,7 @@ function cameraHtml(kind) {
 function render(focus = true) {
   $('#main').innerHTML = screens[S.screen]() + (S.toast ? `<div class="toast" role="status">${esc(S.toast)}</div>` : '');
   const bare = S.screen === 'welcome' || S.screen === 'join';
-  const cur = { home: 'home', board: 'board', task: 'board', new: 'new', complete: 'board', review: 'home', notes: 'home', points: 'points', profile: 'profile', admin: 'profile' }[S.screen];
+  const cur = { home: 'home', board: 'board', task: 'board', new: 'new', complete: 'board', review: 'home', notes: 'home', points: 'points', profile: 'profile', admin: 'profile', guide: 'profile' }[S.screen];
   $('#tabbar').hidden = bare;
   $('#tabbar').innerHTML = [['home', '<svg class="ico a-bounce" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M5 10v10h14V10l-7-6z"/><path d="M3 11l9-8 9 8M10 20v-6h4v6"/></svg>', 'בית'], ['board', '<svg class="ico a-wiggle" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect class="fill" x="5" y="5" width="14" height="16" rx="3"/><path d="M9 3h6v4H9zM9 12h6M9 16h4"/></svg>', 'לוח מטלות'], ['new', '<svg class="ico a-spin" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>', 'מטלה חדשה', 'plus'], ['points', '<svg class="ico a-pulse" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="m12 3 2.700 5.600 6.100.8-4.500 4.200 1.100 6.100L12 16.800l-5.400 2.900 1.100-6.100-4.500-4.200 6.100-.8z"/></svg>', 'נקודות'], ['profile', '<svg class="ico a-bounce" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle class="fill" cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>', 'פרופיל']]
     .map(([k, ic, l, c]) => `<button class="tab ${c || ''}" data-act="go" data-to="${k}" ${cur === k ? 'aria-current="page"' : ''}><span class="ic" aria-hidden="true">${ic}</span><span>${l}</span></button>`).join('');
@@ -688,6 +729,7 @@ const SCENARIOS = [
   ['6. מצלמה חסומה', 'מה רואים כשאין הרשאה למצלמה', 'g6'],
   ['7. מצב חופשה והתראות', 'מאיה יוצאת לחופשה', 'g7'],
   ['8. מסך ניהול', 'מדדים, תקלות, בונוס ותקציב AI', 'g8'],
+  ['9. מדריך הבית והערות', 'טיפ שמשויך לחדר מופיע במטלה, והערה קצרה על מטלה', 'g9'],
 ];
 function renderGuide() {
   $('#steps').innerHTML = SCENARIOS.map(([t, d, k]) => `<li><strong>${t}</strong><div class="muted">${d}</div>
@@ -719,7 +761,7 @@ document.addEventListener('click', (e) => {
     }
     case 'publish': {
       const f = S.flow, sug = f.sug, title = (f.title || '').trim() || sug.title;
-      const t = createTask({ id: S.nextId, title, cat: sug.cat, level: f.level, by: me, recur: f.recur, dueDays: f.due, photo: f.photo && f.photo.url, flagship: !flagship() && title === FLAGSHIP });
+      const t = createTask({ id: S.nextId, title, cat: sug.cat, level: f.level, by: me, recur: f.recur, dueDays: f.due, photo: f.photo && f.photo.url, flagship: !flagship() && title === FLAGSHIP, area: !flagship() && title === FLAGSHIP ? 'אמבטיה' : '' });
       S.flow = null; S.screen = 'task'; S.param = t.id; say('המטלה פורסמה בלוח'); return render();
     }
     case 'vote': { const t = task(S.param); t.votes[me] = Number(d.v); notify([t.by], `${NAMES[me]} הצביע/ה על הניקוד של "${t.title}"`); say('ההצבעה נשמרה'); return render(false); }
@@ -764,6 +806,22 @@ document.addEventListener('click', (e) => {
     case 'g6': S.user = 'noa'; S.flow = { step: 'denied' }; S.screen = 'new'; S.param = null; return render();
     case 'g7': S.user = 'maya'; S.vacation.maya = true; return go('profile');
     case 'g8': S.user = 'noa'; return go('admin');
+    case 'g9': { const f = ensureFlagship('open'); S.user = 'itai'; return go('task', f.id); }
+    case 'addNote': {
+      const t = task(S.param), v = ($('#cn') ? $('#cn').value : '').trim();
+      if (!v) { say('הערה ריקה לא נשמרת'); return render(false); }
+      t.comments.push({ by: me, text: v.slice(0, 280) }); S.activity.unshift(`${NAMES[me]} הוסיף/ה הערה על "${t.title}"`); say('ההערה נשמרה'); return render(false);
+    }
+    case 'tipForm': S.tipForm = !S.tipForm; return render(false);
+    case 'saveTip': {
+      const title = $('#tt').value.trim(), text = $('#tx').value.trim();
+      if (!title || !text) { say('צריך כותרת וטיפ'); return render(false); }
+      S.tips.push({ id: S.nextTip++, room: $('#tr').value, title, text, by: me }); S.tipForm = false; say('הטיפ נשמר'); return render(false);
+    }
+    case 'idea': S.tipForm = true; render(false); $('#tt').value = d.t; return $('#tx').focus();
+    case 'askDel': S.delTip = Number(d.id); return render(false);
+    case 'cancelDel': S.delTip = null; return render(false);
+    case 'delTip': S.tips = S.tips.filter((x) => x.id !== Number(d.id)); S.delTip = null; say('הטיפ נמחק'); return render(false);
   }
 });
 document.addEventListener('input', (e) => { if (e.target.id === 'ttl' && S.flow) { S.flow.title = e.target.value; const dup = S.tasks.some((t) => t.title === e.target.value.trim() && t.status !== 'done'); $('#dup').innerHTML = dup ? '<p class="muted" style="margin:8px 0 0"><svg class="ico a-wiggle" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></svg> כבר יש מטלה פעילה בשם הזה. כדאי לבדוק בלוח לפני פרסום.</p>' : ''; } if (e.target.id === 'rn') S.rnote = e.target.value; });
