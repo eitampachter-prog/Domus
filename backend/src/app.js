@@ -6,6 +6,7 @@ import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { CATEGORIES, COMPLEXITIES, pointsFor, withinOneLevel } from './points.js';
 import { achievementsFor } from './achievements.js';
+import { LOSER_PENALTY, WINNER_BONUS, standings } from './monthly.js';
 import { MAX_PHOTO_BYTES, fromBytea, sniffMime, toHex } from './photo.js';
 
 const MAX_UNRELATED_PER_HOUR = 5;
@@ -165,10 +166,17 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
   });
 
   // ---- dashboard, board, ledger, activity -------------------------------------------
-  const balances = (hid) => sql`
-    SELECT m.id, m.name, m.is_admin, (m.opening_balance + COALESCE(SUM(l.points), 0))::int AS balance
-    FROM members m LEFT JOIN points_ledger l ON l.member_id = m.id
-    WHERE m.household_id = ${hid} GROUP BY m.id ORDER BY balance DESC, m.name`;
+  // A member's balance is this month's score (see monthly.js).
+  const leaderboard = async (hid) => {
+    const [members, earned, [now]] = await Promise.all([
+      sql`SELECT id, name, is_admin, opening_balance,
+        to_char(created_at AT TIME ZONE 'Asia/Jerusalem', 'YYYY-MM') AS joined FROM members WHERE household_id = ${hid}`,
+      sql`SELECT l.member_id, to_char(l.created_at AT TIME ZONE 'Asia/Jerusalem', 'YYYY-MM') AS month, sum(l.points)::int AS points
+        FROM points_ledger l JOIN members m ON m.id = l.member_id WHERE m.household_id = ${hid} GROUP BY 1, 2`,
+      sql`SELECT to_char(now() AT TIME ZONE 'Asia/Jerusalem', 'YYYY-MM') AS month`,
+    ]);
+    return standings(members, earned, now.month);
+  };
   const activity = (hid, limit) => sql`
     SELECT e.id, e.type, e.note, e.created_at, e.task_id, m.name AS member_name, t.title AS task_title
     FROM events e LEFT JOIN members m ON m.id = e.member_id LEFT JOIN tasks t ON t.id = e.task_id
@@ -176,8 +184,8 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
 
   api.get('/dashboard', member, async (c) => {
     const me = c.get('me');
-    const [members, open, events, [review], alerts, scheduled] = await Promise.all([
-      balances(me.household_id),
+    const [{ members, month, last }, open, events, [review], alerts, scheduled] = await Promise.all([
+      leaderboard(me.household_id),
       tasksOf(me.household_id, { status: 'open', limit: 5 }),
       activity(me.household_id, 5),
       sql`SELECT count(*)::int AS n FROM tasks WHERE household_id = ${me.household_id} AND status = 'needs_review' AND claimed_by <> ${me.id}
@@ -192,7 +200,7 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
     ]);
     const flags=await experiments.features();
     const [person]=await sql`SELECT preferences,vacation_until >= (now() AT TIME ZONE 'Asia/Jerusalem')::date AS away FROM members WHERE id=${me.id}`;
-    return c.json({ me, members, open, events, flags, preferences:flags.preferences?person.preferences:{}, alerts:flags.alerts&&!(flags.vacation&&person.away)?alerts:[], scheduled, developer: platformAdmins.has(c.get('userId')), toReview: review.n });
+    return c.json({ me, members, month, lastMonth: last, stakes: { bonus: WINNER_BONUS, penalty: LOSER_PENALTY }, open, events, flags, preferences:flags.preferences?person.preferences:{}, alerts:flags.alerts&&!(flags.vacation&&person.away)?alerts:[], scheduled, developer: platformAdmins.has(c.get('userId')), toReview: review.n });
   });
 
   api.get('/tasks', member, async (c) => {
@@ -228,23 +236,25 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
 
   api.get('/ledger', member, async (c) => {
     const me = c.get('me');
-    // The balance includes the entire ledger, even when only the latest 100 entries are visible.
-    const [summary, entries] = await sql.transaction([
-      sql`SELECT m.opening_balance AS opening, count(l.id)::int AS count,
-          m.opening_balance + coalesce(sum(l.points), 0) AS balance
-        FROM members m LEFT JOIN points_ledger l ON l.member_id = m.id
-        WHERE m.id = ${me.id} GROUP BY m.id`,
+    // The balance includes every entry of the month, even when only the latest 100 are visible.
+    const [board, [counts], entries] = await Promise.all([
+      leaderboard(me.household_id),
+      sql`SELECT count(*)::int AS count, count(*) FILTER (WHERE created_at >=
+          date_trunc('month', now() AT TIME ZONE 'Asia/Jerusalem') AT TIME ZONE 'Asia/Jerusalem')::int AS "monthCount"
+        FROM points_ledger WHERE member_id = ${me.id}`,
       sql`SELECT l.id, l.points, l.created_at, t.id AS task_id, t.title FROM points_ledger l
-        JOIN tasks t ON t.id = l.task_id WHERE l.member_id = ${me.id} ORDER BY l.id DESC LIMIT 100`,
-    ], { readOnly: true, isolationLevel: 'RepeatableRead' });
-    const { opening, count, balance } = summary[0];
-    return c.json({ opening, count, balance: Number(balance), entries });
+        JOIN tasks t ON t.id = l.task_id WHERE l.member_id = ${me.id} AND l.created_at >=
+          date_trunc('month', now() AT TIME ZONE 'Asia/Jerusalem') AT TIME ZONE 'Asia/Jerusalem'
+        ORDER BY l.id DESC LIMIT 100`,
+    ]);
+    const { opening, carry, balance, rank } = board.members.find((m) => m.id === me.id);
+    return c.json({ month: board.month, opening, carry, balance, rank, ...counts, entries });
   });
 
   api.get('/activity', member, async (c) => {
     const hid = c.get('me').household_id;
     const [members, events, done] = await Promise.all([
-      balances(hid),
+      leaderboard(hid).then(board => board.members),
       activity(hid, 50),
       sql`SELECT person AS member_id, count(DISTINCT tasks.id)::int AS n FROM tasks
           CROSS JOIN LATERAL unnest(array_prepend(claimed_by,helpers)) AS person
