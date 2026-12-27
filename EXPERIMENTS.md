@@ -7,6 +7,10 @@ existing photo, so allow for a table rewrite and test on a database branch.
 The ledger now permits one row per participant per task. Do not roll back to
 a single-recipient schema after shared awards without reconciling those rows.
 
+- Points are fixed by chore type and complexity (spec.md 5.1, 6). Migration
+  010 turns the waiting bonus and the price votes off for every home,
+  including chores already waiting. The next item describes both only for a
+  platform admin who turns them on in /admin.
 - Apply migration 007 after 006. Unclaimed time is a proxy for demand.
   Each full 14 days adds 5% of base, capped at 20%. Recurring tasks carry
   up to 7 whole waiting days per completed occurrence (56 total). Pickup in
