@@ -25,7 +25,7 @@ const AMOUNT = { few: 'מעט', some: 'בינונית', many: 'הרבה' };
 const TIPS = ['צלמו באור טוב, בלי לכוון אל מקור אור', 'התקרבו עד שרואים בבירור מה צריך לעשות', 'כללו בפריים את כל האזור הרלוונטי'];
 
 export default function NewTaskFlow({flags}) {
-  // photo | analyzing | upload_failed | retake | confirm
+  // photo | nophoto | analyzing | upload_failed | retake | confirm
   const [duplicate, setDuplicate] = useState(null);
   const [step, setStep] = useState('photo');
   const [error, setError] = useState('');
@@ -90,7 +90,7 @@ export default function NewTaskFlow({flags}) {
     setBusy(true);
     setError('');
     const form = new FormData(e.currentTarget);
-    const r = await publishTask({ title, category, complexity, photoId: photo.id,
+    const r = await publishTask({ title, category, complexity, ...(step === 'nophoto' ? { noPhoto: true } : { photoId: photo.id }),
       dueOn: form.get('due'), repeatDays: Number(form.get('repeat')),
       confirmDuplicate: form.has('confirm') ? duplicate : null });
     setDuplicate(r.duplicate ?? null);
@@ -110,7 +110,38 @@ export default function NewTaskFlow({flags}) {
           <p>צלמו את המצב הקיים (או את המסמך או הצורך). ה־AI יציע סוג מטלה, מורכבות וניקוד, ואתם תאשרו. הוא מיועד לתמונות של מטלות בית בלבד.</p>
           <ul className="tips">{TIPS.map((t) => <li key={t}>{t}</li>)}</ul>
           {picker('צילום במצלמה')}
+          <p>מטלה שאין מה לצלם, כמו קניות או תשלום חשבון?</p>
+          <button type="button" className="secondary" onClick={() => { setError(''); setStep('nophoto'); }}>פרסום בלי תמונה</button>
         </section>
+      )}
+      {step === 'nophoto' && (
+        <form onSubmit={publish} className="new">
+          <h2 ref={heading} tabIndex={-1}>פרסום בלי תמונה</h2>
+          <p className="notice">בלי תמונה אין הערכה של ה־AI, ולכן אתם בוחרים את הרמה. אחרי הביצוע, שותף אחר בודק את ההגשה (למשל תמונת קבלה).</p>
+          <label>שם המטלה <input value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={120} placeholder="למשל: קניות שבועיות בסופר" /></label>
+          <label>קטגוריה
+            <select value={category} onChange={(e) => setCategory(e.target.value)}>
+              {Object.entries(CATEGORIES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            </select>
+          </label>
+          <label>מורכבות
+            <select value={complexity} onChange={(e) => setComplexity(e.target.value)}>
+              {LEVELS.map((k) => <option key={k} value={k}>{COMPLEXITY[k]}</option>)}
+            </select>
+          </label>
+          {flags.deadlines&&<label>תאריך יעד (רשות)<input type="date" name="due" /></label>}
+          {flags.recurrence&&<label>חזרה לאחר השלמה<select name="repeat">
+            <option value="0">חד־פעמית</option>
+            {[1,7,14,30].map(d => <option key={d} value={d}>{d === 1 ? 'אחרי יום' : `אחרי ${d} ימים`}</option>)}
+          </select></label>}
+          {duplicate && <div className="notice" role="alert">
+            <a href={`/tasks/${duplicate}`} target="_blank" rel="noreferrer">כבר יש מטלה עם אותה כותרת. לצפייה במטלה</a>
+            <label><input required type="checkbox" name="confirm" /> זו מטלה נוספת</label>
+          </div>}
+          <p className="big" role="status">ניקוד בסיסי: <strong><Icon name="bolt" /> {points} נק׳</strong></p>
+          <button disabled={busy}>{busy ? 'מפרסמים…' : 'פרסום ללוח'}</button>
+          <button type="button" className="secondary" onClick={() => { setError(''); setStep('photo'); }}>חזרה לצילום</button>
+        </form>
       )}
       {step === 'upload_failed' && (
         <section aria-labelledby="s3">

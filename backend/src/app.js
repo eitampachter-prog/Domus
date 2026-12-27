@@ -355,17 +355,22 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
     const body = await c.req.json().catch(() => ({}));
     const title = clean(body.title, 120);
     if (!title || !CATEGORIES.includes(body.category) || !COMPLEXITIES.includes(body.complexity)) return fail(c, 400, 'invalid');
-    const photo = await loadPhoto(me.household_id, body.photoId);
-    if (!photo || photo.uploaded_by !== me.id) return fail(c, 400, 'photo_required');
-    const [used] = await sql`SELECT 1 FROM tasks WHERE before_photo_id = ${photo.id} OR after_photo_id = ${photo.id}`;
-    if (used) return fail(c, 400, 'photo_used');
-    // Points come from the AI estimate the user may move one level, so the photo must have been analysed.
-    if (!photo.analysis) return fail(c, 400, 'analysis_required');
-    if (photo.analysis?.unrelated) return fail(c, 400, 'not_a_chore');
-    // A photo the AI could not read must be retaken, so the client cannot publish around that screen.
-    if (photo.analysis?.retake) return fail(c, 400, 'retake_required');
-    // The AI suggestion was stored with the photo, so the client cannot invent one.
-    if (photo.analysis && !withinOneLevel(photo.analysis.complexity, body.complexity)) return fail(c, 400, 'too_far_from_suggestion');
+    // A chore with no before photo (shopping, bills, a small errand). There is no AI estimate, so the
+    // member picks the level, and the finished chore always goes to a human reviewer (see /submit).
+    const noPhoto = body.noPhoto === true;
+    const photo = noPhoto ? null : await loadPhoto(me.household_id, body.photoId);
+    if (!noPhoto) {
+      if (!photo || photo.uploaded_by !== me.id) return fail(c, 400, 'photo_required');
+      const [used] = await sql`SELECT 1 FROM tasks WHERE before_photo_id = ${photo.id} OR after_photo_id = ${photo.id}`;
+      if (used) return fail(c, 400, 'photo_used');
+      // Points come from the AI estimate the user may move one level, so the photo must have been analysed.
+      if (!photo.analysis) return fail(c, 400, 'analysis_required');
+      if (photo.analysis?.unrelated) return fail(c, 400, 'not_a_chore');
+      // A photo the AI could not read must be retaken, so the client cannot publish around that screen.
+      if (photo.analysis?.retake) return fail(c, 400, 'retake_required');
+      // The AI suggestion was stored with the photo, so the client cannot invent one.
+      if (photo.analysis && !withinOneLevel(photo.analysis.complexity, body.complexity)) return fail(c, 400, 'too_far_from_suggestion');
+    }
     const points = pointsFor(body.category, body.complexity);
     const flags=await experiments.features();
     if((body.repeatDays&&!flags.recurrence)||(body.dueOn&&!flags.deadlines))return fail(c,403,'disabled');
@@ -375,16 +380,17 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
         (due && (!/^\d{4}-\d{2}-\d{2}$/.test(due) || !Number.isFinite(Date.parse(due)) ||
           new Date(due).toISOString().slice(0,10) !== due || due < new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Jerusalem'}).format())))
       return fail(c, 400, 'invalid_schedule');
+    const photoId = photo?.id ?? null;
     const [duplicate] = await sql`SELECT t.id,t.before_photo_id FROM tasks t
       WHERE t.household_id=${me.household_id} AND t.status NOT IN ('completed','cancelled')
-        AND (lower(trim(t.title))=lower(${title}) OR t.before_photo_id IN (
+        AND (lower(trim(t.title))=lower(${title}) OR (${photoId}::uuid IS NOT NULL AND t.before_photo_id IN (
           SELECT p.id FROM photos p WHERE p.household_id=${me.household_id}
-            AND p.fingerprint=(SELECT fingerprint FROM photos WHERE id=${photo.id})))
+            AND p.fingerprint=(SELECT fingerprint FROM photos WHERE id=${photoId}))))
       ORDER BY t.id DESC LIMIT 1`;
-    if (duplicate?.before_photo_id === photo.id) return fail(c,409,'photo_used');
+    if (photo && duplicate?.before_photo_id === photo.id) return fail(c,409,'photo_used');
     if (flags.duplicates && duplicate && duplicate.id !== body.confirmDuplicate) return c.json({error:'duplicate', duplicate:duplicate.id},409);
     const [task] = await sql`INSERT INTO tasks (title, category, complexity, points, published_by, household_id, area, before_photo_id, repeat_days, due_on, demand_bonus)
-      VALUES (${title}, ${body.category}, ${body.complexity}, ${points}, ${me.id}, ${me.household_id}, ${clean(photo.analysis?.area ?? body.area, 40) || null}, ${photo.id}, ${repeat}, ${due}, (SELECT demand_bonus FROM offer_settings)) ON CONFLICT (before_photo_id) DO NOTHING RETURNING id`;
+      VALUES (${title}, ${body.category}, ${body.complexity}, ${points}, ${me.id}, ${me.household_id}, ${clean(photo?.analysis?.area ?? body.area, 40) || null}, ${photoId}, ${repeat}, ${due}, (SELECT demand_bonus FROM offer_settings)) ON CONFLICT (before_photo_id) DO NOTHING RETURNING id`;
     if (!task) return fail(c, 409, 'photo_used');
     await log(me.household_id, task.id, me.id, 'published');
     return c.json({ id: task.id }, 201);

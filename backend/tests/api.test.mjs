@@ -665,3 +665,31 @@ test('concurrent submissions cannot assign the same after photo to two tasks', a
   assert.deepEqual(results.map(({ status }) => status).sort(), [200, 400]);
   assert.equal(results.find(({ status }) => status === 400).body.error, 'photo_used');
 });
+
+test('a chore can be published without a photo and is checked by a person', async () => {
+  const publish = (who, body) => call(who, 'POST', '/api/tasks', body);
+  assert.equal((await publish('ann', { title: '', category: 'shopping', complexity: 'medium', noPhoto: true })).status, 400);
+  assert.equal((await publish('ann', { title: 'קניות', category: 'nope', complexity: 'medium', noPhoto: true })).status, 400);
+  assert.equal((await publish('lonely', { title: 'קניות', category: 'shopping', complexity: 'medium', noPhoto: true })).status, 403);
+
+  const title = `קניות ללא תמונה ${run}`;
+  const made = await publish('ann', { title, category: 'shopping', complexity: 'high', noPhoto: true });
+  assert.equal(made.status, 201);
+  const path = `/api/tasks/${made.body.id}`;
+  const task = (await call('ben', 'GET', path)).body.task;
+  assert.equal(task.before_photo_id, null);
+  assert.equal(task.points, 25);
+  // The same title is flagged unless the member confirms it, and a second no-photo chore does not collide on photos.
+  assert.equal((await publish('ann', { title, category: 'shopping', complexity: 'high', noPhoto: true })).status, 409);
+  assert.equal((await publish('ann', { title, category: 'shopping', complexity: 'high', noPhoto: true, confirmDuplicate: made.body.id })).status, 201);
+
+  assert.equal((await call('ben', 'POST', path + '/claim')).status, 200);
+  const submitted = await call('ben', 'POST', path + '/submit', { photoId: await photoFor('ben') });
+  assert.equal(submitted.status, 200);
+  assert.equal(submitted.body.verdict, 'uncertain');
+  assert.equal(submitted.body.task.status, 'needs_review');
+  const before = await balanceOf('ben');
+  assert.equal((await call('ben', 'POST', path + '/review', { decision: 'approve' })).status, 409);
+  assert.equal((await call('ann', 'POST', path + '/review', { decision: 'approve' })).status, 200);
+  assert.equal(await balanceOf('ben'), before + 25);
+});
