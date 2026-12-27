@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { api } from '../../../../lib/api.js';
 import { when, CATEGORIES, COMPLEXITY } from '../../../../lib/labels.js';
 import Appeal from '../../../Appeal.js';
-import { voteTask, shareTask, joinTask, leaveTask, cancelTask, claimTask, releaseTask, reviewTask, addNote } from '../../../actions.js';
+import { voteTask, shareTask, joinTask, leaveTask, cancelTask, claimTask, releaseTask, reviewTask, deletePhoto, addNote } from '../../../actions.js';
 import { Events, Flash, Photo, Points, StatusChip } from '../../../components.js';
 import { RoomTips } from '../../../RoomTips.js';
 
@@ -20,15 +20,28 @@ function Act({ id, action, children, secondary, extra }) {
   );
 }
 
+function DeletePhoto({ taskId, photoId, what }) {
+  return (
+    <form action={deletePhoto} className="inline">
+      <input type="hidden" name="id" value={taskId} />
+      <input type="hidden" name="photoId" value={photoId} />
+      <button className="secondary">מחיקת {what}</button>
+    </form>
+  );
+}
+
 export default async function TaskPage({ params, searchParams }) {
   const { id } = await params;
   const { msg } = await searchParams;
   const r = await api(`/tasks/${/^\d{1,9}$/.test(id) ? id : 0}`);
   if (!r.ok) notFound();
-  const { task: t, events, me, selfClaim } = r.data;
+  const { task: t, events, me, selfClaim, ownPhotoIds = [] } = r.data;
   const notes = events.filter((e) => e.type === 'note');
   const mine = t.claimed_by === me.id;
   const publisher = t.published_by === me.id;
+  // A photo can be deleted by whoever uploaded it, once the chore is closed.
+  const closed = ['completed', 'cancelled'].includes(t.status);
+  const canDelete = (photoId) => closed && Boolean(photoId) && ownPhotoIds.includes(photoId);
   // The arbiter decides a dispute. With no arbiter, anyone but the person who did the chore may.
   const helping = t.helpers?.includes(me.id);
   const participants = [t.claimed_by_name, ...(t.helper_names ?? [])];
@@ -91,9 +104,12 @@ export default async function TaskPage({ params, searchParams }) {
       </section>}
       {['open', 'claimed', 'rejected'].includes(t.status) && <RoomTips area={t.area} />}
       <div className="photos compare">
-        <figure><Photo id={t.before_photo_id} alt="תמונת לפני הביצוע" /><figcaption>לפני הביצוע</figcaption></figure>
-        <figure><Photo id={t.after_photo_id} alt="תמונת אחרי הביצוע" />{t.after_photo_id && <figcaption>אחרי הביצוע</figcaption>}</figure>
+        <figure><Photo id={t.before_photo_id} alt="תמונת לפני הביצוע" /><figcaption>לפני הביצוע</figcaption>
+          {canDelete(t.before_photo_id) && <DeletePhoto taskId={t.id} photoId={t.before_photo_id} what="תמונת לפני" />}</figure>
+        <figure><Photo id={t.after_photo_id} alt="תמונת אחרי הביצוע" />{t.after_photo_id && <figcaption>אחרי הביצוע</figcaption>}
+          {canDelete(t.after_photo_id) && <DeletePhoto taskId={t.id} photoId={t.after_photo_id} what="תמונת אחרי" />}</figure>
       </div>
+      {closed && ownPhotoIds.length > 0 && <p>אפשר למחוק את התמונות שהעליתם. הנקודות וההיסטוריה של המטלה נשארות.</p>}
 
       <div className="actions">
         {t.status === 'open' && !t.scheduled && (!publisher || selfClaim) && <Act id={t.id} action={claimTask}>לקחת משימה</Act>}
