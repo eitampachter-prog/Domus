@@ -4,18 +4,17 @@ import {useRouter} from 'next/navigation';
 import {pilotAction} from './actions.js';
 import {CATEGORIES} from '../lib/labels.js';
 
-export default function Pilot({data,code,templates=false,board=false,tasks=[],me}){
+export default function Pilot({data,templates=false,board=false,tasks=[],me}){
   const router=useRouter();
-  const [busy,setBusy]=useState(false),[msg,set]=useState(''),[link,url]=useState('');
+  const [busy,setBusy]=useState(false),[msg,set]=useState('');
   const [installation,promptInstall]=useState(null);
   useEffect(()=>{
-    if(code)url(location.origin+'/invite/'+code);
     if(!data.options.pwa||!('serviceWorker' in navigator))return;
     const handle=e=>{e.preventDefault();promptInstall(e);};
     window.addEventListener('beforeinstallprompt',handle);
     navigator.serviceWorker.register('/sw.js').catch(()=>{});
     return ()=>window.removeEventListener('beforeinstallprompt',handle);
-  },[code,data.options.pwa]);
+  },[data.options.pwa]);
   const o=data.options;
   async function send(key,body){
     if(busy)return;
@@ -62,7 +61,6 @@ export default function Pilot({data,code,templates=false,board=false,tasks=[],me
         <button disabled={busy}>הצעת החלפה</button></form>:<p>אין כרגע זוג מטלות אישיות מתאים להחלפה.</p>}{status}</details>;
   }
   return <section className="box"><h2>הגדרות אישיות</h2>
-    {o.invites&&link&&<p><a className="touch-link" target="_blank" rel="noreferrer" href={'https://wa.me/?text='+encodeURIComponent('הצטרפו לבית שלנו ב־Domus '+link)}>שיתוף הזמנה בוואטסאפ</a></p>}
     {o.preferences&&<details><summary>העדפות למטלות</summary>
       <form onSubmit={e=>{e.preventDefault();send('preferences',Object.fromEntries([...new FormData(e.currentTarget)].map(([k,v])=>[k,+v])));}}>
         {Object.entries(CATEGORIES).map(([k,v])=><label key={k}>{v}<select name={k} defaultValue={data.preferences[k]||0}><option value="0">אדיש</option><option value="1">מעדיף</option><option value="-1">מעדיף להימנע</option></select></label>)}

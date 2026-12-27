@@ -5,6 +5,8 @@ import { requireMe, requireUser } from '../../../lib/session.js';
 import { renameMe, rotateCode } from '../../actions.js';
 import { signOut } from '../../auth/actions.js';
 import { Flash } from '../../components.js';
+import InviteLink from '../../InviteLink.js';
+import { features } from '../../../lib/features.js';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,13 +15,14 @@ export default async function Settings({ searchParams }) {
   const me = await requireMe();
   const user = await requireUser();
   const { msg } = await searchParams;
+  const { invites } = await features();
   const [{ data }, dash] = await Promise.all([api('/household'), api('/dashboard')]);
   const balance = dash.data.members.find((m) => m.id === me.id)?.balance ?? 0;
   return (
     <>
       <h1 className="sr">פרופיל והגדרות הבית</h1>
       <Flash code={msg} />
-      {pilot.ok&&<Pilot data={pilot.data} code={data.household.invite_code}/> }
+      {pilot.ok&&<Pilot data={pilot.data}/> }
       <section aria-labelledby="prof" className="box">
         <div className="who">
           <span className="av" aria-hidden="true">{me.name[0]}</span>
@@ -45,6 +48,7 @@ export default async function Settings({ searchParams }) {
           ))}
         </ul>
         <p>קוד הזמנה לשותפים חדשים: <strong className="code" dir="ltr">{data.household.invite_code}</strong></p>
+        {invites && <InviteLink code={data.household.invite_code} />}
         {me.is_admin && <form action={rotateCode}><button className="soft">החלפת קוד ההזמנה</button></form>}
       </section>
       <section aria-labelledby="pts" className="box row amber">
