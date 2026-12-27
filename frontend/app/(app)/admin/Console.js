@@ -114,7 +114,7 @@ export default function Console({initial,request,demo=false}) {
       {data.switches&&<section><h2>אפשרויות ניסוי לכל הבתים</h2>
         <p>כניסה דרך ספקים והתראות דורשות הגדרה חיצונית. מתגי כניסה משנים את תצוגת הכפתורים בלבד.</p>
         {Object.entries(features).map(([id,label])=>{
-          const enabled=data.switches[id]??!['google','apple','magic','push','votes'].includes(id);
+          const enabled=data.switches[id]??!['google','apple','magic','push'].includes(id);
           return <div className="opLine" key={id}><strong>{label}</strong>
             <button disabled={busy} aria-pressed={enabled} onClick={()=>update(days,{action:'switch',id,enabled:!enabled},'לשנות את ההגדרה לכל הבתים?')}>{enabled?'פעיל · כיבוי':'כבוי · הפעלה'}</button></div>;
         })}</section>}
