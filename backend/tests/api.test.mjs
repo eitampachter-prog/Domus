@@ -532,8 +532,10 @@ test('pilot: preferences, vacation, feedback, feature guards and controlled temp
   await change('switch',{id:'push',enabled:true});
   assert.equal((await pilot('push',{endpoint:'invalid'})).status,400);
   await change('switch',{id:'push',enabled:false});
-  const guarded=await call('ben','POST','/api/admin/switch',{id:'google',enabled:true},admin);
+  const guarded=await call('ben','POST','/api/admin/switch',{id:'google',enabled:false},admin);
   assert.equal(guarded.status,403);
+  assert.equal((await call(null,'GET','/features')).body.google,true);
+  await change('switch',{id:'google',enabled:false});
   assert.equal((await call(null,'GET','/features')).body.google,false);
   await change('switch',{id:'google',enabled:true});
   assert.equal((await call(null,'GET','/features')).body.google,true);
