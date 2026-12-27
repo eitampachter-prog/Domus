@@ -27,6 +27,7 @@ export default function CompleteFlow({ task }) {
       setState({ step: 'result', result: r });
     } catch (err) {
       setError(err.message === 'ai_unavailable' ? 'האימות לא זמין כרגע. אפשר לנסות שוב מאוחר יותר.'
+        : err.message === 'ai_paused' ? 'נשלחו כמה תמונות שלא קשורות למטלות, ולכן הבדיקה בהפסקה קצרה. המטלה נשארת אצלכם, ואפשר לנסות שוב בעוד שעה.'
         : err.message === 'not_allowed' ? 'אי אפשר להגיש את המטלה כרגע. ייתכן שמישהו כבר טיפל בה.' : uploadError(err));
       setState({ step: 'photo' });
     } finally {

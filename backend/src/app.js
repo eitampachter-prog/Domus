@@ -8,6 +8,7 @@ import { CATEGORIES, COMPLEXITIES, pointsFor, withinOneLevel } from './points.js
 import { achievementsFor } from './achievements.js';
 import { MAX_PHOTO_BYTES, fromBytea, sniffMime, toHex } from './photo.js';
 
+const MAX_UNRELATED_PER_HOUR = 5;
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newCode = () => Array.from({ length: 6 }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join('');
 const clean = (value, max) => String(value ?? '').trim().slice(0, max);
@@ -299,15 +300,27 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
     } });
   });
 
+  // The AI is for chores only. After a few unrelated photos in an hour, it stops answering this
+  // member until the hour passes. Chores can still be published from a template.
+  const aiPaused = async (me) => {
+    const [row] = await sql`SELECT count(*)::int AS n FROM photos WHERE uploaded_by = ${me.id}
+      AND analysis->>'unrelated' = 'true' AND created_at > now() - interval '1 hour'`;
+    return row.n >= MAX_UNRELATED_PER_HOUR;
+  };
+
   // ---- publishing -------------------------------------------------------------------
   api.post('/ai/analyze', member, async (c) => {
     const me = c.get('me');
     const photo = await loadPhoto(me.household_id, (await c.req.json().catch(() => ({}))).photoId);
     if (!photo || photo.uploaded_by !== me.id) return fail(c, 404, 'not_found');
+    // A photo that was turned down keeps its answer, so sending it again does not use the AI again.
+    if (photo.analysis?.retake && photo.analysis.reason) return c.json({ ...photo.analysis, demo: photo.analysis.demo ?? false });
+    if (await aiPaused(me)) return fail(c, 429, 'ai_paused');
     let result;
     try { result = await ops.track('analyze',photo); } catch (e) { return e.message==='budget'?fail(c,429,'budget'):fail(c,502,'ai_unavailable'); }
-    await sql`UPDATE photos SET analysis = ${JSON.stringify(result.retake ? { retake: true } : result)}::jsonb WHERE id = ${photo.id}`;
-    if (result.retake) return c.json({ retake: true, reason: result.reason, demo: result.demo ?? false });
+    if (result.retake) result = { retake: true, ...(result.unrelated ? { unrelated: true } : {}), reason: result.reason, demo: result.demo ?? false };
+    await sql`UPDATE photos SET analysis = ${JSON.stringify(result)}::jsonb WHERE id = ${photo.id}`;
+    if (result.retake) return c.json(result);
     return c.json({ ...result, points: pointsFor(result.category, result.complexity) });
   });
 
@@ -322,6 +335,7 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
     if (used) return fail(c, 400, 'photo_used');
     // Points come from the AI estimate the user may move one level, so the photo must have been analysed.
     if (!photo.analysis) return fail(c, 400, 'analysis_required');
+    if (photo.analysis?.unrelated) return fail(c, 400, 'not_a_chore');
     // A photo the AI could not read must be retaken, so the client cannot publish around that screen.
     if (photo.analysis?.retake) return fail(c, 400, 'retake_required');
     // The AI suggestion was stored with the photo, so the client cannot invent one.
@@ -480,6 +494,7 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
     const [used] = await sql`SELECT 1 FROM tasks WHERE before_photo_id = ${photo.id} OR after_photo_id = ${photo.id}
       OR verification_prior_photo_id = ${photo.id}`;
     if (used) return fail(c, 400, 'photo_used');
+    if (await aiPaused(me)) return fail(c, 429, 'ai_paused');
 
     const tasks = await sql`
       WITH prior AS (
@@ -523,6 +538,7 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
         WHERE id = ${id} AND status = 'pending_verification' AND verification_token = ${token}
         FOR UPDATE RETURNING id`;
       if (!submission) return fail(c, 409, 'not_allowed');
+      if (result.unrelated) await sql`UPDATE photos SET analysis = ${JSON.stringify({ retake: true, unrelated: true, reason: result.reason })}::jsonb WHERE id = ${photo.id}`;
     } catch {
       await restore();
       return fail(c, 502, 'ai_unavailable');

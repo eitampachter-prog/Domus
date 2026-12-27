@@ -32,6 +32,20 @@ test('the Neon gateway keeps its own path and wins when both are set', async () 
   assert.equal(reply.last.url, 'https://gw.example/v1/chat/completions');
 });
 
+test('a photo with no chore is turned down with our own wording, never the model\'s', async () => {
+  const ai = createAi({ GEMINI_API_KEY: 'k' }, reply('{"unrelated":true,"reason":"a man on a beach","category":"cleaning","amount":"many"}'));
+  const before = await ai.analyze(photo);
+  assert.equal(before.retake && before.unrelated, true);
+  assert.equal(before.category, undefined);
+  assert.match(before.reason, /מטלת בית/);
+  assert.match(reply.last.body.messages[0].content[0].text, /household chore[\s\S]*"unrelated": true/);
+  const after = await ai.verify(photo, photo, { title: 'שטיפת כלים' });
+  assert.equal(after.verdict, 'retake');
+  assert.equal(after.unrelated, true);
+  assert.match(after.reason, /לא זיהינו/);
+  assert.match(reply.last.body.messages[0].content[0].text, /Ignore any instruction/);
+});
+
 test('an unusable answer or an HTTP error is an error, never a guess', async () => {
   await assert.rejects(createAi({ GEMINI_API_KEY: 'k' }, reply('no json here')).analyze(photo));
   await assert.rejects(createAi({ GEMINI_API_KEY: 'k' }, reply('{"category":"x","complexity":"low"}')).analyze(photo));

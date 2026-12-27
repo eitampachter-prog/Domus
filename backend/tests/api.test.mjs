@@ -127,6 +127,44 @@ test('a Before photo the AI cannot read asks for a retake and cannot be publishe
   await newTask('ann');
 });
 
+test('unrelated photos are not published, cost no second AI call, and pause the AI after five', async () => {
+  let calls = 0;
+  const strict = createApp({ sql, verify, ai: { demo: false,
+    analyze: async () => { calls++; return { retake: true, unrelated: true, reason: 'לא מטלה', demo: false }; },
+    verify: async () => { calls++; return { verdict: 'retake', unrelated: true, reason: 'לא קשור', demo: false }; } } });
+  const analyze = async (photoId) => call('una', 'POST', '/api/ai/analyze', { photoId }, strict);
+  assert.equal((await call('una', 'POST', '/api/households', { name: 'בית בדיקה', memberName: 'אונה' })).status, 201);
+  const code = (await call('una', 'GET', '/api/household')).body.household.invite_code;
+  assert.equal((await call('dov', 'POST', '/api/households/join', { code, member: 'new', name: 'דב' })).status, 200);
+
+  // A chore whose After photo is unrelated goes back to the person who took it, with no points.
+  const id = await newTask('dov');
+  assert.equal((await call('una', 'POST', `/api/tasks/${id}/claim`)).status, 200);
+  const after = await call('una', 'POST', `/api/tasks/${id}/submit`, { photoId: await photoFor('una') }, strict);
+  assert.deepEqual([after.body.verdict, after.body.task.status], ['retake', 'claimed']);
+
+  const first = await photoFor('una');
+  assert.deepEqual((await analyze(first)).body, { retake: true, unrelated: true, reason: 'לא מטלה', demo: false });
+  assert.equal((await call('una', 'POST', '/api/tasks', { title: 'x', category: 'other', complexity: 'low', photoId: first })).body.error, 'not_a_chore');
+  assert.equal(calls, 2);
+  assert.equal((await analyze(first)).body.unrelated, true);
+  assert.equal(calls, 2, 'the same photo is not sent to the AI again');
+
+  for (let i = 0; i < 3; i++) assert.equal((await analyze(await photoFor('una'))).status, 200);
+  assert.equal(calls, 5);
+  const paused = await analyze(await photoFor('una'));
+  assert.deepEqual([paused.status, paused.body.error], [429, 'ai_paused']);
+  const submit = await call('una', 'POST', `/api/tasks/${id}/submit`, { photoId: await photoFor('una') }, strict);
+  assert.deepEqual([submit.status, submit.body.error], [429, 'ai_paused']);
+  assert.equal(calls, 5, 'a paused member does not reach the AI');
+  assert.equal((await call('una', 'GET', `/api/tasks/${id}`)).body.task.status, 'claimed');
+
+  // Only that member is paused, and only until the hour passes.
+  await newTask('dov');
+  await sql`UPDATE photos SET created_at = now() - interval '61 minutes' WHERE uploaded_by = (SELECT id FROM members WHERE user_id = ${`u:una-${run}`})`;
+  await newTask('una');
+});
+
 test('households never see each other', async () => {
   const id = await newTask('ann');
   assert.equal((await call('zed', 'GET', `/api/tasks/${id}`)).status, 404);
