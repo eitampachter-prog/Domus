@@ -400,3 +400,4 @@ button[aria-disabled=true] { opacity: .7; cursor: wait; }
   .perks { grid-template-columns: 1fr; }
   .points-card { flex-wrap: wrap; padding-inline: 8px; }
 }
+.card .appeal { margin: 8px 0 0; padding: 0; border: 0; }

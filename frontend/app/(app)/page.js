@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { api } from '../../lib/api.js';
 import { requireMe } from '../../lib/session.js';
 import { CategoryTile, Events, Flash, TaskCard } from '../components.js';
+import RecentDone from '../RecentDone.js';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,7 +18,7 @@ export const metadata = { title: 'בית' };
 export default async function Dashboard({ searchParams }) {
   const me = await requireMe();
   const { msg } = await searchParams;
-  const [{ data }, all] = await Promise.all([api('/dashboard'), api('/tasks')]);
+  const [{ data }, all, recent] = await Promise.all([api('/dashboard'), api('/tasks'), api('/tasks/recent')]);
   const tasks = all.data.tasks;
   const suggested=tasks.filter(t=>t.status==='open'&&t.published_by!==me.id&&data.preferences?.[t.category]===1).slice(0,3);
   const balance = data.members.find((m) => m.id === me.id)?.balance ?? 0;
@@ -98,6 +99,7 @@ export default async function Dashboard({ searchParams }) {
         <div className="row"><h2 id="house">מטלות בדירה</h2><Link href="/board">לכל המטלות ‹</Link></div>
         {house.length ? <ul className="cards">{house.map((t) => <TaskCard key={t.id} task={t} meId={me.id} />)}</ul> : <p>אין מטלות פתוחות בדירה.</p>}
       </section>
+      <RecentDone tasks={recent.data.tasks} />
       <Link className="scan-card" href="/tasks/new">
         <span className="grow">
           <strong>רואים משהו שצריך טיפול?</strong>
