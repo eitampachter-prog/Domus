@@ -550,3 +550,50 @@ test('swaps require recipient consent, stay in household and expire on release',
   await call('cal','POST','/api/tasks/'+one+'/release');
   assert.equal((await swap('ben',{action:'accept',id:expired})).status,400);
 });
+
+test('an expired verification restores rejection and ignores the old result', async () => {
+  const id = await newTask('ann');
+  const path = `/api/tasks/${id}`;
+  const post = (action, body, instance) => call('ben', 'POST', path + action, body, instance);
+  assert.equal((await post('/claim')).status, 200);
+  const originalPhoto = await photoFor('ben');
+  const rejecting = createApp({ sql, verify, ai: { verify: async () => ({ verdict: 'rejected', reason: 'original' }) } });
+  assert.equal((await post('/submit', { photoId: originalPhoto }, rejecting)).status, 200);
+
+  let started;
+  let finishOld;
+  const entered = new Promise((resolve) => { started = resolve; });
+  const delayed = new Promise((resolve) => { finishOld = resolve; });
+  const oldApp = createApp({ sql, verify, ai: { verify: () => { started(); return delayed; } } });
+  const retryPhoto = await photoFor('ben');
+  const oldRequest = post('/submit', { photoId: retryPhoto }, oldApp);
+  try {
+    await Promise.race([entered, oldRequest.then(() => { throw new Error('Verification did not start'); })]);
+    await sql`UPDATE tasks SET verification_deadline = now() - interval '1 second' WHERE id = ${id}`;
+    const restored = (await call('ben', 'GET', path)).body.task;
+    assert.equal(restored.status, 'rejected');
+    assert.equal(restored.after_photo_id, originalPhoto);
+    assert.equal(restored.verdict_note, 'original');
+
+    const next = await post('/submit', { photoId: retryPhoto }, rejecting);
+    assert.equal(next.status, 200);
+    finishOld({ verdict: 'approved', reason: 'late result' });
+    assert.equal((await oldRequest).status, 409);
+    const current = (await call('ben', 'GET', path)).body.task;
+    assert.equal(current.status, 'rejected');
+    assert.equal(current.after_photo_id, retryPhoto);
+    assert.equal(current.verdict_note, 'original');
+  } finally {
+    finishOld({ verdict: 'rejected', reason: 'cleanup' });
+    await oldRequest;
+  }
+});
+
+test('concurrent submissions cannot assign the same after photo to two tasks', async () => {
+  const ids = [await newTask('ann'), await newTask('ann')];
+  for (const id of ids) assert.equal((await call('ben', 'POST', `/api/tasks/${id}/claim`)).status, 200);
+  const photoId = await photoFor('ben');
+  const results = await Promise.all(ids.map((id) => call('ben', 'POST', `/api/tasks/${id}/submit`, { photoId })));
+  assert.deepEqual(results.map(({ status }) => status).sort(), [200, 400]);
+  assert.equal(results.find(({ status }) => status === 400).body.error, 'photo_used');
+});

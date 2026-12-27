@@ -65,7 +65,7 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
       AND (${id}::int IS NULL OR t.id = ${id})
       AND (${status}::text IS NULL OR t.status = ${status})
       AND (${notClaimedBy}::text IS NULL OR (t.claimed_by <> ${notClaimedBy} AND ${notClaimedBy} <> ALL(t.helpers)))
-      AND (${reviewer}::text IS NULL OR t.arbiter_id IS NULL OR t.arbiter_id = ${reviewer})
+        AND (${reviewer}::text IS NULL OR t.arbiter_id IS NULL OR t.arbiter_id = ${reviewer})
     ORDER BY t.id DESC LIMIT ${limit}::int`;
   const oneTask = async (hid, id) => (await tasksOf(hid, { id }))[0] ?? null;
   const log = async (hid, taskId, memberId, type, note = null) => {
@@ -194,9 +194,18 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
     return c.json({ tasks: await tasksOf(c.get('me').household_id, { status: c.req.query('status') ?? null }) });
   });
 
+  const recoverVerification = (id, hid, claimant) => sql`UPDATE tasks
+    SET status = verification_prior_status, after_photo_id = verification_prior_photo_id,
+        verdict_note = verification_prior_note, verification_token = NULL,
+        verification_deadline = NULL, verification_prior_status = NULL,
+        verification_prior_photo_id = NULL, verification_prior_note = NULL
+    WHERE id = ${id} AND household_id = ${hid} AND claimed_by = ${claimant}
+      AND status = 'pending_verification' AND verification_deadline <= now()`;
+
   api.get('/tasks/:id', member, async (c) => {
     const id = taskId(c);
     const me = c.get('me');
+    if (id) await recoverVerification(id, me.household_id, me.id);
     const task = id && (await oneTask(me.household_id, id));
     if (!task) return fail(c, 404, 'not_found');
     const events = await sql`SELECT e.type, e.note, e.created_at, m.name AS member_name FROM events e
@@ -407,10 +416,13 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
   });
 
   // Points are credited by this one statement, and task_id is UNIQUE in the ledger.
-  const credit = async (id, hid, note, reviewer = null, reviewNote = null) => (await sql`
+  const credit = async (id, hid, note, reviewer = null, reviewNote = null, token = null) => (await sql`
     WITH done AS (
-      UPDATE tasks SET status = 'completed', verdict_note = ${note}, arbiter_note = ${reviewNote}
+      UPDATE tasks SET status = 'completed', verdict_note = ${note}, arbiter_note = ${reviewNote},
+        verification_token = NULL, verification_deadline = NULL, verification_prior_status = NULL,
+        verification_prior_photo_id = NULL, verification_prior_note = NULL
       WHERE id = ${id} AND household_id = ${hid} AND status = ${reviewer ? 'needs_review' : 'pending_verification'}
+        AND (${token}::uuid IS NULL OR verification_token = ${token}::uuid)
         AND (${reviewer}::text IS NULL OR (claimed_by <> ${reviewer} AND ${reviewer} <> ALL(helpers) AND (arbiter_id IS NULL OR arbiter_id = ${reviewer})))
       RETURNING *),
     upcoming AS (
@@ -434,25 +446,37 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
     const id = taskId(c);
     const me = c.get('me');
     if (!id) return fail(c, 404, 'not_found');
+    await recoverVerification(id, me.household_id, me.id);
+    const token = randomUUID();
     const photo = await loadPhoto(me.household_id, (await c.req.json().catch(() => ({}))).photoId);
     if (!photo || photo.uploaded_by !== me.id) return fail(c, 400, 'photo_required');
-    const [used] = await sql`SELECT 1 FROM tasks WHERE before_photo_id = ${photo.id} OR after_photo_id = ${photo.id}`;
+    const [used] = await sql`SELECT 1 FROM tasks WHERE before_photo_id = ${photo.id} OR after_photo_id = ${photo.id}
+      OR verification_prior_photo_id = ${photo.id}`;
     if (used) return fail(c, 400, 'photo_used');
 
-    const [task] = await sql`
+    const tasks = await sql`
       WITH prior AS (
         SELECT id, status, after_photo_id, verdict_note FROM tasks
         WHERE id = ${id} AND household_id = ${me.household_id} AND claimed_by = ${me.id}
           AND status IN ('claimed', 'rejected') AND appealed = false FOR UPDATE
       )
-      UPDATE tasks t SET status = 'pending_verification', after_photo_id = ${photo.id}, verdict_note = NULL
+      UPDATE tasks t SET status = 'pending_verification', after_photo_id = ${photo.id}, verdict_note = NULL,
+          verification_token = ${token}, verification_deadline = now() + interval '5 minutes',
+          verification_prior_status = prior.status, verification_prior_photo_id = prior.after_photo_id,
+          verification_prior_note = prior.verdict_note
       FROM prior WHERE t.id = prior.id
-      RETURNING t.id, t.title, t.before_photo_id, prior.status, prior.after_photo_id, prior.verdict_note`;
+      RETURNING t.id, t.title, t.before_photo_id, prior.status, prior.after_photo_id, prior.verdict_note`.catch((error) => {
+        if (error.code === '23505' && error.constraint === 'tasks_after_photo_once') return null;
+        throw error;
+      });
+    if (!tasks) return fail(c, 400, 'photo_used');
+    const [task] = tasks;
     if (!task) return fail(c, 409, 'not_allowed');
     // A failed retry must not replace evidence or close a previous appeal window.
     const restore = () => sql`UPDATE tasks SET status = ${task.status}, after_photo_id = ${task.after_photo_id},
-      verdict_note = ${task.verdict_note}
-      WHERE id = ${id} AND status = 'pending_verification' AND after_photo_id = ${photo.id}`;
+      verdict_note = ${task.verdict_note}, verification_token = NULL, verification_deadline = NULL,
+      verification_prior_status = NULL, verification_prior_photo_id = NULL, verification_prior_note = NULL
+      WHERE id = ${id} AND status = 'pending_verification' AND verification_token = ${token} RETURNING id`;
 
     let result;
     try {
@@ -467,26 +491,35 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
             if(e.message==='budget')return {verdict:'uncertain',reason:'תקציב ה־AI מוגבל. נדרשת בדיקה אנושית.'};
             throw e;
           });
-      await sql`INSERT INTO submissions(task_id,member_id,photo_id,outcome,note)
-        VALUES (${id},${me.id},${photo.id},${result.verdict},${result.reason ?? null})`;
+      const [submission] = await sql`INSERT INTO submissions(task_id,member_id,photo_id,outcome,note)
+        SELECT id, ${me.id}, ${photo.id}, ${result.verdict}, ${result.reason ?? null} FROM tasks
+        WHERE id = ${id} AND status = 'pending_verification' AND verification_token = ${token}
+        FOR UPDATE RETURNING id`;
+      if (!submission) return fail(c, 409, 'not_allowed');
     } catch {
       await restore();
       return fail(c, 502, 'ai_unavailable');
     }
 
+    const finish = async (status, afterPhoto) => (await sql`UPDATE tasks
+      SET status = ${status}, after_photo_id = ${afterPhoto}, verdict_note = ${result.reason},
+          verification_token = NULL, verification_deadline = NULL, verification_prior_status = NULL,
+          verification_prior_photo_id = NULL, verification_prior_note = NULL
+      WHERE id = ${id} AND status = 'pending_verification' AND verification_token = ${token} RETURNING id`).length > 0;
+
     const { verdict, reason } = result;
     if (verdict === 'approved') {
-      if (!(await credit(id, me.household_id, reason))) return fail(c, 409, 'not_allowed');
+      if (!(await credit(id, me.household_id, reason, null, null, token))) return fail(c, 409, 'not_allowed');
       await log(me.household_id, id, me.id, 'completed', reason);
     } else if (verdict === 'retake') {
-      if (task.status === 'rejected') await restore();
-      else await sql`UPDATE tasks SET status = 'claimed', after_photo_id = NULL, verdict_note = ${reason} WHERE id = ${id}`;
+      const saved = task.status === 'rejected' ? (await restore()).length > 0 : await finish('claimed', null);
+      if (!saved) return fail(c, 409, 'not_allowed');
       await log(me.household_id, id, me.id, 'retake', reason);
     } else if (verdict === 'rejected') {
-      await sql`UPDATE tasks SET status = 'rejected', verdict_note = ${reason} WHERE id = ${id}`;
+      if (!(await finish('rejected', photo.id))) return fail(c, 409, 'not_allowed');
       await log(me.household_id, id, me.id, 'rejected', reason);
     } else {
-      await sql`UPDATE tasks SET status = 'needs_review', verdict_note = ${reason} WHERE id = ${id}`;
+      if (!(await finish('needs_review', photo.id))) return fail(c, 409, 'not_allowed');
       await log(me.household_id, id, me.id, 'needs_review', reason);
     }
     return c.json({ verdict, reason, demo: result.demo ?? false, task: await oneTask(me.household_id, id) });

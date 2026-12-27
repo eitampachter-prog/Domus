@@ -7,6 +7,7 @@ h1 { font-size: 1.5rem; margin: 8px 0; }
 h2 { font-size: 1.2rem; margin: 20px 0 8px; }
 h3 { margin: 0; font-size: 1.05rem; }
 a { color: var(--indigo); }
+.touch-link { display: inline-flex; align-items: center; min-height: 44px; }
 :focus-visible { outline: 3px solid var(--coral-text); outline-offset: 2px; }
 .skip { position: absolute; inset-inline-start: -9999px; }
 .skip:focus { inset-inline-start: 8px; top: 8px; background: #fff; padding: 8px; z-index: 20; }
