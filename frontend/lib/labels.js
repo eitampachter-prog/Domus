@@ -29,6 +29,10 @@ export const MESSAGES = {
   renamed: 'השם עודכן',
   rotated: 'קוד ההזמנה הוחלף',
   invalid: 'חסרים פרטים',
+  tip_saved: 'הטיפ נשמר במדריך',
+  tip_deleted: 'הטיפ נמחק',
+  tip_full: 'במדריך כבר יש 100 טיפים. אפשר לערוך טיפ קיים או למחוק אחד ישן',
+  tip_failed: 'השינוי לא נשמר. ייתכן ששותף אחר כבר מחק את הטיפ',
 };
 
 // Neutral wording: events describe what happened, never who was right or wrong.
