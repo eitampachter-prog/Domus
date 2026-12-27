@@ -3,11 +3,24 @@
 import CameraDenied from './CameraDenied.js';
 import { useEffect, useRef, useState } from 'react';
 
+const PANELS = { idle: 'הוספת תמונה', camera: 'המצלמה פתוחה', unavailable: 'הוספת תמונה', preview: 'התמונה מוכנה, תצוגה מקדימה לפני שליחה' };
+
 export default function PhotoPicker({ onChoose, label = 'צילום במצלמה' }) {
   const video = useRef(null);
+  const panel = useRef(null);
+  const shown = useRef('idle');
   const [selection, setSelection] = useState(null);
   const [ready, setReady] = useState(false);
   const [mode, setMode] = useState('idle');
+
+  // The pressed button is gone once the panel changes, so the focus moves to the new panel.
+  // The camera dialog takes the focus by itself.
+  const view = selection ? 'preview' : mode;
+  useEffect(() => {
+    if (shown.current === view) return;
+    shown.current = view;
+    if (view !== 'denied') panel.current?.focus();
+  }, [view]);
 
   useEffect(() => {
     if (mode !== 'camera') return;
@@ -66,7 +79,7 @@ export default function PhotoPicker({ onChoose, label = 'צילום במצלמה
 
   if (selection) {
     return (
-      <div className="capture-panel">
+      <div key="preview" ref={panel} role="group" aria-label={PANELS.preview} tabIndex={-1} className="capture-panel">
         <img className="photo" src={selection.url} alt="תצוגה מקדימה לפני שליחה" />
         <p>ודאו שאין בתמונה פרטים אישיים שאינכם רוצים לשתף עם השותפים.</p>
         <button type="button" onClick={() => onChoose(selection.file)}>שליחה לבדיקה</button>
@@ -76,12 +89,12 @@ export default function PhotoPicker({ onChoose, label = 'צילום במצלמה
   }
 
   return (
-    <div className="capture-panel">
+    <div ref={panel} role="group" aria-label={PANELS[mode] ?? PANELS.idle} tabIndex={-1} className="capture-panel">
       {mode === 'camera' ? (
         <>
           <video onCanPlay={() => setReady(true)} ref={video} playsInline muted aria-label="תצוגה מקדימה של המצלמה" />
-          <button type="button" disabled={!ready} onClick={capture}>צילום התמונה</button>
-          <button type="button" className="secondary" onClick={() => setMode('idle')}>ביטול הצילום</button>
+          <button key="shoot" type="button" disabled={!ready} onClick={capture}>צילום התמונה</button>
+          <button key="cancel" type="button" className="secondary" onClick={() => setMode('idle')}>ביטול הצילום</button>
         </>
       ) : (
         <>

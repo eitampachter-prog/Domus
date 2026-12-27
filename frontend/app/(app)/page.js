@@ -10,6 +10,8 @@ export const dynamic = 'force-dynamic';
 
 const MINE = ['claimed', 'rejected', 'pending_verification', 'needs_review'];
 
+export const metadata = { title: 'בית' };
+
 export default async function Dashboard({ searchParams }) {
   const me = await requireMe();
   const { msg } = await searchParams;

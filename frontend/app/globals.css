@@ -372,9 +372,31 @@ main.auth { padding-bottom: 40px; }
 .auth-switch { text-align: center; margin-top: 8px; }
 .auth-switch p { margin: 0 0 4px; font-weight: 600; }
 .auth .notice { background: var(--butter); border-radius: 16px; padding: 10px 14px; margin: 10px 0; }
-.auth-hero .art { animation: float 5s ease-in-out infinite; }
+/* Two short rounds: nothing that starts by itself moves for more than five seconds. */
+.auth-hero .art { animation: float 2.4s ease-in-out 2; }
 @keyframes float { 50% { transform: translateY(-6px); } }
 @media (prefers-reduced-motion: reduce) { .auth-hero .art { animation: none; } }
 .auth-card .choice { display: flex; align-items: center; gap: 10px; font-weight: 500; min-height: 44px; }
 .auth-card .choice input { width: 24px; min-height: 24px; flex: none; }
 .auth-switch .button.secondary { background: #fff; color: var(--ink); border-color: var(--ink); font-weight: 700; }
+
+/* Accessibility: focused controls stay clear of the fixed bars, and busy buttons keep the focus. */
+html { scroll-padding-block: 84px 120px; }
+button[aria-disabled=true] { opacity: .7; cursor: wait; }
+.confirm > summary { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; cursor: pointer; }
+.who > div { min-width: 0; }
+.who p, main > p, main li, .compare figcaption { overflow-wrap: anywhere; }
+/* Text enlarged to 200% on a phone leaves about 195px. Nothing is made smaller here, only rearranged. */
+@media (max-width: 300px) {
+  .tabs { padding-inline: 0; }
+  .tabs a { flex: 1 1 0; min-width: 0; padding-inline: 0; text-align: center; line-height: 1.1; }
+  .tabs a.raised span:first-child { width: 44px; height: 44px; }
+  .appbar { position: static; flex-wrap: wrap; }
+  .appbar-title { order: 1; flex: 1 0 100%; }
+  .appbar-title > span { white-space: normal; }
+  .week { grid-template-columns: 1fr; }
+  .week li > span:last-child { display: flex; gap: 10px; }
+  .week-bar { display: none; }
+  .perks { grid-template-columns: 1fr; }
+  .points-card { flex-wrap: wrap; padding-inline: 8px; }
+}

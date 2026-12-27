@@ -3,7 +3,7 @@ import './globals.css';
 
 export async function generateMetadata(){
   const install=(await features()).pwa;
-  return {title:'Domus · לוח מטלות',...(install?{manifest:'/manifest.webmanifest',icons:{apple:'/domus-192.png'}}:{})};
+  return {title:{default:'Domus',template:'%s · Domus'},...(install?{manifest:'/manifest.webmanifest',icons:{apple:'/domus-192.png'}}:{})};
 }
 export const viewport = { width: 'device-width', initialScale: 1 };
 

@@ -1,7 +1,7 @@
 import Icon from '../../../icons.js';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import { api } from '../../../../lib/api.js';
+import { loadTask, taskTitle } from '../../../../lib/task.js';
 import { when, CATEGORIES, COMPLEXITY } from '../../../../lib/labels.js';
 import Appeal from '../../../Appeal.js';
 import { voteTask, shareTask, joinTask, leaveTask, cancelTask, claimTask, releaseTask, reviewTask, deletePhoto, addNote } from '../../../actions.js';
@@ -20,20 +20,28 @@ function Act({ id, action, children, secondary, extra }) {
   );
 }
 
+// A deleted photo cannot be restored, so the button is one step away from the first press.
 function DeletePhoto({ taskId, photoId, what }) {
   return (
-    <form action={deletePhoto} className="inline">
-      <input type="hidden" name="id" value={taskId} />
-      <input type="hidden" name="photoId" value={photoId} />
-      <button className="secondary">מחיקת {what}</button>
-    </form>
+    <details className="confirm">
+      <summary>מחיקת {what}</summary>
+      <form action={deletePhoto}>
+        <input type="hidden" name="id" value={taskId} />
+        <input type="hidden" name="photoId" value={photoId} />
+        <p>התמונה תימחק לכל השותפים, ואי אפשר לשחזר אותה.</p>
+        <button className="secondary">כן, למחוק את {what}</button>
+      </form>
+    </details>
   );
 }
+
+export const generateMetadata = ({ params }) => taskTitle(params);
 
 export default async function TaskPage({ params, searchParams }) {
   const { id } = await params;
   const { msg } = await searchParams;
-  const r = await api(`/tasks/${/^\d{1,9}$/.test(id) ? id : 0}`);
+  const r = await loadTask(id);
+  if (r.status >= 500) throw new Error('backend unavailable');
   if (!r.ok) notFound();
   const { task: t, events, me, selfClaim, ownPhotoIds = [] } = r.data;
   const notes = events.filter((e) => e.type === 'note');
@@ -85,8 +93,8 @@ export default async function TaskPage({ params, searchParams }) {
         {t.demand_bonus && <p>תוספת ביקוש {t.bonus_pct}% · {t.prior_wait_days} ימי המתנה מסבבים קודמים. הניקוד מעוגל לנקודות שלמות.</p>}
         {!publisher && r.data.flags.votes && <form action={voteTask}>
           <input type="hidden" name="id" value={t.id} />
-          <p>מה שווי המטלה לדעתך? אפשר לשנות הצבעה.</p>
-          <div className="actions">{['פחות','כמו הבסיס','יותר'].map((label,i) =>
+          <p id="vote-title">מה שווי המטלה לדעתך? אפשר לשנות הצבעה.</p>
+          <div className="actions" role="group" aria-labelledby="vote-title">{['פחות','כמו הבסיס','יותר'].map((label,i) =>
             <button key={label} className="secondary" name="vote" value={i-1}>{label}</button>)}</div>
         </form>}
       </details>}

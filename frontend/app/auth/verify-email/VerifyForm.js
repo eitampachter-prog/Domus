@@ -5,12 +5,13 @@ import { useActionState } from 'react';
 export default function VerifyForm({ action }) {
   const [state, submit, pending] = useActionState(action, {});
   return (
-    <form action={submit} className="new">
+    <form action={submit} className="new" onSubmit={(e) => { if (pending) e.preventDefault(); }}>
       <label>קוד אימות מהמייל
-        <input name="code" inputMode="numeric" autoComplete="one-time-code" dir="ltr" required maxLength={8} />
+        <input name="code" inputMode="numeric" autoComplete="one-time-code" dir="ltr" required maxLength={8}
+          aria-describedby={state.error ? 'code-error' : undefined} />
       </label>
-      <p role="alert" className="error">{state.error ?? ''}</p>
-      <button disabled={pending}>{pending ? 'רגע…' : 'אימות'}</button>
+      <p id="code-error" role="alert" className="error">{state.error ?? ''}</p>
+      <button aria-disabled={pending}>{pending ? 'רגע…' : 'אימות'}</button>
     </form>
   );
 }

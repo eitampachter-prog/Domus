@@ -47,10 +47,10 @@ export default function Console({initial,request,demo=false}) {
     (p.suspended?'להחזיר גישה לאפליקציה עבור ':'להשהות גישה לאפליקציה עבור ')+p.name+' · '+p.home+'? הנקודות והמטלות יישמרו.');
   return <div className="ops" dir="rtl" aria-busy={busy}>
     {demo && <div className="opDemo">הדמיה בלבד · כל הנתונים בדויים · רענון מאפס שינויים</div>}
-    <div className="opLine"><h1>ניהול Domus</h1><button disabled={busy} onClick={()=>update(days)}>↻ רענון</button></div>
+    <div className="opLine"><h1>ניהול Domus</h1><button aria-disabled={busy} onClick={()=>update(days)}>↻ רענון</button></div>
     <nav aria-label="מסכי ניהול">{tabs.map((t,i)=><button key={t} aria-pressed={tab===i}
       onClick={()=>{open(i);notify('');}}>{t}{i===3&&unresolved?' · '+unresolved:''}</button>)}</nav>
-    <div className="opLine"><label>טווח פעילות <select value={days} disabled={busy} onChange={e=>update(+e.target.value)}>
+    <div className="opLine"><label>טווח פעילות <select value={days} aria-disabled={busy} onChange={e=>update(+e.target.value)}>
       {[7,30,60].map(n=><option key={n} value={n}>{n} ימים</option>)}</select></label>
       <small role="status">{busy?'מעדכנים…':message}</small></div>
     {cap?.cap!=null&&(cap.blocked||+cap.spent>=+cap.cap*.8)&&<p className="warn" role="alert">{cap.blocked?'קריאות AI נעצרו עקב מגבלה או תמחור חסר':'נוצלו לפחות 80% מתקציב ה־AI'}</p>}
@@ -64,7 +64,7 @@ export default function Console({initial,request,demo=false}) {
       {data.funnel&&<section><h2>מהכניסה הראשונה להשלמה</h2>
         <p>מאז תחילת המדידה · {data.funnel.seen} חשבונות שנכנסו, {data.funnel.joined} הצטרפו לבית ו־{data.funnel.finished} קיבלו ניקוד.</p>
         <p>{data.funnel.inactive} חשבונות ללא פעילות ב־14 הימים האחרונים. זהו סימן אפשרי לנטישה.</p></section>}
-      <section><h2>פעילות לפי יום</h2><p>פרסומים בכחול · השלמות בירוק</p>
+      <section><h2>פעילות לפי יום</h2><p>בכל יום שני פסים: העליון (כחול) הוא פרסומים והתחתון (ירוק) הוא השלמות. המספרים כתובים ליד הפסים.</p>
         {!activity.length && <p>אין פעילות בטווח הנבחר</p>}
         <a download="domus-activity.csv" href={'data:text/csv;charset=utf-8,%EF%BB%BF'+encodeURIComponent(csv)}>ייצוא נתונים יומיים מצרפיים ל־Excel</a>
         <div className="opScroll">{activity.map(d=><div key={d.day} className="opBar">
@@ -80,7 +80,7 @@ export default function Console({initial,request,demo=false}) {
       {visible.slice(0,limit).map(p=><article key={p.id}><div className="opLine"><strong>{p.name} · {p.home}</strong>
         <span className={p.suspended?'warn':'chip'}>{p.developer?'מפתח':p.suspended?'גישה מושהית':p.is_admin?'מנהל בית':'דייר'}</span></div>
         <small>הצטרפות {when(p.created_at)} · מזהה <bdi>{p.id.slice(-8)}</bdi></small>
-        {!p.developer&&<button disabled={busy} onClick={()=>toggle(p)}>{p.suspended?'שחזור גישה':'השהיית גישה'}</button>}</article>)}
+        {!p.developer&&<button aria-disabled={busy} onClick={()=>toggle(p)} aria-label={(p.suspended?'שחזור גישה':'השהיית גישה')+': '+p.name+' · '+p.home}>{p.suspended?'שחזור גישה':'השהיית גישה'}</button>}</article>)}
       {visible.length>limit&&<button onClick={()=>show(limit+20)}>הצגת עוד משתמשים</button>}
       {!visible.length&&<p>לא נמצאו משתמשים מתאימים</p>}</section>}
     {tab===2 && <><Tiles items={[['קריאות לספק',count],['קריאות שנכשלו',sum(calls,'errors')],['עלות משוערת',cost],['קריאות עם תמחור',priced+' / '+count]]}/>
@@ -89,7 +89,7 @@ export default function Console({initial,request,demo=false}) {
         <p>מגבלה פעילה עוצרת בקשות חדשות בהגעה לסף או בחוסר תמחור. קריאות שכבר יצאו עשויות לחרוג. אפס עוצר שימוש, שדה ריק מסיר מגבלה.</p>
         <form onSubmit={e=>{e.preventDefault();const v=new FormData(e.currentTarget).get('amount');update(days,{action:'budget',amount:v===''?null:+v},'לשנות את מגבלת ה־AI לכל הבתים?');}}>
           <input aria-label="תקציב בדולרים" key={cap.cap} type="number" min="0" max="999999" step="0.01" name="amount" defaultValue={cap.cap??''}/>
-          <button disabled={busy}>עדכון תקציב</button></form>
+          <button aria-disabled={busy}>עדכון תקציב</button></form>
         <h2>הכרעות בערעורים</h2><p>{data.appealsReview.reversed} מתוך {data.appealsReview.total} ערעורים שהוכרעו התקבלו. הנתון מתייחס רק למקרים שעליהם הוגש ערעור.</p></section>}
       <section><h2>טוקנים ועלויות</h2><p>מודל מוגדר · <bdi>{data.model||'לא ידוע'}</bdi></p>
         <p>אומדן בדולרים לפי תעריף השרת בזמן הקריאה, לפני הנחות ומכסות חינם. סימולציות ובדיקות ידניות אינן נספרות.</p>
@@ -101,22 +101,22 @@ export default function Console({initial,request,demo=false}) {
     {tab===3 && data.reports&&<section><h2>משוב מדיירים</h2>
       {!data.reports.length&&<p>אין פניות</p>}
       {data.reports.map(x=><article key={x.id}><strong>#{x.id} · {x.kind==='bug'?'תקלה':'רעיון'} · {when(x.created_at)}</strong>
-        <p>{x.message}</p>{x.closed?'טופל':<button disabled={busy} onClick={()=>update(days,{action:'close',id:x.id},'לסגור את הפנייה?')}>סגירת פנייה</button>}</article>)}</section>}
+        <p>{x.message}</p>{x.closed?'טופל':<button aria-disabled={busy} onClick={()=>update(days,{action:'close',id:x.id},'לסגור את הפנייה?')} aria-label={'סגירת פנייה #'+x.id}>סגירת פנייה</button>}</article>)}</section>}
     {tab===3 && <section><h2>תקלות שרת פתוחות ושטופלו</h2><p>שגיאות חוזרות מקובצות. סגירה מסמנת טיפול ביומן בלבד. כשל נוסף יפתח אירוע חדש.</p>
       {!issues.length&&<p>אין תקלות להצגה</p>}
       {issues.map(i=><article key={i.id}><div className="opLine"><strong>#{i.id} · {areas[i.area]} · {i.code}</strong>
         <span className={i.resolved_at?'chip':'warn'}>{i.resolved_at?'טופלה':'פתוחה'}</span></div>
         <p>{i.occurrences} מופעים · אחרון {when(i.last_seen)}</p>
-        {i.resolved_at?<small>נסגרה {when(i.resolved_at)}</small>:<button disabled={busy} onClick={()=>update(days,{action:'resolve',id:i.id},'לסמן את התקלה כטופלה?')}>סימון כטופלה</button>}</article>)}</section>}
+        {i.resolved_at?<small>נסגרה {when(i.resolved_at)}</small>:<button aria-disabled={busy} onClick={()=>update(days,{action:'resolve',id:i.id},'לסמן את התקלה כטופלה?')} aria-label={'סימון כטופלה: תקלה #'+i.id}>סימון כטופלה</button>}</article>)}</section>}
     {tab===4 && <><section><h2>תוספת ביקוש · {bonus?'פעילה':'כבויה'}</h2>
       <p>השינוי חל על מטלות חדשות בכל הבתים, כולל חזרות עתידיות. מטלות קיימות יישארו לפי הכללים הקודמים.</p>
-      <button disabled={busy} onClick={()=>update(days,{action:'demand',enabled:!bonus},'לשנות את הגדרת הביקוש לכל הבתים?')}>{bonus?'כיבוי התוספת':'הפעלת התוספת'}</button></section>
+      <button aria-disabled={busy} onClick={()=>update(days,{action:'demand',enabled:!bonus},'לשנות את הגדרת הביקוש לכל הבתים?')}>{bonus?'כיבוי התוספת':'הפעלת התוספת'}</button></section>
       {data.switches&&<section><h2>אפשרויות ניסוי לכל הבתים</h2>
         <p>כניסה דרך ספקים והתראות דורשות הגדרה חיצונית. מתגי כניסה משנים את תצוגת הכפתורים בלבד.</p>
         {Object.entries(features).map(([id,label])=>{
           const enabled=data.switches[id]??!['google','apple','magic','push'].includes(id);
-          return <div className="opLine" key={id}><strong>{label}</strong>
-            <button disabled={busy} aria-pressed={enabled} onClick={()=>update(days,{action:'switch',id,enabled:!enabled},'לשנות את ההגדרה לכל הבתים?')}>{enabled?'פעיל · כיבוי':'כבוי · הפעלה'}</button></div>;
+          return <div className="opLine" key={id}><strong id={'switch-'+id}>{label}</strong>
+            <button id={'set-'+id} aria-labelledby={'switch-'+id+' set-'+id} aria-disabled={busy} onClick={()=>update(days,{action:'switch',id,enabled:!enabled},'לשנות את ההגדרה לכל הבתים?')}>{enabled?'פעיל · כיבוי':'כבוי · הפעלה'}</button></div>;
         })}</section>}
       <section><h2>יומן ניהול · 50 פעולות אחרונות</h2>
         {!data.audit.length&&<p>אין פעולות ניהול</p>}

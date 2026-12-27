@@ -2,6 +2,8 @@ import Pilot from '../../../Pilot.js';
 import {api} from '../../../../lib/api.js';
 import NewTaskFlow from './NewTaskFlow.js';
 
+export const metadata = { title: 'מטלה חדשה' };
+
 export default async function NewTask() {
   const pilot=await api('/pilot');
   return (

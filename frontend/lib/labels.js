@@ -52,7 +52,7 @@ export function eventText(e) {
     case 'claimed': return `${who} לקח/ה את המטלה${task}`;
     case 'released': return `${who} החזיר/ה את המטלה${task} ללוח`;
     case 'cancelled': return `${who} ביטל/ה את המטלה${task}`;
-    case 'submitted': return `${who} הגיש/ה תמונת After${task ? ` למטלה${task}` : ''}`;
+    case 'submitted': return `${who} הגיש/ה תמונה אחרי הביצוע${task ? ` למטלה${task}` : ''}`;
     case 'retake': return `נדרשת תמונה נוספת${task ? ` במטלה${task}` : ''}`;
     case 'rejected': return `הבדיקה לא אישרה את הביצוע${task ? ` של${task}` : ''}`;
     case 'needs_review': return `המטלה${task} ממתינה לבדיקה אנושית`;

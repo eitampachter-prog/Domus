@@ -4,6 +4,8 @@ import { WeekGraph } from './week.js';
 
 export const dynamic = 'force-dynamic';
 
+export const metadata = { title: 'פעילות הבית' };
+
 export default async function Activity() {
   const { data } = await api('/activity');
   const total = data.total ?? data.members.reduce((sum, member) => sum + member.completed, 0);

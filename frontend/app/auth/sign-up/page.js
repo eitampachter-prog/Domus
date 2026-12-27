@@ -8,6 +8,8 @@ import { Art, Brand, Step } from '../../brand.js';
 import { signUp } from '../actions.js';
 import AuthForm from '../AuthForm.js';
 
+export const metadata = { title: 'יצירת חשבון' };
+
 export default async function SignUpPage() {
   const flags = await features();
   return (

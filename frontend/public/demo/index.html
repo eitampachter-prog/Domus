@@ -649,7 +649,7 @@ const screens = {
       <div class="card"><div class="muted">קוד הזמנה</div><strong>HERTZL12</strong>
         <button class="btn secondary" data-act="invite">שליחת קישור לבית</button></div>
       <h2>החלפת משתמש (להדגמה)</h2>
-      <div role="group" aria-label="החלפת משתמש">
+      <div role="radiogroup" aria-label="החלפת משתמש">
       ${IDS.map((k) => `<button class="opt" role="radio" aria-checked="${S.user === k}" data-act="user" data-u="${k}"><span class="grow">${esc(NAMES[k])}</span>${S.user === k ? '<span class="chip info">מחובר/ת</span>' : ''}</button>`).join('')}
       </div>
       <h2>עוד בדירה</h2>
@@ -752,7 +752,7 @@ const SCENARIOS = [
 ];
 function renderGuide() {
   $('#steps').innerHTML = SCENARIOS.map(([t, d, k]) => `<li><strong>${t}</strong><div class="muted">${d}</div>
-    <button class="btn secondary small" data-act="${k}">מעבר</button></li>`).join('');
+    <button class="btn secondary small" data-act="${k}" aria-label="מעבר: ${t}">מעבר</button></li>`).join('');
 }
 function say(msg) { S.toast = msg; }
 function say2(m) { S.toast = m; render(false); setTimeout(() => { S.toast = ''; render(false); }, 2200); }

@@ -13,6 +13,8 @@ const PROVIDER_ERRORS = {
   account_not_linked: "כבר יש חשבון עם כתובת המייל הזאת שנפתח עם סיסמה. אפשר להתחבר עם אימייל וסיסמה, או להיכנס עם Google דרך חשבון אחר.",
 };
 
+export const metadata = { title: 'התחברות' };
+
 export default async function SignInPage({ searchParams }) {
   const { error, verified } = await searchParams;
   const message = PROVIDER_ERRORS[error] ?? (error ? "הכניסה דרך הספק לא הושלמה. אפשר לנסות שוב או להתחבר עם סיסמה." : "");

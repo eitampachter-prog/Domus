@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { notFound } from 'next/navigation';
 import { api } from '../../../lib/api.js';
 import Console from './Console.js';
@@ -17,8 +18,16 @@ async function request(days, change) {
   return r.ok ? r.data : null;
 }
 
+const load = cache(() => api('/admin?days=30'));
+
+export const generateMetadata = async () => {
+  const r = await load();
+  return { title: r.ok ? 'ניהול המערכת' : r.status >= 500 ? undefined : 'העמוד לא נמצא' };
+};
+
 export default async function Admin() {
-  const initial = await request(30);
-  if (!initial) notFound();
-  return <Console initial={initial} request={request} />;
+  const r = await load();
+  if (r.status >= 500) throw new Error('backend unavailable');
+  if (!r.ok) notFound();
+  return <Console initial={r.data} request={request} />;
 }
