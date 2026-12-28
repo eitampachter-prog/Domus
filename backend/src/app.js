@@ -206,7 +206,7 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
     ]);
     const flags=await experiments.features();
     const [person]=await sql`SELECT preferences,vacation_until >= (now() AT TIME ZONE 'Asia/Jerusalem')::date AS away FROM members WHERE id=${me.id}`;
-    return c.json({ me, members, completed: done.n, levels: { step: LEVEL_STEP, titles: TITLES }, month, lastMonth: last,stakes: { bonus: WINNER_BONUS, penalty: LOSER_PENALTY }, open, events, flags, preferences:flags.preferences?person.preferences:{}, alerts:flags.alerts&&!(flags.vacation&&person.away)?alerts:[], scheduled, developer: platformAdmins.has(c.get('userId')), toReview: review.n });
+    return c.json({ me, members, completed: done.n, month, lastMonth: last,stakes: { bonus: WINNER_BONUS, penalty: LOSER_PENALTY }, open, events, flags, preferences:flags.preferences?person.preferences:{}, alerts:flags.alerts&&!(flags.vacation&&person.away)?alerts:[], scheduled, developer: platformAdmins.has(c.get('userId')), toReview: review.n });
   });
 
   api.get('/tasks', member, async (c) => {
@@ -633,7 +633,8 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
       const [earned] = await sql`SELECT m.opening_balance + coalesce(sum(l.points), 0)::int AS total,
           coalesce(sum(l.points) FILTER (WHERE l.task_id = ${id}), 0)::int AS gain
         FROM members m LEFT JOIN points_ledger l ON l.member_id = m.id WHERE m.id = ${me.id} GROUP BY m.id`;
-      karma = { from: earned.total - earned.gain, to: earned.total, step: LEVEL_STEP, titles: TITLES };
+      karma = { from: earned.total - earned.gain, to: earned.total, step: LEVEL_STEP, last: TITLES.length,
+        titles: TITLES.slice(0, levelFor(earned.total).level) };
     }
     return c.json({ verdict, reason, karma, demo: result.demo ?? false, task: await oneTask(me.household_id, id) });
   });

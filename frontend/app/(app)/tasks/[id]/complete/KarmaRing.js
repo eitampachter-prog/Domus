@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 
 // The number and the ring are drawn from the same value on every frame, so they rise together.
 // Passing a level boundary fills the ring and starts it again toward the next title.
-export default function KarmaRing({ from, to, step, titles }) {
+export default function KarmaRing({ from, to, step, last, titles }) {
   const [value, setValue] = useState(from);
 
   useEffect(() => {
@@ -20,14 +20,14 @@ export default function KarmaRing({ from, to, step, titles }) {
     return () => cancelAnimationFrame(frame);
   }, [from, to]);
 
-  const at = (total) => Math.min(Math.floor(total / step), titles.length - 1);
+  const at = (total) => Math.min(Math.floor(total / step), last - 1);
   const state = (total) => {
     const i = at(total);
-    const next = titles[i + 1];
+    const next = i + 1 < last;
     return {
       percent: next ? ((total - i * step) / step) * 100 : 100,
       goal: next ? `מתוך ${(i + 1) * step} נק׳` : 'נק׳ בסך הכול',
-      text: next ? `עוד ${(i + 1) * step - total} נק׳ לתואר ״${next}״` : 'הדרגה הגבוהה ביותר',
+      text: next ? `עוד ${(i + 1) * step - total} נק׳ לדרגה הבאה` : 'הדרגה הגבוהה ביותר',
     };
   };
   const shown = state(value);

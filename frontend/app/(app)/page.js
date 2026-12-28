@@ -66,7 +66,7 @@ export default async function Dashboard({ searchParams }) {
               <span className="badge" aria-hidden="true">🧹</span>
               <span>
                 <strong>{level.title} <span aria-hidden="true">{ICONS[level.level - 1]}</span></strong>
-                <small>{level.next ? `יעד הבא: ${level.next}` : 'הדרגה הגבוהה ביותר'}</small>
+                <small>{level.next ? 'הדרגה הבאה: הפתעה 🤫' : 'הדרגה הגבוהה ביותר'}</small>
               </span>
               {level.next && <span className="left">עוד {level.remaining} נק׳ לשדרוג! <span aria-hidden="true">🚀</span></span>}
             </div>
@@ -100,17 +100,6 @@ export default async function Dashboard({ searchParams }) {
         <p className="hint">בסוף החודש הנקודות מתאפסות. המקום הראשון מתחיל את החודש הבא עם {data.stakes.bonus} נקודות בונוס, והמקום האחרון בגרעון של {data.stakes.penalty} נקודות.</p>
         {data.lastMonth && <p className="notice">בחודש שעבר: מקום ראשון ל{names(data.lastMonth.winners)} (+{data.stakes.bonus}){data.lastMonth.losers.length > 0 && <>, מקום אחרון ל{names(data.lastMonth.losers)} (<bdi dir="ltr">−{data.stakes.penalty}</bdi>)</>}.</p>}
       </section>
-      {data.levels && <section aria-labelledby="track" className="box track">
-        <h2 id="track"><span aria-hidden="true">🎖️ </span>מסלול הדרגות של Domus</h2>
-        <ol className="tiers">
-          {data.levels.titles.map((title, i) => <li key={title} aria-current={level?.level === i + 1 ? 'step' : undefined}>
-            <span className="ic" aria-hidden="true">{ICONS[i]}</span>
-            <strong>{title}</strong>
-            <span>{i === data.levels.titles.length - 1 ? `מ־${i * data.levels.step} נק׳` : `${i * data.levels.step} עד ${(i + 1) * data.levels.step} נק׳`}</span>
-            {level?.level === i + 1 && <b>✔ הדרגה שלי</b>}
-          </li>)}
-        </ol>
-      </section>}
       {data.toReview > 0 && (
         <p className="notice"><Icon name="search" /> {data.toReview} מטלות מחכות לבדיקה שלך. <Link href="/review">לבדיקה</Link></p>
       )}

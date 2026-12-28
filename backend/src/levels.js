@@ -13,7 +13,8 @@ export const TITLES = [
 export function levelFor(value) {
   const total = Math.max(0, Math.trunc(Number(value)) || 0);
   const index = Math.min(Math.floor(total / LEVEL_STEP), TITLES.length - 1);
-  const next = TITLES[index + 1] ?? null;
+  // The next title stays a surprise, so only whether there is one leaves the server.
+  const next = index + 1 < TITLES.length;
   return {
     level: index + 1,
     title: TITLES[index],

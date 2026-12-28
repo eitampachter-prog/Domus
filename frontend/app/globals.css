@@ -421,10 +421,6 @@ button[aria-disabled=true] { opacity: .7; cursor: wait; }
 .kboard .mates li.first .av { width: 68px; height: 68px; }
 .kboard .crown { position: absolute; top: -16px; font-size: 1.5rem; }
 .kboard .title { background: #fff; color: #191b22; border-radius: 14px; padding: 3px 6px; font-weight: 600; }
-.tiers { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 8px 0 0; padding: 0; }
-.tiers li { flex: 1 1 90px; display: flex; flex-direction: column; gap: 3px; text-align: center; border: 1px solid #dfe2ee; border-radius: 36px 36px 20px 20px; padding: 12px 8px; font-size: .85rem; }
-.tiers li[aria-current] { background: #e6ecfa; border: 2px solid #2559be; }
-.tiers .ic { font-size: 1.4rem; }
 .ring { position: relative; width: 180px; height: 180px; margin: 10px auto; }
 .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
 .ring circle { fill: none; stroke-width: 14; }
