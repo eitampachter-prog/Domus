@@ -4,7 +4,7 @@ import { eventText, when } from '../../lib/labels.js';
 import Link from 'next/link';
 import { api } from '../../lib/api.js';
 import { requireMe } from '../../lib/session.js';
-import { CategoryTile, Events, Flash, TaskCard } from '../components.js';
+import { Avatar, CategoryTile, Events, Flash, TaskCard } from '../components.js';
 
 export const dynamic = 'force-dynamic';
 
@@ -35,7 +35,7 @@ export default async function Dashboard({ searchParams }) {
           <h1>היי {me.name}, איזה כיף שחזרת!</h1>
           <p className="hint">{count('open') === 1 ? 'מטלה פתוחה אחת' : `${count('open')} מטלות פתוחות`} בדירה</p>
         </div>
-        <CategoryTile category="cleaning" />
+        {me.household_photo ? <Avatar className="tile" name={me.household_name} photo={me.household_photo} /> : <CategoryTile category="cleaning" />}
       </div>
       <Flash code={msg} />
       {!!suggested.length&&<section className="box"><h2>לפי ההעדפות שלך</h2>
@@ -67,7 +67,7 @@ export default async function Dashboard({ searchParams }) {
         <ol className="mates">
           {data.members.map((m) => (
             <li key={m.id} className={m.id === me.id ? 'me' : undefined}>
-              <span className="av" aria-hidden="true">{m.name.slice(0, 1)}</span>
+              <Avatar name={m.name} photo={m.avatar} />
               <span>{m.name}{m.id === me.id ? ' (אני)' : ''}</span>
               <span className="points"><bdi dir="ltr">{m.balance}</bdi> נק׳</span>
               <small>{m.rank === 1 && <Icon name="medal" />} מקום {m.rank}</small>

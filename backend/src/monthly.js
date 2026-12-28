@@ -10,7 +10,7 @@ const nextMonth = (month) => {
 };
 
 /**
- * @param members [{ id, name, is_admin, opening_balance, joined: 'YYYY-MM' }]
+ * @param members [{ id, name, is_admin, opening_balance, avatar?, joined: 'YYYY-MM' }]
  * @param earned  [{ member_id, month: 'YYYY-MM', points }]
  * @param current 'YYYY-MM'
  */
@@ -29,7 +29,7 @@ export function standings(members, earned, current) {
         const opening = m.joined === month ? m.opening_balance : 0;
         const extra = carry.get(m.id) ?? 0;
         const own = points.get(`${m.id} ${month}`) ?? 0;
-        return { id: m.id, name: m.name, is_admin: m.is_admin, joined: m.joined, opening, carry: extra, balance: opening + extra + own };
+        return { id: m.id, name: m.name, is_admin: m.is_admin, joined: m.joined, opening, carry: extra, balance: opening + extra + own, ...(m.avatar && { avatar: m.avatar }) };
       })
       .sort((a, b) => b.balance - a.balance || a.name.localeCompare(b.name, 'he'));
     if (month >= current) {

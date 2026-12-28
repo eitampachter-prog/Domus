@@ -70,7 +70,7 @@ test('no session without signing in', async () => {
 
 test('forged action posts from a signed-out client are stopped', async () => {
   const manifest = JSON.parse(fs.readFileSync('.next/server/server-reference-manifest.json', 'utf8'));
-  const wanted = ['claimTask', 'releaseTask', 'cancelTask', 'appealTask', 'reviewTask', 'publishTask', 'submitAfter', 'createHome', 'joinHome', 'renameMe', 'rotateCode', 'analyzePhoto', 'saveTip', 'deleteTip'];
+  const wanted = ['claimTask', 'releaseTask', 'cancelTask', 'appealTask', 'reviewTask', 'publishTask', 'submitAfter', 'createHome', 'joinHome', 'renameMe', 'rotateCode', 'setPicture', 'analyzePhoto', 'saveTip', 'deleteTip'];
   const actions = Object.entries(manifest.node).filter(([, v]) => wanted.includes(v.exportedName));
   assert.equal(actions.length, wanted.length, 'every action is in the build');
   for (const [id] of actions) {

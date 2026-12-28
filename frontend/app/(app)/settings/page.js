@@ -4,7 +4,8 @@ import { api } from '../../../lib/api.js';
 import { requireMe, requireUser } from '../../../lib/session.js';
 import { renameMe, rotateCode } from '../../actions.js';
 import { signOut } from '../../auth/actions.js';
-import { Flash } from '../../components.js';
+import { Avatar, Flash } from '../../components.js';
+import PictureSetting from '../../PictureSetting.js';
 import InviteLink from '../../InviteLink.js';
 import { features } from '../../../lib/features.js';
 
@@ -28,9 +29,10 @@ export default async function Settings({ searchParams }) {
       {pilot.ok&&<Pilot data={pilot.data}/> }
       <section aria-labelledby="prof" className="box">
         <div className="who">
-          <span className="av" aria-hidden="true">{me.name[0]}</span>
+          <Avatar name={me.name} photo={me.avatar} />
           <div><h2 id="prof">{me.name}</h2><p dir="ltr">{user.email}</p></div>
         </div>
+        <PictureSetting target="me" current={me.avatar} what="תמונת פרופיל" />
         <details>
           <summary className="button soft">עריכת פרופיל</summary>
           <form action={renameMe} className="new">
@@ -40,12 +42,15 @@ export default async function Settings({ searchParams }) {
         </details>
       </section>
       <section aria-labelledby="home" className="box">
-        <h2 id="home">{data.household.name}</h2>
-        <p>{data.members.length} שותפים בדירה</p>
+        <div className="who">
+          <Avatar name={data.household.name} photo={data.household.photo} />
+          <div><h2 id="home">{data.household.name}</h2><p>{data.members.length} שותפים בדירה</p></div>
+        </div>
+        <PictureSetting target="household" current={data.household.photo} what="תמונת דירה" />
         <ul className="people">
           {data.members.map((m) => (
             <li key={m.id} className="pill">
-              <span className="av soft" aria-hidden="true">{m.name[0]}</span>
+              <Avatar className="av soft" name={m.name} photo={m.avatar} />
               {m.name}{m.id === me.id ? ' (אני)' : ''}{m.is_admin ? ' · מנהל/ת הבית' : ''}
             </li>
           ))}

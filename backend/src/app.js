@@ -91,7 +91,8 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
   // ---- who am I -------------------------------------------------------------------
   api.get('/me', async (c) => {
     const [me] = await sql`
-      SELECT m.id, m.name, m.is_admin, h.id AS household_id, h.name AS household_name
+      SELECT m.id, m.name, m.is_admin, m.avatar_photo_id AS avatar, h.id AS household_id, h.name AS household_name,
+        h.photo_id AS household_photo
       FROM members m JOIN households h ON h.id = m.household_id WHERE m.user_id = ${c.get('userId')}`;
     return c.json({ me: me ?? null });
   });
@@ -102,6 +103,39 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
     await sql`UPDATE members SET name = ${name} WHERE id = ${c.get('me').id}`;
     return c.json({ ok: true });
   });
+
+  // ---- profile pictures --------------------------------------------------------------
+  // A replaced picture is deleted, unless a chore or another picture still uses it.
+  const dropPicture = async (hid, id) => {
+    if (!id) return;
+    await sql`DELETE FROM photos WHERE id = ${id} AND household_id = ${hid}
+      AND NOT EXISTS (SELECT 1 FROM tasks WHERE before_photo_id = ${id} OR after_photo_id = ${id} OR verification_prior_photo_id = ${id})
+      AND NOT EXISTS (SELECT 1 FROM submissions WHERE photo_id = ${id})
+      AND NOT EXISTS (SELECT 1 FROM members WHERE avatar_photo_id = ${id})
+      AND NOT EXISTS (SELECT 1 FROM households WHERE photo_id = ${id})`;
+  };
+  // `photoId: null` removes the picture. A new one must be a photo this member uploaded.
+  const picture = (current, save) => async (c) => {
+    const me = c.get('me');
+    const body = await c.req.json().catch(() => null);
+    const id = body?.photoId;
+    if (id !== null) {
+      if (!UUID.test(String(id))) return fail(c, 400, 'invalid');
+      const [mine] = await sql`SELECT 1 FROM photos WHERE id = ${id} AND household_id = ${me.household_id} AND uploaded_by = ${me.id}`;
+      if (!mine) return fail(c, 404, 'not_found');
+    }
+    const [before] = await current(me);
+    await save(me, id);
+    if (before?.id !== id) await dropPicture(me.household_id, before?.id);
+    return c.json({ ok: true });
+  };
+  // Each member sets their own picture. Any member can set the home's picture.
+  api.put('/me/picture', member, picture(
+    (me) => sql`SELECT avatar_photo_id AS id FROM members WHERE id = ${me.id}`,
+    (me, id) => sql`UPDATE members SET avatar_photo_id = ${id} WHERE id = ${me.id}`));
+  api.put('/household/picture', member, picture(
+    (me) => sql`SELECT photo_id AS id FROM households WHERE id = ${me.household_id}`,
+    (me, id) => sql`UPDATE households SET photo_id = ${id} WHERE id = ${me.household_id}`));
 
   // ---- households -----------------------------------------------------------------
   api.post('/households', async (c) => {
@@ -153,8 +187,8 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
 
   api.get('/household', member, async (c) => {
     const { household_id: hid } = c.get('me');
-    const [h] = await sql`SELECT id, name, invite_code FROM households WHERE id = ${hid}`;
-    const members = await sql`SELECT id, name, is_admin FROM members WHERE household_id = ${hid} ORDER BY created_at, name`;
+    const [h] = await sql`SELECT id, name, invite_code, photo_id AS photo FROM households WHERE id = ${hid}`;
+    const members = await sql`SELECT id, name, is_admin, avatar_photo_id AS avatar FROM members WHERE household_id = ${hid} ORDER BY created_at, name`;
     return c.json({ household: h, members });
   });
 
@@ -169,7 +203,7 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
   // A member's balance is this month's score (see monthly.js).
   const leaderboard = async (hid) => {
     const [members, earned, [now]] = await Promise.all([
-      sql`SELECT id, name, is_admin, opening_balance,
+      sql`SELECT id, name, is_admin, opening_balance, avatar_photo_id AS avatar,
         to_char(created_at AT TIME ZONE 'Asia/Jerusalem', 'YYYY-MM') AS joined FROM members WHERE household_id = ${hid}`,
       sql`SELECT l.member_id, to_char(l.created_at AT TIME ZONE 'Asia/Jerusalem', 'YYYY-MM') AS month, sum(l.points)::int AS points
         FROM points_ledger l JOIN members m ON m.id = l.member_id WHERE m.household_id = ${hid} GROUP BY 1, 2`,
