@@ -118,6 +118,9 @@ a:hover .ico, a:focus-visible .ico, button:hover .ico, button:focus-visible .ico
 .tabs .ico { width: 24px; height: 24px; margin: 0; }
 .empty-icon .ico, .circle .ico { width: 1.3em; height: 1.3em; margin: 0; }
 @media (prefers-reduced-motion: reduce) { .ico, .ico * { animation: none !important; } }
+/* Tab bar icons dance once per visit, then stay still (also on hover, focus and screen changes). */
+#tabbar .ico { animation-iteration-count: 1; }
+body.bars-still #tabbar .ico { animation: none; }
 
 /* ערכת הפסטל של האפליקציה: קרם, חמאה, ורוד, מרווה ותכלת. */
 :root{--indigo:#141414;--indigo-soft:#c6cbf4;--mint:#b5c98a;--coral:#f4a09c;--amber:#f7d966;--mint-text:#33491a;--coral-text:#9a2b22;--amber-text:#6e4700;--ink:#141414;--muted:#46443d;--line:#ded7c3;--bg:#fbf6e9;--butter:#f8e17c;--pink:#f6c1da;--sage:#c5d49c;--peri:#c6cbf4}
@@ -715,6 +718,7 @@ function cameraHtml(kind) {
 }
 
 /* ---------- rendering ---------- */
+let barsIntro = 0; // outside S, so a demo reset doesn't replay the dance
 function render(focus = true) {
   $('#main').innerHTML = screens[S.screen]() + (S.toast ? `<div class="toast" role="status">${esc(S.toast)}</div>` : '');
   const bare = S.screen === 'welcome' || S.screen === 'join' || S.screen === 'created';
@@ -722,6 +726,8 @@ function render(focus = true) {
   $('#tabbar').hidden = bare;
   $('#tabbar').innerHTML = [['home', '<svg class="ico a-bounce" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M5 10v10h14V10l-7-6z"/><path d="M3 11l9-8 9 8M10 20v-6h4v6"/></svg>', 'בית'], ['board', '<svg class="ico a-wiggle" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect class="fill" x="5" y="5" width="14" height="16" rx="3"/><path d="M9 3h6v4H9zM9 12h6M9 16h4"/></svg>', 'לוח מטלות'], ['new', '<svg class="ico a-spin" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>', 'מטלה חדשה', 'plus'], ['points', '<svg class="ico a-pulse" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="m12 3 2.700 5.600 6.100.8-4.500 4.200 1.100 6.100L12 16.800l-5.400 2.900 1.100-6.100-4.500-4.200 6.100-.8z"/></svg>', 'נקודות'], ['profile', '<svg class="ico a-bounce" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle class="fill" cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>', 'פרופיל']]
     .map(([k, ic, l, c]) => `<button class="tab ${c || ''}" data-act="go" data-to="${k}" ${cur === k ? 'aria-current="page"' : ''}><span class="ic" aria-hidden="true">${ic}</span><span>${l}</span></button>`).join('');
+  // Starts when the tab bar first appears; the timeout matches the 1.4s icon animation.
+  if (!bare && !barsIntro) barsIntro = setTimeout(() => document.body.classList.add('bars-still'), 1400);
   renderGuide();
   if (focus) { const h = $('[data-focus]'); if (h) h.focus({ preventScroll: true }); $('#main').scrollTop = 0; }
   const c = $('#count'); if (c && S.after && S.after.animate) { S.after.animate = false; countUp(c, S.after.from, S.after.to); }
