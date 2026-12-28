@@ -72,7 +72,7 @@ export default async function Dashboard({ searchParams }) {
             </div>
             <div className="goal">
               <span>שלב {level.level}</span>
-              <b>{level.total} נק׳ מאז ההצטרפות</b>
+              <b>{level.next ? `${level.total} / ${level.level * 200}` : level.total} נק׳ מאז ההצטרפות</b>
             </div>
             <progress aria-label="ההתקדמות לשלב הבא" max="100" value={level.progress} />
           </div>
