@@ -6,7 +6,7 @@ import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { CATEGORIES, COMPLEXITIES, pointsFor, withinOneLevel } from './points.js';
 import { achievementsFor } from './achievements.js';
-import { levelFor } from './levels.js';
+import { LEVEL_STEP, TITLES, levelFor } from './levels.js';
 import { LOSER_PENALTY, WINNER_BONUS, standings } from './monthly.js';
 import { MAX_PHOTO_BYTES, fromBytea, sniffMime, toHex } from './photo.js';
 
@@ -206,7 +206,7 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
     ]);
     const flags=await experiments.features();
     const [person]=await sql`SELECT preferences,vacation_until >= (now() AT TIME ZONE 'Asia/Jerusalem')::date AS away FROM members WHERE id=${me.id}`;
-    return c.json({ me, members, completed: done.n, month, lastMonth: last,stakes: { bonus: WINNER_BONUS, penalty: LOSER_PENALTY }, open, events, flags, preferences:flags.preferences?person.preferences:{}, alerts:flags.alerts&&!(flags.vacation&&person.away)?alerts:[], scheduled, developer: platformAdmins.has(c.get('userId')), toReview: review.n });
+    return c.json({ me, members, completed: done.n, levels: { step: LEVEL_STEP, titles: TITLES }, month, lastMonth: last,stakes: { bonus: WINNER_BONUS, penalty: LOSER_PENALTY }, open, events, flags, preferences:flags.preferences?person.preferences:{}, alerts:flags.alerts&&!(flags.vacation&&person.away)?alerts:[], scheduled, developer: platformAdmins.has(c.get('userId')), toReview: review.n });
   });
 
   api.get('/tasks', member, async (c) => {

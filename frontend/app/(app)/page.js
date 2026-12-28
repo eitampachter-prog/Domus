@@ -9,6 +9,8 @@ import { CategoryTile, Events, Flash, TaskCard } from '../components.js';
 export const dynamic = 'force-dynamic';
 
 const MINE = ['claimed', 'rejected', 'pending_verification', 'needs_review'];
+const ICONS = ['🛋️', '🛡️', '👑', '✨', '🏆'];
+const MEDALS = ['🥇', '🥈', '🥉'];
 
 const names = (list) => list.map((m) => m.name).join(', ');
 
@@ -53,44 +55,62 @@ export default async function Dashboard({ searchParams }) {
         <summary>מטלות חוזרות מתוכננות ({data.scheduled.length})</summary>
         {data.scheduled.map(t => <p key={t.id}><Link href={`/tasks/${t.id}`}>{t.title} · {when(t.available_at)}</Link></p>)}
       </details>}
-      <section aria-labelledby="bal" className="box tint-butter">
+      <section aria-labelledby="bal" className="box karma">
         <div className="row">
-          <h2 id="bal">מאזן הקארמה שלי החודש</h2>
+          <h2 id="bal"><span aria-hidden="true">⭐ </span>מאזן הקארמה שלי החודש</h2>
           <p className="total"><bdi dir="ltr">{balance}</bdi> נק׳</p>
         </div>
         {level && (
           <div className="level">
-            <div className="row">
-              <strong><Icon name="medal" /> {level.title}</strong>
+            <div className="who">
+              <span className="badge" aria-hidden="true">🧹</span>
+              <span>
+                <strong>{level.title} <span aria-hidden="true">{ICONS[level.level - 1]}</span></strong>
+                <small>{level.next ? `יעד הבא: ${level.next}` : 'הדרגה הגבוהה ביותר'}</small>
+              </span>
+              {level.next && <span className="left">עוד {level.remaining} נק׳ לשדרוג! <span aria-hidden="true">🚀</span></span>}
+            </div>
+            <div className="goal">
               <span>שלב {level.level}</span>
+              <b>{level.total} נק׳ מאז ההצטרפות</b>
             </div>
             <progress aria-label="ההתקדמות לשלב הבא" max="100" value={level.progress} />
-            <p>{level.next ? `עוד ${level.remaining} נק׳ לתואר ״${level.next}״` : 'הגעת לשלב הגבוה ביותר'}</p>
-            <p className="hint">{level.total} נק׳ ו־{data.completed} מטלות בסך הכול. השלב לא מתאפס בסוף החודש.</p>
           </div>
         )}
-        <div className="share" aria-hidden="true"><span style={{ width: `${share}%` }} /></div>
-        <div className="row">
-          <span className="hint">{share}% מהנקודות בבית</span>
-          <Link className="touch-link" href="/points">להיסטוריית הניקוד ‹</Link>
-        </div>
+        <ul className="kchips">
+          <li>{share}% מהנקודות בבית</li>
+          <li>{data.completed === 1 ? 'מטלה אחת בסך הכול' : `${data.completed} מטלות בסך הכול`}</li>
+        </ul>
+        <Link className="touch-link" href="/points">להיסטוריית הניקוד ‹</Link>
       </section>
-      <section aria-labelledby="mates" className="box">
-        <h2 id="mates">טבלת החודש</h2>
+      <section aria-labelledby="mates" className="box kboard">
+        <h2 id="mates"><span aria-hidden="true">🏅 </span>זירת הקארמה של החודש</h2>
         <ol className="mates">
           {data.members.map((m) => (
-            <li key={m.id} className={m.id === me.id ? 'me' : undefined}>
+            <li key={m.id} className={[m.id === me.id && 'me', m.rank === 1 && 'first'].filter(Boolean).join(' ') || undefined}>
+              {m.rank === 1 && <span className="crown" aria-hidden="true">👑</span>}
               <span className="av" aria-hidden="true">{m.name.slice(0, 1)}</span>
               <span>{m.name}{m.id === me.id ? ' (אני)' : ''}</span>
               {m.level && <small className="title">{m.level.title}</small>}
               <span className="points"><bdi dir="ltr">{m.balance}</bdi> נק׳</span>
-              <small>{m.rank === 1 && <Icon name="medal" />} מקום {m.rank}</small>
+              <small><span aria-hidden="true">{MEDALS[m.rank - 1]}</span> מקום {m.rank}</small>
             </li>
           ))}
         </ol>
         <p className="hint">בסוף החודש הנקודות מתאפסות. המקום הראשון מתחיל את החודש הבא עם {data.stakes.bonus} נקודות בונוס, והמקום האחרון בגרעון של {data.stakes.penalty} נקודות.</p>
         {data.lastMonth && <p className="notice">בחודש שעבר: מקום ראשון ל{names(data.lastMonth.winners)} (+{data.stakes.bonus}){data.lastMonth.losers.length > 0 && <>, מקום אחרון ל{names(data.lastMonth.losers)} (<bdi dir="ltr">−{data.stakes.penalty}</bdi>)</>}.</p>}
       </section>
+      {data.levels && <section aria-labelledby="track" className="box track">
+        <h2 id="track"><span aria-hidden="true">🎖️ </span>מסלול הדרגות של Domus</h2>
+        <ol className="tiers">
+          {data.levels.titles.map((title, i) => <li key={title} aria-current={level?.level === i + 1 ? 'step' : undefined}>
+            <span className="ic" aria-hidden="true">{ICONS[i]}</span>
+            <strong>{title}</strong>
+            <span>{i === data.levels.titles.length - 1 ? `מ־${i * data.levels.step} נק׳` : `${i * data.levels.step} עד ${(i + 1) * data.levels.step} נק׳`}</span>
+            {level?.level === i + 1 && <b>✔ הדרגה שלי</b>}
+          </li>)}
+        </ol>
+      </section>}
       {data.toReview > 0 && (
         <p className="notice"><Icon name="search" /> {data.toReview} מטלות מחכות לבדיקה שלך. <Link href="/review">לבדיקה</Link></p>
       )}
