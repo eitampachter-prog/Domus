@@ -378,6 +378,9 @@ test('a full balance survives the history cap and dashboard only shows five open
   const dashboard = (await call('ann', 'GET', '/api/dashboard')).body;
   assert.equal(dashboard.open.length, 5);
   assert.equal(dashboard.members.find(m => m.id === me.id).balance, ledger.balance);
+  assert.equal(dashboard.completed, ledger.count);
+  assert.ok(dashboard.members.every(m => m.level.title));
+  assert.ok(dashboard.members.find(m => m.id === me.id).level.total >= 1010);
 });
 
 test('concurrent publish creates just one chore per photo', async () => {

@@ -20,7 +20,9 @@ export default async function Dashboard({ searchParams }) {
   const [{ data }, all] = await Promise.all([api('/dashboard'), api('/tasks')]);
   const tasks = all.data.tasks;
   const suggested=tasks.filter(t=>t.status==='open'&&t.published_by!==me.id&&data.preferences?.[t.category]===1).slice(0,3);
-  const balance = data.members.find((m) => m.id === me.id)?.balance ?? 0;
+  const self = data.members.find((m) => m.id === me.id);
+  const balance = self?.balance ?? 0;
+  const level = self?.level;
   const mine = tasks.filter((t) => (t.claimed_by === me.id || t.helpers?.includes(me.id)) && MINE.includes(t.status));
   const house = tasks.filter((t) => !mine.includes(t) && !['completed', 'cancelled'].includes(t.status))
     .sort((a,b)=>(data.preferences?.[b.category]??0)-(data.preferences?.[a.category]??0)).slice(0,5);
@@ -53,9 +55,20 @@ export default async function Dashboard({ searchParams }) {
       </details>}
       <section aria-labelledby="bal" className="box tint-butter">
         <div className="row">
-          <h2 id="bal">הנקודות שלי החודש</h2>
+          <h2 id="bal">מאזן הקארמה שלי החודש</h2>
           <p className="total"><bdi dir="ltr">{balance}</bdi> נק׳</p>
         </div>
+        {level && (
+          <div className="level">
+            <div className="row">
+              <strong><Icon name="medal" /> {level.title}</strong>
+              <span>שלב {level.level}</span>
+            </div>
+            <progress aria-label="ההתקדמות לשלב הבא" max="100" value={level.progress} />
+            <p>{level.next ? `עוד ${level.remaining} נק׳ לתואר ״${level.next}״` : 'הגעת לשלב הגבוה ביותר'}</p>
+            <p className="hint">{level.total} נק׳ ו־{data.completed} מטלות בסך הכול. השלב לא מתאפס בסוף החודש.</p>
+          </div>
+        )}
         <div className="share" aria-hidden="true"><span style={{ width: `${share}%` }} /></div>
         <div className="row">
           <span className="hint">{share}% מהנקודות בבית</span>
@@ -69,6 +82,7 @@ export default async function Dashboard({ searchParams }) {
             <li key={m.id} className={m.id === me.id ? 'me' : undefined}>
               <span className="av" aria-hidden="true">{m.name.slice(0, 1)}</span>
               <span>{m.name}{m.id === me.id ? ' (אני)' : ''}</span>
+              {m.level && <small className="title">{m.level.title}</small>}
               <span className="points"><bdi dir="ltr">{m.balance}</bdi> נק׳</span>
               <small>{m.rank === 1 && <Icon name="medal" />} מקום {m.rank}</small>
             </li>

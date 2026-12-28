@@ -6,6 +6,7 @@ import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { CATEGORIES, COMPLEXITIES, pointsFor, withinOneLevel } from './points.js';
 import { achievementsFor } from './achievements.js';
+import { levelFor } from './levels.js';
 import { LOSER_PENALTY, WINNER_BONUS, standings } from './monthly.js';
 import { MAX_PHOTO_BYTES, fromBytea, sniffMime, toHex } from './photo.js';
 
@@ -175,7 +176,11 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
         FROM points_ledger l JOIN members m ON m.id = l.member_id WHERE m.household_id = ${hid} GROUP BY 1, 2`,
       sql`SELECT to_char(now() AT TIME ZONE 'Asia/Jerusalem', 'YYYY-MM') AS month`,
     ]);
-    return standings(members, earned, now.month);
+    const board = standings(members, earned, now.month);
+    // Levels count every month, so the title survives the monthly reset.
+    const lifetime = new Map(members.map((m) => [m.id, m.opening_balance]));
+    for (const e of earned) lifetime.set(e.member_id, lifetime.get(e.member_id) + e.points);
+    return { ...board, members: board.members.map((m) => ({ ...m, level: levelFor(lifetime.get(m.id)) })) };
   };
   const activity = (hid, limit) => sql`
     SELECT e.id, e.type, e.note, e.created_at, e.task_id, m.name AS member_name, t.title AS task_title
@@ -184,8 +189,9 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
 
   api.get('/dashboard', member, async (c) => {
     const me = c.get('me');
-    const [{ members, month, last }, open, events, [review], alerts, scheduled] = await Promise.all([
+    const [{ members, month, last }, [done], open, events, [review], alerts, scheduled] = await Promise.all([
       leaderboard(me.household_id),
+      sql`SELECT count(*)::int AS n FROM points_ledger WHERE member_id = ${me.id}`,
       tasksOf(me.household_id, { status: 'open', limit: 5 }),
       activity(me.household_id, 5),
       sql`SELECT count(*)::int AS n FROM tasks WHERE household_id = ${me.household_id} AND status = 'needs_review' AND claimed_by <> ${me.id}
@@ -200,7 +206,7 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
     ]);
     const flags=await experiments.features();
     const [person]=await sql`SELECT preferences,vacation_until >= (now() AT TIME ZONE 'Asia/Jerusalem')::date AS away FROM members WHERE id=${me.id}`;
-    return c.json({ me, members, month, lastMonth: last, stakes: { bonus: WINNER_BONUS, penalty: LOSER_PENALTY }, open, events, flags, preferences:flags.preferences?person.preferences:{}, alerts:flags.alerts&&!(flags.vacation&&person.away)?alerts:[], scheduled, developer: platformAdmins.has(c.get('userId')), toReview: review.n });
+    return c.json({ me, members, completed: done.n, month, lastMonth: last,stakes: { bonus: WINNER_BONUS, penalty: LOSER_PENALTY }, open, events, flags, preferences:flags.preferences?person.preferences:{}, alerts:flags.alerts&&!(flags.vacation&&person.away)?alerts:[], scheduled, developer: platformAdmins.has(c.get('userId')), toReview: review.n });
   });
 
   api.get('/tasks', member, async (c) => {

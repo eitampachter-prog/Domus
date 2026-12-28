@@ -23,6 +23,7 @@ export default async function Activity() {
         {data.members.map(m => (
           <li key={m.id}>
             <div className="row"><strong>{m.name}</strong><Points value={m.balance} /></div>
+            {m.level && <small>{m.level.title}</small>}
             <div className="row">
               <span>{m.completed} מתוך {total}</span>
               <span>{total ? Math.round(100 * m.completed / total) : 0}%</span>
