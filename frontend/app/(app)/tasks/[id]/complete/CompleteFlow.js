@@ -3,6 +3,7 @@
 import Icon from '../../../../icons.js';
 import { useEffect, useRef, useState } from 'react';
 import Appeal from '../../../../Appeal.js';
+import KarmaRing from './KarmaRing.js';
 import PhotoPicker from '../../../../PhotoPicker.js';
 import { submitAfter } from '../../../../actions.js';
 import { photoAlt } from '../../../../../lib/labels.js';
@@ -70,6 +71,7 @@ export default function CompleteFlow({ task }) {
               </div>}
               <p>{result.reason}</p>
               <p>הנקודות נוספו למאזן שלך.</p>
+              {result.karma && <KarmaRing {...result.karma} />}
               <a className="button" href="/points">למאזן הנקודות</a>
             </>
           )}

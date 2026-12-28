@@ -627,7 +627,15 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
       if (!(await finish('needs_review', photo.id))) return fail(c, 409, 'not_allowed');
       await log(me.household_id, id, me.id, 'needs_review', reason);
     }
-    return c.json({ verdict, reason, demo: result.demo ?? false, task: await oneTask(me.household_id, id) });
+    // The lifetime total before and after this chore, for the ring on the success screen.
+    let karma = null;
+    if (verdict === 'approved') {
+      const [earned] = await sql`SELECT m.opening_balance + coalesce(sum(l.points), 0)::int AS total,
+          coalesce(sum(l.points) FILTER (WHERE l.task_id = ${id}), 0)::int AS gain
+        FROM members m LEFT JOIN points_ledger l ON l.member_id = m.id WHERE m.id = ${me.id} GROUP BY m.id`;
+      karma = { from: earned.total - earned.gain, to: earned.total, step: LEVEL_STEP, titles: TITLES };
+    }
+    return c.json({ verdict, reason, karma, demo: result.demo ?? false, task: await oneTask(me.household_id, id) });
   });
 
   // ---- human review -----------------------------------------------------------------

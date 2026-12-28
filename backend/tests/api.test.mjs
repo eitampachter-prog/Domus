@@ -238,6 +238,7 @@ test('verified completion credits the points once', async () => {
   assert.equal((await call('cal', 'POST', `/api/tasks/${id}/submit`, { photoId: await photoFor('cal') })).status, 409);
   const done = await call('ben', 'POST', `/api/tasks/${id}/submit`, { photoId: await photoFor('ben') });
   assert.equal(done.body.verdict, 'approved');
+  assert.equal(done.body.karma.to - done.body.karma.from, done.body.task.points);
   assert.equal(done.body.task.status, 'completed');
   assert.equal(await balanceOf('ben'), before + points);
   assert.equal((await call('ben', 'POST', `/api/tasks/${id}/submit`, { photoId: await photoFor('ben') })).status, 409);

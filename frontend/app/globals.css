@@ -425,3 +425,11 @@ button[aria-disabled=true] { opacity: .7; cursor: wait; }
 .tiers li { flex: 1 1 90px; display: flex; flex-direction: column; gap: 3px; text-align: center; border: 1px solid #dfe2ee; border-radius: 36px 36px 20px 20px; padding: 12px 8px; font-size: .85rem; }
 .tiers li[aria-current] { background: #e6ecfa; border: 2px solid #2559be; }
 .tiers .ic { font-size: 1.4rem; }
+.ring { position: relative; width: 180px; height: 180px; margin: 10px auto; }
+.ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring circle { fill: none; stroke-width: 14; }
+.ring .ring-track { stroke: #e6ecfa; }
+.ring .ring-arc { stroke: #2559be; stroke-linecap: round; }
+.ring div { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.ring b { font-size: 2.8rem; font-weight: 800; color: #8a5a00; line-height: 1.1; }
+.levelup { display: inline-block; background: #e6ecfa; color: #1c3f86; border-radius: 99px; padding: 6px 12px; }
