@@ -779,3 +779,43 @@ test('a completed chore can be disputed once, and the points follow the decision
   const [{ n }] = await sql`SELECT count(*)::int AS n FROM tasks WHERE title = (SELECT title FROM tasks WHERE id = ${kept})`;
   assert.equal(n, 2);
 });
+
+test('claim, completion and dispute each notify only the member they concern', async () => {
+  // A throwaway VAPID setup: the sender is replaced, so nothing leaves the test.
+  Object.assign(process.env, { VAPID_PUBLIC_KEY: 'test', VAPID_PRIVATE_KEY: 'test', VAPID_SUBJECT: 'mailto:test@example.com' });
+  const sent = [];
+  const pushing = createApp({ sql, verify, ai: { demo: false, analyze: createAi({}).analyze, verify: async () => ({ verdict: 'approved', reason: 'נקי' }) },
+    sendPush: async (sub, payload) => { sent.push([sub.endpoint.split('/').at(-1), JSON.parse(payload).type]); } });
+  const [offer] = await sql`SELECT switches FROM offer_settings`;
+  await sql`UPDATE offer_settings SET switches = switches || '{"push":true,"alerts":true,"vacation":false}'::jsonb`;
+  try {
+    for (const who of ['ann', 'ben', 'cal']) {
+      await sql`INSERT INTO subscriptions(endpoint,member_id,keys)
+        SELECT ${`https://fcm.googleapis.com/${run}/${who}`}, id, '{}'::jsonb FROM members WHERE user_id = ${`u:${who}-${run}`}`;
+    }
+    const heard = (type) => sent.filter(([, t]) => t === type).map(([who]) => who).sort();
+    const personal = async (who, id) => (await call(who, 'GET', '/api/dashboard')).body.alerts
+      .filter((a) => a.task_id === id && a.personal).map((a) => a.personal);
+    for (const who of ['ann', 'ben', 'cal']) {
+      const { alerts } = (await call(who, 'GET', '/api/dashboard')).body;
+      if (alerts.length) await sql`UPDATE members SET seen_event = (SELECT max(id) FROM events) WHERE user_id = ${`u:${who}-${run}`}`;
+    }
+
+    const id = await newTask('ann');
+    await call('ben', 'POST', `/api/tasks/${id}/claim`, undefined, pushing);
+    assert.deepEqual(heard('claimed'), ['ann']);
+    await call('ben', 'POST', `/api/tasks/${id}/submit`, { photoId: await photoFor('ben') }, pushing);
+    assert.deepEqual(heard('performed'), ['ann']);
+    assert.deepEqual(await personal('ann', id), ['claimed', 'performed']);
+    assert.deepEqual(await personal('cal', id), []);
+
+    sent.length = 0;
+    assert.equal((await call('cal', 'POST', `/api/tasks/${id}/dispute`, { note: 'נשאר אבק' }, pushing)).status, 200);
+    assert.deepEqual(heard('disputed'), ['ben']);
+    assert.deepEqual(heard('update'), ['ann']);
+    assert.deepEqual(await personal('ben', id), ['disputed']);
+  } finally {
+    await sql`DELETE FROM subscriptions WHERE endpoint LIKE ${`https://fcm.googleapis.com/${run}/%`}`;
+    await sql`UPDATE offer_settings SET switches = ${JSON.stringify(offer.switches)}::jsonb`;
+  }
+});

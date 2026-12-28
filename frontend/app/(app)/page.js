@@ -1,6 +1,6 @@
 import Icon from '../icons.js';
 import { readAlerts } from '../actions.js';
-import { eventText, when } from '../../lib/labels.js';
+import { alertText, when } from '../../lib/labels.js';
 import Link from 'next/link';
 import { api } from '../../lib/api.js';
 import { requireMe } from '../../lib/session.js';
@@ -42,10 +42,10 @@ export default async function Dashboard({ searchParams }) {
       {!!suggested.length&&<section className="box"><h2>לפי ההעדפות שלך</h2>
         {suggested.map(t=><p key={t.id}><Link href={`/tasks/${t.id}`}>{t.title} · {t.points} נק׳</Link></p>)}</section>}
       {data.developer && <Link href="/admin">ניהול המערכת</Link>}
-      {!!data.alerts?.length && <details className="box">
+      {!!data.alerts?.length && <details className="box" open={data.alerts.some(e => e.personal)}>
         <summary>התראות חדשות ({data.alerts.length})</summary>
-        {data.alerts.map(e => <p key={e.id}><Link href={`/tasks/${e.task_id}`}>
-          {eventText({type:e.type,member_name:e.name,task_title:e.title})}</Link></p>)}
+        {[...data.alerts].sort((a, b) => !!b.personal - !!a.personal).map(e => <p key={e.id}>
+          <Link href={`/tasks/${e.task_id}`}>{e.personal ? <strong>{alertText(e)}</strong> : alertText(e)}</Link></p>)}
         <form action={readAlerts}><button name="through" value={data.alerts.at(-1).id}>סימון המוצגות כנקראו</button></form>
       </details>}
       {!!data.scheduled?.length && <details className="box">
