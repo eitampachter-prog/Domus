@@ -13,7 +13,7 @@ async function transition(form, action, success, failure = 'failed') {
   await requireUser();
   const id = idOf(form);
   if (!id) redirect('/board');
-  const body = ['review', 'appeal', 'vote'].includes(action) ? { note: text(form, 'note') } : undefined;
+  const body = ['review', 'appeal', 'dispute', 'vote'].includes(action) ? { note: text(form, 'note') } : undefined;
   if (action === 'vote') body.vote = Number(text(form,'vote'));
   if (action === 'review') body.decision = text(form, 'decision');
   const r = await api(`/tasks/${id}/${action}`, { method: 'POST', body });
@@ -24,6 +24,7 @@ export async function claimTask(form) { await transition(form, 'claim', 'claimed
 export async function releaseTask(form) { await transition(form, 'release', 'released'); }
 export async function cancelTask(form) { await transition(form, 'cancel', 'cancelled'); }
 export async function appealTask(form) { await transition(form, 'appeal', 'appealed'); }
+export async function disputeTask(form) { await transition(form, 'dispute', 'appealed'); }
 export async function reviewTask(form) { await transition(form, 'review', 'reviewed'); }
 
 export async function analyzePhoto(photoId) {
@@ -90,6 +91,15 @@ export async function rotateCode() {
   await requireUser();
   const r = await api('/household/rotate-code', { method: 'POST' });
   redirect(`/settings?msg=${r.ok ? 'rotated' : 'failed'}`);
+}
+
+// "Not in the flat": a date starts or extends it, an empty one ends it.
+export async function setAway(form) {
+  await requireUser();
+  const until = text(form, 'until') || null;
+  const back = text(form, 'back') === 'home' ? '/' : '/settings';
+  const r = await api('/pilot/vacation', { method: 'POST', body: { until } });
+  redirect(`${back}?msg=${r.ok ? (until ? 'away_on' : 'away_off') : 'away_failed'}`);
 }
 
 export async function voteTask(form) { await transition(form, 'vote', 'voted'); }

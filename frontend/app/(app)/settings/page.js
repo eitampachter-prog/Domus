@@ -7,6 +7,7 @@ import { signOut } from '../../auth/actions.js';
 import { Avatar, Flash } from '../../components.js';
 import PictureSetting from '../../PictureSetting.js';
 import InviteLink from '../../InviteLink.js';
+import { AwayChip, AwaySettings } from '../../Away.js';
 import { features } from '../../../lib/features.js';
 
 export const dynamic = 'force-dynamic';
@@ -41,6 +42,7 @@ export default async function Settings({ searchParams }) {
           </form>
         </details>
       </section>
+      {pilot.ok && pilot.data.options.vacation && <AwaySettings until={data.away[me.id]} />}
       <section aria-labelledby="home" className="box">
         <div className="who">
           <Avatar name={data.household.name} photo={data.household.photo} />
@@ -52,6 +54,7 @@ export default async function Settings({ searchParams }) {
             <li key={m.id} className="pill">
               <Avatar className="av soft" name={m.name} photo={m.avatar} />
               {m.name}{m.id === me.id ? ' (אני)' : ''}{m.is_admin ? ' · מנהל/ת הבית' : ''}
+              <AwayChip until={data.away[m.id]} />
             </li>
           ))}
         </ul>
