@@ -158,6 +158,25 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
     return c.json({ household: h, members });
   });
 
+  // A roommate's basic card: name, join date and their own latest actions. Verdicts of a check
+  // (rejected, retake) are left out, so the card never reads as a judgment of the person.
+  api.get('/members/:id', member, async (c) => {
+    const { household_id: hid } = c.get('me');
+    const id = clean(c.req.param('id'), 64);
+    const [person] = await sql`SELECT id, name, created_at FROM members WHERE id = ${id} AND household_id = ${hid}`;
+    if (!person) return fail(c, 404, 'not_found');
+    const events = await sql`
+      SELECT e.id, e.type, CASE WHEN e.type = 'note' THEN e.note END AS note, e.created_at, e.task_id,
+        ${person.name}::text AS member_name, t.title AS task_title
+      FROM events e LEFT JOIN tasks t ON t.id = e.task_id
+      WHERE e.household_id = ${hid}
+        AND (e.member_id = ${id} OR (e.type = 'completed' AND ${id} = ANY(t.helpers)))
+        AND e.type IN ('published', 'claimed', 'released', 'cancelled', 'submitted', 'completed',
+          'joined_task', 'left_task', 'swapped', 'review_approved', 'note')
+      ORDER BY e.id DESC LIMIT 5`;
+    return c.json({ member: person, events });
+  });
+
   api.post('/household/rotate-code', member, async (c) => {
     const me = c.get('me');
     if (!me.is_admin) return fail(c, 403, 'admin_only');
