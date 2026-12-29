@@ -13,7 +13,7 @@ const POINTS = {
 const ERRORS = {
   budget:'מגבלת התקציב פעילה. אפשר לפרסם מתבנית.',
   photo_used: 'כבר פורסמה מטלה עם התמונה הזו. יש לבדוק את הלוח לפני ניסיון נוסף.',
-  ai_unavailable: 'ניתוח ה־AI לא זמין כרגע. אפשר לנסות שוב.',
+  ai_unavailable: 'ניתוח הבינה המלאכותית לא זמין כרגע. אפשר לנסות שוב.',
   too_far_from_suggestion: 'אפשר לשנות את המורכבות רמה אחת בלבד מההצעה.',
   photo_required: 'צריך תמונה מלפני הביצוע.',
   away: 'מצב החופשה פעיל. כדי לפרסם מטלה צריך קודם לסיים אותו.',
@@ -109,7 +109,7 @@ export default function NewTaskFlow({flags}) {
       {step === 'photo' && (
         <section aria-labelledby="s1">
           <h2 id="s1" ref={heading} tabIndex={-1}>שלב 1: צילום לפני הביצוע</h2>
-          <p>יש לצלם את המצב הקיים (או את המסמך או הצורך). ה־AI יציע סוג מטלה, מורכבות וניקוד, והאישור הסופי שלך. הוא מיועד לתמונות של מטלות בית בלבד.</p>
+          <p>יש לצלם את המצב הקיים (או את המסמך או הצורך). הבינה המלאכותית תציע סוג מטלה, מורכבות וניקוד, והאישור הסופי שלך. היא מיועדת לתמונות של מטלות בית בלבד.</p>
           <ul className="tips">{TIPS.map((t) => <li key={t}>{t}</li>)}</ul>
           {picker('צילום במצלמה')}
           <p>מטלה שאין מה לצלם, כמו קניות או תשלום חשבון?</p>
@@ -119,7 +119,7 @@ export default function NewTaskFlow({flags}) {
       {step === 'nophoto' && (
         <form onSubmit={publish} className="new">
           <h2 ref={heading} tabIndex={-1}>פרסום בלי תמונה</h2>
-          <p className="notice">בלי תמונה אין הערכה של ה־AI, ולכן את הרמה בוחרים ידנית. אחרי הביצוע, שותף אחר בודק את ההגשה (למשל תמונת קבלה).</p>
+          <p className="notice">בלי תמונה אין הערכה של הבינה המלאכותית, ולכן את הרמה בוחרים ידנית. אחרי הביצוע, שותף אחר בודק את ההגשה (למשל תמונת קבלה).</p>
           <label>שם המטלה <input value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={120} placeholder="למשל: קניות שבועיות בסופר" /></label>
           <label>קטגוריה
             <select value={category} onChange={(e) => setCategory(e.target.value)}>
@@ -161,7 +161,7 @@ export default function NewTaskFlow({flags}) {
           <h2 id="s4" ref={heading} tabIndex={-1}><Icon name="retry" /> {unrelated ? 'צריך תמונה של מטלה' : 'צריך תמונה נוספת'}</h2>
           {photo && <img className="photo" src={photo.preview} alt={unrelated ? 'התמונה שנשלחה, ולא זוהתה בה מטלת בית' : 'התמונה שצולמה ולא הייתה ברורה מספיק'} />}
           <p role="status">{retakeReason}</p>
-          {unrelated && <p className="hint">ה־AI ב־Domus מיועד למטלות הבית בלבד. אם זו כן מטלה, כדאי לנסות לצלם קרוב יותר או מזווית אחרת.</p>}
+          {unrelated && <p className="hint">הבינה המלאכותית ב־Domus מיועדת למטלות הבית בלבד. אם זו כן מטלה, כדאי לנסות לצלם קרוב יותר או מזווית אחרת.</p>}
           {retakeDemo && <p className="hint">הבדיקה הזו היא הדגמה: היא מסתמכת על גודל התמונה ולא על תוכנה.</p>}
           <ul className="tips">{TIPS.map((t) => <li key={t}>{t}</li>)}</ul>
           {picker(<><Icon name="camera" /> צילום מחדש</>)}
@@ -170,7 +170,7 @@ export default function NewTaskFlow({flags}) {
       {step === 'analyzing' && (
         <section aria-labelledby="s2" aria-busy="true">
           <h2 id="s2" ref={heading} tabIndex={-1}>סורקים את התמונה…</h2>
-          <p className="scan" role="status">ה־AI בודק מה צריך לעשות</p>
+          <p className="scan" role="status">הבינה המלאכותית בודקת מה צריך לעשות</p>
         </section>
       )}
       {step === 'confirm' && (
@@ -182,13 +182,13 @@ export default function NewTaskFlow({flags}) {
           {ai.demo && <p className="notice">מצב הדגמה: ההצעה נוצרה בלי ניתוח אמיתי של התמונה. את הסוג והמורכבות כדאי לבדוק בעצמך.</p>}
           <p>{ai.summary}{ai.area ? ` (אזור: ${ai.area})` : ''}</p>
           {ai.amount && <p>כמות שזוהתה: <strong>{AMOUNT[ai.amount]}</strong>, ולכן המורכבות המוצעת היא {COMPLEXITY[ai.complexity]}.</p>}
-          <label>שם המטלה (הצעת ה־AI, אפשר לערוך) <input value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={120} /></label>
+          <label>שם המטלה (הצעת הבינה המלאכותית, אפשר לערוך) <input value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={120} /></label>
           <label>קטגוריה
             <select value={category} onChange={(e) => setCategory(e.target.value)}>
               {Object.entries(CATEGORIES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
           </label>
-          <label>מורכבות (אפשר לשנות רמה אחת מהצעת ה־AI)
+          <label>מורכבות (אפשר לשנות רמה אחת מהצעת הבינה המלאכותית)
             <select value={complexity} onChange={(e) => setComplexity(e.target.value)}>
               {options.map((k) => <option key={k} value={k}>{COMPLEXITY[k]}</option>)}
             </select>

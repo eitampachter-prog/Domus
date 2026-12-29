@@ -13,6 +13,7 @@ import { MAX_PHOTO_BYTES, fromBytea, sniffMime, toHex } from './photo.js';
 
 const MAX_UNRELATED_PER_HOUR = 5;
 const DISPUTE_DAYS = 7;
+const AUTO_NOTE = 'אושר אוטומטית: אין כרגע שותף אחר שיכול לבדוק';
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newCode = () => Array.from({ length: 6 }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join('');
 const clean = (value, max) => String(value ?? '').trim().slice(0, max);
@@ -114,6 +115,13 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
   // Both run as one database function (see migration 014), so a failure in the middle changes nothing.
   api.post('/household/leave', member, async (c) => {
     const [{ outcome }] = await sql`SELECT leave_home(${c.get('userId')}) AS outcome`;
+    return outcome ? c.json({ outcome }) : fail(c, 409, 'not_allowed');
+  });
+
+  // Deletes the home for everyone in it, so only its admin may (see migration 015).
+  api.delete('/household', member, async (c) => {
+    if (!c.get('me').is_admin) return fail(c, 403, 'admin_only');
+    const [{ outcome }] = await sql`SELECT delete_home(${c.get('userId')}) AS outcome`;
     return outcome ? c.json({ outcome }) : fail(c, 409, 'not_allowed');
   });
 
@@ -268,6 +276,7 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
 
   api.get('/dashboard', member, async (c) => {
     const me = c.get('me');
+    await approveStuck(me.household_id);
     const [{ members, month, last }, [done], open, events, [review], alerts, scheduled] = await Promise.all([
       leaderboard(me.household_id),
       sql`SELECT count(*)::int AS n FROM points_ledger WHERE member_id = ${me.id}`,
@@ -297,6 +306,7 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
   });
 
   api.get('/tasks', member, async (c) => {
+    await approveStuck(c.get('me').household_id);
     return c.json({ tasks: await tasksOf(c.get('me').household_id, { status: c.req.query('status') ?? null }) });
   });
 
@@ -333,6 +343,7 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
     const id = taskId(c);
     const me = c.get('me');
     if (id) await recoverVerification(id, me.household_id, me.id);
+    await approveStuck(me.household_id);
     const task = id && (await oneTask(me.household_id, id));
     if (!task) return fail(c, 404, 'not_found');
     const events = await sql`SELECT e.type, e.note, e.created_at, m.name AS member_name FROM events e
@@ -352,6 +363,7 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
 
   api.get('/ledger', member, async (c) => {
     const me = c.get('me');
+    await approveStuck(me.household_id);
     // The balance includes every entry of the month, even when only the latest 100 are visible.
     const [board, [counts], entries] = await Promise.all([
       leaderboard(me.household_id),
@@ -629,6 +641,7 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
         SELECT household_id, id, claimed_by, 'appealed', ${note} FROM changed
       ) SELECT id, arbiter_id FROM changed`;
     if (!task) return fail(c, 409, 'not_allowed');
+    if (await approveAlone(id, me.household_id, me.id)) return c.json({ task: await oneTask(me.household_id, id) });
     await experiments.notify(me.household_id,me.id,'appealed').catch(()=>{});
     if (task.arbiter_id) await log(me.household_id, id, task.arbiter_id, 'arbiter_assigned');
     return c.json({ task: await oneTask(me.household_id, id) });
@@ -668,13 +681,19 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
   });
 
   // Points are credited by this one statement, and task_id is UNIQUE in the ledger.
-  const credit = async (id, hid, note, reviewer = null, reviewNote = null, token = null) => (await sql`
+  // `alone` ({ vacation }) approves a chore waiting for review, only when nobody can review it.
+  const credit = async (id, hid, note, reviewer = null, reviewNote = null, token = null, alone = null) => (await sql`
     WITH done AS (
       UPDATE tasks SET status = 'completed', verdict_note = ${note}, arbiter_note = ${reviewNote},
         verification_token = NULL, verification_deadline = NULL, verification_prior_status = NULL,
         verification_prior_photo_id = NULL, verification_prior_note = NULL
-      WHERE id = ${id} AND household_id = ${hid} AND status = ${reviewer ? 'needs_review' : 'pending_verification'}
+      WHERE id = ${id} AND household_id = ${hid} AND status = ${reviewer || alone ? 'needs_review' : 'pending_verification'}
         AND (${token}::uuid IS NULL OR verification_token = ${token}::uuid)
+        AND (NOT ${Boolean(alone)}::boolean OR (disputed_by IS NULL AND NOT EXISTS (
+          SELECT 1 FROM members m WHERE m.household_id = tasks.household_id AND m.user_id IS NOT NULL AND NOT m.suspended
+            AND m.id <> tasks.claimed_by AND m.id <> ALL(tasks.helpers)
+            AND (NOT ${Boolean(alone?.vacation)}::boolean OR m.vacation_until IS NULL
+              OR m.vacation_until < (now() AT TIME ZONE 'Asia/Jerusalem')::date))))
         AND (${reviewer}::text IS NULL OR (claimed_by <> ${reviewer} AND ${reviewer} <> ALL(helpers) AND (arbiter_id IS NULL OR arbiter_id = ${reviewer})))
       RETURNING *),
     upcoming AS (
@@ -693,6 +712,21 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
       CROSS JOIN LATERAL unnest(array_prepend(claimed_by,helpers)) WITH ORDINALITY AS u(person,pos))
     INSERT INTO points_ledger (task_id, member_id, points)
       SELECT id, person, points/n + CASE WHEN pos<=points%n THEN 1 ELSE 0 END FROM shares RETURNING task_id`).length > 0;
+
+  // A chore with no available reviewer (every other member is on vacation, has no account or helped
+  // do it) would wait forever, so it is approved and the points are credited.
+  const approveAlone = async (id, hid, claimant) => {
+    const { vacation } = await experiments.features();
+    if (!(await credit(id, hid, AUTO_NOTE, null, null, null, { vacation }))) return false;
+    await log(hid, id, claimant, 'completed', AUTO_NOTE);
+    return true;
+  };
+  // Covers chores that were already waiting when the other members went on vacation or left.
+  const approveStuck = async (hid) => {
+    const waiting = await sql`SELECT t.id, t.claimed_by FROM tasks t JOIN members m ON m.id = t.claimed_by
+      WHERE t.household_id = ${hid} AND t.status = 'needs_review' AND t.disputed_by IS NULL AND m.left_at IS NULL`;
+    for (const t of waiting) await approveAlone(t.id, hid, t.claimed_by);
+  };
 
   api.post('/tasks/:id/submit', member, async (c) => {
     const id = taskId(c);
@@ -742,7 +776,7 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
       result = (reuse && c.get('flags').duplicates) || !before
         ? {verdict:'uncertain',reason:reuse ? 'תמונה זהה כבר שימשה לביצוע אחר. נדרשת בדיקה.' : 'מטלה ללא תמונת לפני. נדרשת בדיקה.'}
         : await ops.track('verify',before,photo,task).catch(e=>{
-            if(e.message==='budget')return {verdict:'uncertain',reason:'תקציב ה־AI מוגבל. נדרשת בדיקה אנושית.'};
+            if(e.message==='budget')return {verdict:'uncertain',reason:'תקציב הבינה המלאכותית מוגבל. נדרשת בדיקה אנושית.'};
             throw e;
           });
       const [submission] = await sql`INSERT INTO submissions(task_id,member_id,photo_id,outcome,note)
@@ -763,7 +797,7 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
           verification_prior_photo_id = NULL, verification_prior_note = NULL
       WHERE id = ${id} AND status = 'pending_verification' AND verification_token = ${token} RETURNING id`).length > 0;
 
-    const { verdict, reason } = result;
+    let { verdict, reason } = result;
     if (verdict === 'approved') {
       if (!(await credit(id, me.household_id, reason, null, null, token))) return fail(c, 409, 'not_allowed');
       await log(me.household_id, id, me.id, 'completed', reason);
@@ -776,7 +810,9 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
       await log(me.household_id, id, me.id, 'rejected', reason);
     } else {
       if (!(await finish('needs_review', photo.id))) return fail(c, 409, 'not_allowed');
-      await log(me.household_id, id, me.id, 'needs_review', reason);
+      // With nobody to review it, the chore is approved right away.
+      if (await approveAlone(id, me.household_id, me.id)) [verdict, reason] = ['approved', AUTO_NOTE];
+      else await log(me.household_id, id, me.id, 'needs_review', reason);
     }
     // The lifetime total before and after this chore, for the ring on the success screen.
     let karma = null;

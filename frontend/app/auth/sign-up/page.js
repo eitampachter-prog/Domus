@@ -22,7 +22,7 @@ export default async function SignUpPage() {
         <p>עם חשבון אפשר להצטרף לדירה, לנהל מטלות ולצבור נקודות יחד עם השותפים. הכול בלי כסף, רק נקודות.</p>
       </div>
       <div className="auth-card">
-        <p>נשמור את השם, המייל והתמונות שיועלו, כדי לנהל את המטלות בדירה. את התמונות רואים השותפים, והן נשלחות לשירות AI חיצוני. <Link href="/privacy">מה נשמר ומי רואה</Link></p>
+        <p>נשמור את השם, המייל והתמונות שיועלו, כדי לנהל את המטלות בדירה. את התמונות רואים השותפים, והן נשלחות לשירות בינה מלאכותית חיצוני. <Link href="/privacy">מה נשמר ומי רואה</Link></p>
         <Providers flags={flags} />
         {(flags.google || flags.apple) && <p className="divider"><span>או עם אימייל</span></p>}
         <AuthForm action={signUp} isSignUp />

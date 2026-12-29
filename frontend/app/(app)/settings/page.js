@@ -2,7 +2,7 @@ import Pilot from '../../Pilot.js';
 import Link from 'next/link';
 import { api } from '../../../lib/api.js';
 import { requireMe, requireUser } from '../../../lib/session.js';
-import { leaveHome, renameMe, rotateCode } from '../../actions.js';
+import { deleteHome, leaveHome, renameMe, rotateCode } from '../../actions.js';
 import { signOut } from '../../auth/actions.js';
 import { Avatar, Flash } from '../../components.js';
 import DeleteAccount from '../../DeleteAccount.js';
@@ -113,6 +113,14 @@ export default async function Settings({ searchParams }) {
             <button className="secondary">כן, לעזוב את הבית</button>
           </form>
         </details>
+        {me.is_admin && <details className="confirm">
+          <summary>מחיקת הדירה</summary>
+          <form action={deleteHome}>
+            <p>הדירה תימחק לכל השותפים: המטלות, התמונות, הנקודות והמדריך. החשבונות עצמם לא יימחקו.</p>
+            <p><strong>בטוחים? אי אפשר לשחזר את הדירה.</strong></p>
+            <button className="secondary">כן, למחוק את הדירה</button>
+          </form>
+        </details>}
         <DeleteAccount home last={last} />
       </section>
     </>

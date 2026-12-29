@@ -33,6 +33,7 @@ export const MESSAGES = {
   rotated: 'קוד ההזמנה הוחלף',
   invalid: 'חסרים פרטים',
   leave_failed: 'העזיבה לא הושלמה, ולא יצאת מהבית. אפשר לנסות שוב.',
+  delete_home_failed: 'המחיקה לא הושלמה, והדירה עדיין קיימת. אפשר לנסות שוב.',
   delete_failed: 'המחיקה לא הושלמה, ושום דבר לא נמחק. אפשר לנסות שוב.',
   photo_deleted: 'התמונה נמחקה. הנקודות וההיסטוריה של המטלה נשארו',
   photo_in_use: 'אי אפשר למחוק עכשיו. התמונה עדיין משמשת מטלה פתוחה או בבדיקה',
@@ -91,3 +92,18 @@ export const photoAlt = (which, description) => (description ? `${which}: ${desc
 
 export const when = (iso) =>
   new Date(iso).toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem', dateStyle: 'short', timeStyle: 'short' });
+
+// What the performer has to photograph to finish a task, so the button can name it.
+const PROOF = {
+  laundry: ['צילום הכביסה הנקייה', 'יש לצלם את הכביסה הנקייה, מקופלת או תלויה.'],
+  cleaning: ['צילום אחרי הניקוי', 'יש לצלם את אותו אזור אחרי הניקוי.'],
+  shopping: ['צילום הקבלה', 'יש לצלם את קבלת הקנייה. יש להסתיר שם ופרטי תשלום.'],
+  bills: ['צילום אישור התשלום', 'יש לצלם את אישור התשלום או את הקבלה. יש להסתיר שם, כתובת ופרטי תשלום.'],
+  maintenance: ['צילום אחרי התיקון', 'יש לצלם את מה שתוקן.'],
+  other: ['צילום התוצאה', 'יש לצלם את התוצאה.'],
+};
+
+export function proofOf({ title = '', category }) {
+  const [button, hint] = PROOF[category === 'cleaning' && title.includes('כביסה') ? 'laundry' : category] ?? PROOF.other;
+  return { button, hint };
+}
