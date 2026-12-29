@@ -248,7 +248,7 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
         ORDER BY l.id DESC LIMIT 100`,
     ]);
     const { opening, carry, balance, rank } = board.members.find((m) => m.id === me.id);
-    return c.json({ month: board.month, opening, carry, balance, rank, ...counts, entries });
+    return c.json({ month: board.month, history: board.history, opening, carry, balance, rank, ...counts, entries });
   });
 
   api.get('/activity', member, async (c) => {

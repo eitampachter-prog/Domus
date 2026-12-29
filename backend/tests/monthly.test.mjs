@@ -37,3 +37,11 @@ test('a member who joined mid-month carries no deficit, and the opening balance 
   assert.deepEqual(scores(joined), { a: 10, b: 0 });
   assert.deepEqual(joined.last.losers, []);
 });
+
+test('finished months are kept, newest first, and empty months are left out', () => {
+  const { history } = standings([member('a', '2026-09'), member('b', '2026-09')],
+    [earned('a', '2026-10', 20), earned('b', '2026-11', 50)], '2026-12');
+  assert.deepEqual(history.map((h) => h.month), ['2026-11', '2026-10']);
+  assert.deepEqual(history[0].members.map((m) => [m.id, m.balance, m.rank]), [['b', 40, 1], ['a', 10, 2]]);
+  assert.deepEqual([history[0].winners, history[0].losers], [['b'], ['a']]);
+});

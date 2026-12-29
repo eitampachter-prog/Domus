@@ -5,6 +5,9 @@ import { milestonesFor } from '../../../lib/milestones.js';
 
 export const dynamic = 'force-dynamic';
 
+const monthName = (month) =>
+  new Date(`${month}-01T12:00:00Z`).toLocaleDateString('he-IL', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+
 export const metadata = { title: 'הנקודות שלי' };
 
 export default async function PointsPage() {
@@ -50,6 +53,27 @@ export default async function PointsPage() {
           </tbody>
         </table>
       ) : <Empty title="עוד לא נצברו נקודות החודש"><p>נקודות נזקפות אחרי שמטלה מאומתת. <a href="/board">לבחירת מטלה מהלוח</a></p></Empty>}
+      <section aria-labelledby="history-title">
+        <h2 id="history-title">חודשים קודמים</h2>
+        {data.history.length ? data.history.map((h) => (
+          <details key={h.month} className="box">
+            <summary>{monthName(h.month)}</summary>
+            <table className="ledger">
+              <caption className="sr">מאזן הנקודות בבית, {monthName(h.month)}</caption>
+              <thead><tr><th scope="col">שם</th><th scope="col">נקודות</th><th scope="col">מקום</th></tr></thead>
+              <tbody>
+                {h.members.map((m) => (
+                  <tr key={m.id}>
+                    <th scope="row">{m.name}</th>
+                    <td><bdi dir="ltr">{m.balance}</bdi></td>
+                    <td>{m.rank}{h.winners.includes(m.id) && ' · בונוס לחודש שאחריו'}{h.losers.includes(m.id) && ' · גרעון לחודש שאחריו'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </details>
+        )) : <p>כאן יופיעו המאזנים אחרי שיסתיים חודש עם נקודות.</p>}
+      </section>
     </>
   );
 }

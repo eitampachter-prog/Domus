@@ -731,5 +731,8 @@ test('last month decides who starts this month ahead and who starts in deficit',
   assert.equal(home_.lastMonth.winners[0].name, 'לי');
   assert.equal(home_.lastMonth.losers[0].name, 'מו');
   const ledger = (await call('mo', 'GET', '/api/ledger')).body;
+  const past = ledger.history[0];
+  assert.deepEqual(past.members.map(m => [m.name, m.balance, m.rank]), [['לי', points, 1], ['מו', 0, 2]]);
+  assert.deepEqual(past.winners, [li]);
   assert.deepEqual([ledger.balance, ledger.carry, ledger.entries.length, ledger.count], [-10, -10, 0, 0]);
 });
