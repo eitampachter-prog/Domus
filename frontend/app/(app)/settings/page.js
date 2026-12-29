@@ -2,9 +2,10 @@ import Pilot from '../../Pilot.js';
 import Link from 'next/link';
 import { api } from '../../../lib/api.js';
 import { requireMe, requireUser } from '../../../lib/session.js';
-import { renameMe, rotateCode } from '../../actions.js';
+import { leaveHome, renameMe, rotateCode } from '../../actions.js';
 import { signOut } from '../../auth/actions.js';
 import { Avatar, Flash } from '../../components.js';
+import DeleteAccount from '../../DeleteAccount.js';
 import PictureSetting from '../../PictureSetting.js';
 import InviteLink from '../../InviteLink.js';
 import { AwayChip, AwaySettings } from '../../Away.js';
@@ -23,6 +24,7 @@ export default async function Settings({ searchParams }) {
   const [{ data }, dash, ach] = await Promise.all([api('/household'), api('/dashboard'), api('/achievements')]);
   const balance = dash.data.members.find((m) => m.id === me.id)?.balance ?? 0;
   const next = ach.ok ? ach.data.next : null;
+  const last = data.members.length === 1;
   return (
     <>
       <h1 className="sr">פרופיל והגדרות הבית</h1>
@@ -97,8 +99,22 @@ export default async function Settings({ searchParams }) {
         <Link href="/activity"><span>פעילות הדירה</span><span aria-hidden="true">‹</span></Link>
         <Link href="/review"><span>בדיקות ממתינות</span><span aria-hidden="true">‹</span></Link>
         <Link href="/accessibility"><span>הצהרת נגישות</span><span aria-hidden="true">‹</span></Link>
+        <Link href="/privacy"><span>פרטיות</span><span aria-hidden="true">‹</span></Link>
       </nav>
       <form action={signOut}><button className="secondary wide">התנתקות</button></form>
+      <section aria-labelledby="leave" className="box">
+        <h2 id="leave">עזיבה ומחיקה</h2>
+        <details className="confirm">
+          <summary>עזיבת הבית</summary>
+          <form action={leaveHome}>
+            {last ? <p>אתם היחידים בבית, ולכן כל הבית יימחק: המטלות, התמונות והנקודות. אי אפשר לשחזר אותו.</p> : <>
+              <p>הבית ימשיך בלעדיכם. מטלות שלקחתם יחזרו ללוח, והשם, התמונות והנקודות שלכם יישארו בהיסטוריה של הבית. כדי להסיר גם אותם, בחרו במחיקת החשבון.</p>
+              <p>אם תחזרו בעתיד, תתחילו מאפס. אם אין בבית עוד מישהו עם חשבון, כל הבית יימחק.</p></>}
+            <button className="secondary">כן, לעזוב את הבית</button>
+          </form>
+        </details>
+        <DeleteAccount home last={last} />
+      </section>
     </>
   );
 }

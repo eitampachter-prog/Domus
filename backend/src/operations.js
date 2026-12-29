@@ -83,6 +83,10 @@ export function operations({ sql, ai = {}, platformAdmins, env = process.env }) 
           UPDATE members SET suspended=${suspended} WHERE id=${id} AND user_id=${target.user_id}
           AND suspended<>${suspended} RETURNING id)
           INSERT INTO admin_log(actor,action,target) SELECT ${actor},${action},id FROM changed RETURNING id`;
+      } else if (action === 'login-removed' && typeof id==='string' && id.length<=128) {
+        // The log keeps no user id: the person asked to be deleted.
+        rows = await sql`WITH changed AS (DELETE FROM account_deletions WHERE uid=${id} RETURNING uid)
+          INSERT INTO admin_log(actor,action,target) SELECT ${actor},'login-removed','login' FROM changed RETURNING id`;
       } else return c.json({error:'invalid'},400);
       return rows.length ? c.json({ok:true}) : c.json({error:'stale'},409);
     });
@@ -117,7 +121,7 @@ export function operations({ sql, ai = {}, platformAdmins, env = process.env }) 
           count(*) FILTER(WHERE type='appealed')::int AS appeals
           FROM events WHERE created_at>=${since} GROUP BY 1 ORDER BY 1 DESC`
       ]);
-      const [limit,[config],reports,[funnel],[appeals]]=await Promise.all([
+      const [limit,[config],reports,[funnel],[appeals],deletions]=await Promise.all([
         budget(),sql`SELECT switches FROM offer_settings`,
         sql`SELECT * FROM feedback ORDER BY closed,id DESC LIMIT 100`,
         sql`SELECT count(*)::int AS seen,count(m.id)::int AS joined,
@@ -126,9 +130,10 @@ export function operations({ sql, ai = {}, platformAdmins, env = process.env }) 
         sql`SELECT count(*)::int AS total,count(*) FILTER(WHERE e.type='review_approved')::int AS reversed
           FROM events e WHERE e.type IN ('review_approved','review_rejected') AND e.created_at>=${since}
           AND (SELECT type FROM events z WHERE z.task_id=e.task_id AND z.id<e.id
-            AND z.type IN ('appealed','submitted','released','review_approved','review_rejected') ORDER BY z.id DESC LIMIT 1)='appealed'`
+            AND z.type IN ('appealed','submitted','released','review_approved','review_rejected') ORDER BY z.id DESC LIMIT 1)='appealed'`,
+        sql`SELECT uid,requested_at FROM account_deletions ORDER BY requested_at`
       ]);
-      return c.json({...stats,limit,switches:config.switches,reports,funnel,appealsReview:appeals,days,calls,issues,audit,activity,model:ai.demo?'demo':ai.model,priced:!!priced,
+      return c.json({...stats,limit,switches:config.switches,reports,deletions,funnel,appealsReview:appeals,days,calls,issues,audit,activity,model:ai.demo?'demo':ai.model,priced:!!priced,
         people:people.map(({user_id,...person})=>({...person,developer:platformAdmins.has(user_id)}))});
     });
   }

@@ -1,15 +1,14 @@
+import { CONTACT_EMAIL } from '../../lib/contact.js';
+
 export const metadata = { title: 'הצהרת נגישות' };
 
 const ISSUES = 'https://github.com/eitampachter-prog/domus/issues';
-// A second way to reach the team, for people without a GitHub account: { href, text }.
-// Only the team can choose which contact detail to publish. The line appears once it is filled in.
-const SECOND_CONTACT = null;
 
 export default function Accessibility() {
   return (
     <main id="main">
       <h1>הצהרת נגישות</h1>
-      <p className="hint">עודכנה ב־27 בדצמבר 2026</p>
+      <p className="hint">עודכנה ב־29 בדצמבר 2026</p>
       <p>Domus הוא פרויקט אקדמי בקורס &quot;נתונים וטכנולוגיה&quot;. אנחנו רוצים שכל אחד ואחת יוכלו להשתמש בו, ולכן פועלים לפי התקן הישראלי ת&quot;י 5568 חלק 1 (2023), המבוסס על WCAG 2.0, ברמה AA.</p>
       <p><strong>המצב היום: התאמה חלקית.</strong> תיקנו את הליקויים שמצאנו בבדיקות שמפורטות כאן, אבל עוד לא בדקנו עם קורא מסך. האפליקציה לא נבדקה על ידי מורשה נגישות שירות, וההצהרה אינה אישור התאמה לתקן.</p>
 
@@ -22,7 +21,7 @@ export default function Accessibility() {
         <li>אפשר להגדיל את התצוגה עד 200%, גם בטלפון, בלי לאבד תוכן או כפתורים.</li>
         <li>הודעות ושגיאות כתובות בטקסט ומסומנות להקראה אוטומטית.</li>
         <li>כשמעלים תמונה אפשר לכתוב מה רואים בה, והתיאור יוקרא לשותפים שמשתמשים בקורא מסך.</li>
-        <li>מחיקת תמונה, מחיקת טיפ והחלפת קוד ההזמנה דורשות אישור נוסף.</li>
+        <li>מחיקת תמונה או טיפ, החלפת קוד ההזמנה, עזיבת הבית ומחיקת החשבון דורשות אישור נוסף.</li>
         <li>מי שהגדיר במכשיר &quot;הפחתת תנועה&quot; לא יראה אנימציות.</li>
       </ul>
 
@@ -34,7 +33,7 @@ export default function Accessibility() {
       </ul>
 
       <h2>איך בדקנו</h2>
-      <p>ב־27 בדצמבר 2026, בדפדפן Chrome על מחשב, עם נתוני דוגמה: סריקה אוטומטית (axe) של כל המסכים ברוחב טלפון, מעבר במקלדת, הגדלה ל־200%, מדידת ניגודיות, הפחתת תנועה ומסכי שגיאה, טעינה ומצב ריק.</p>
+      <p>ב־27 בדצמבר 2026, בדפדפן Chrome על מחשב, עם נתוני דוגמה: סריקה אוטומטית (axe) של כל המסכים ברוחב טלפון, מעבר במקלדת, הגדלה ל־200%, מדידת ניגודיות, הפחתת תנועה ומסכי שגיאה, טעינה ומצב ריק. ב־29 בדצמבר בדקנו באותה דרך גם את מסך הפרטיות, עזיבת הבית ומחיקת החשבון.</p>
 
       <h2>מה עוד לא נגיש או לא נבדק</h2>
       <ul>
@@ -47,8 +46,8 @@ export default function Accessibility() {
       <h2>נתקלתם בבעיית נגישות?</h2>
       <p>אפשר לדווח על בעיה, לבקש התאמה או לבקש את המידע בדרך אחרת:</p>
       <ul>
+        <li>במייל: <a href={`mailto:${CONTACT_EMAIL}`}><bdi>{CONTACT_EMAIL}</bdi></a></li>
         <li><a href={ISSUES}>פתיחת פנייה ב־GitHub</a> (צריך חשבון GitHub, והפנייה פומבית)</li>
-        {SECOND_CONTACT && <li><a href={SECOND_CONTACT.href}>{SECOND_CONTACT.text}</a></li>}
       </ul>
       <p>כדאי לכתוב באיזה מסך זה קרה, מה ניסיתם לעשות, ובאיזה דפדפן או טכנולוגיה מסייעת השתמשתם. נשתדל לענות בתוך שבוע.</p>
       <p><a href="/">חזרה לאפליקציה</a></p>
