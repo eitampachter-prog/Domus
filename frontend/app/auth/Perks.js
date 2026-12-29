@@ -3,7 +3,7 @@ import Icon from '../icons.js';
 // Three short reasons to sign in, shared by the sign-in and sign-up screens.
 const PERKS = [
   ['camera', 'מצלמים', 'את מה שצריך לעשות'],
-  ['sparkle', 'מקבלים ניקוד', 'ה־AI מעריך את המאמץ'],
+  ['sparkle', 'מקבלים ניקוד', 'הבינה המלאכותית מעריכה את המאמץ'],
   ['scales', 'מתחלקים בהוגנות', 'בלי ויכוחים בבית'],
 ];
 

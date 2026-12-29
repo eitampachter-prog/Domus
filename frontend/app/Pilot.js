@@ -45,7 +45,7 @@ export default function Pilot({data,templates=false,board=false,tasks=[],me}){
   }
   const status=<p role="status">{busy?'שומר…':msg}</p>;
   if(templates)return o.templates?<details className="box"><summary>פרסום מהיר מתבנית</summary>
-    <p>בלי ניתוח AI. לאחר הגשת תמונת התוצאה, דייר אחר יאשר את הביצוע.</p>
+    <p>בלי ניתוח חכם. לאחר הגשת תמונת התוצאה, דייר אחר יאשר את הביצוע.</p>
     {data.catalog.map((t,index)=><p key={t.title}><button aria-disabled={busy} className="secondary" onClick={()=>send('templates',{index})}>פרסום {t.title} · {t.points} נק׳</button></p>)}{status}</details>:null;
   if(board){
     if(!o.swaps)return null;

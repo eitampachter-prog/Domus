@@ -776,7 +776,7 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
       result = (reuse && c.get('flags').duplicates) || !before
         ? {verdict:'uncertain',reason:reuse ? 'תמונה זהה כבר שימשה לביצוע אחר. נדרשת בדיקה.' : 'מטלה ללא תמונת לפני. נדרשת בדיקה.'}
         : await ops.track('verify',before,photo,task).catch(e=>{
-            if(e.message==='budget')return {verdict:'uncertain',reason:'תקציב ה־AI מוגבל. נדרשת בדיקה אנושית.'};
+            if(e.message==='budget')return {verdict:'uncertain',reason:'תקציב הבינה המלאכותית מוגבל. נדרשת בדיקה אנושית.'};
             throw e;
           });
       const [submission] = await sql`INSERT INTO submissions(task_id,member_id,photo_id,outcome,note)
