@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { setPicture } from './actions.js';
 import { squared, uploadError, uploadPhoto } from './upload.js';
 
@@ -8,6 +8,7 @@ import { squared, uploadError, uploadPhoto } from './upload.js';
 export default function PictureSetting({ target, current, what }) {
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
+  const input = useRef(null);
 
   async function save(file) {
     setBusy(true);
@@ -17,6 +18,8 @@ export default function PictureSetting({ target, current, what }) {
       const { ok } = await setPicture(target, id);
       if (!ok) throw new Error('failed');
       setStatus(file ? 'התמונה נשמרה.' : 'התמונה הוסרה.');
+      // The remove control is about to disappear, so the focus moves to the one that stays.
+      if (!file) input.current?.focus();
     } catch (error) {
       setStatus(uploadError(error));
     }
@@ -26,13 +29,19 @@ export default function PictureSetting({ target, current, what }) {
   return (
     <div className="picture-setting">
       <label className="button file secondary">{current ? 'החלפת' : 'העלאת'} {what}
-        <input type="file" accept="image/*" aria-disabled={busy} onClick={(e) => { if (busy) e.preventDefault(); }} onChange={(e) => {
+        <input ref={input} type="file" accept="image/*" aria-disabled={busy} onClick={(e) => { if (busy) e.preventDefault(); }} onChange={(e) => {
           const file = e.target.files?.[0];
           e.target.value = '';
           if (file && !busy) save(file);
         }} />
       </label>
-      {current && <button type="button" className="secondary" aria-disabled={busy} onClick={() => { if (!busy) save(null); }}>הסרת {what}</button>}
+      {current && (
+        <details className="confirm">
+          <summary>הסרת {what}</summary>
+          <p>התמונה תוסר אצל כל השותפים, ואי אפשר לשחזר אותה.</p>
+          <button type="button" className="secondary" aria-disabled={busy} onClick={() => { if (!busy) save(null); }}>כן, להסיר את {what}</button>
+        </details>
+      )}
       <p role="status" className="hint">{status}</p>
     </div>
   );
