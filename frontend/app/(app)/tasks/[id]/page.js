@@ -2,7 +2,7 @@ import Icon from '../../../icons.js';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { loadTask, taskTitle } from '../../../../lib/task.js';
-import { when, photoAlt, CATEGORIES, COMPLEXITY } from '../../../../lib/labels.js';
+import { when, photoAlt, CATEGORIES, COMPLEXITY, proofOf } from '../../../../lib/labels.js';
 import Appeal from '../../../Appeal.js';
 import Dispute from '../../../Dispute.js';
 import { voteTask, shareTask, joinTask, leaveTask, cancelTask, claimTask, releaseTask, reviewTask, deletePhoto, addNote } from '../../../actions.js';
@@ -136,7 +136,7 @@ export default async function TaskPage({ params, searchParams }) {
         {t.status === 'open' && !t.scheduled && publisher && selfClaim && <p className="notice">מצב בדיקה (סביבת dev): אפשר לקחת מטלה שפרסמתם בעצמכם. בגרסה האמיתית שותף אחר לוקח אותה.</p>}
         {t.status === 'open' && !t.scheduled && publisher && !selfClaim && <p>שותף אחר בבית צריך לקחת את המטלה. אפשר להזמין אותו עם קוד ההזמנה במסך ההגדרות.</p>}
         {((['open', 'claimed'].includes(t.status) && publisher) || (t.status === 'open' && t.publisher_left)) && <Act id={t.id} action={cancelTask} secondary>ביטול המטלה</Act>}
-        {t.status === 'claimed' && mine && <div className="sticky"><a className="button" href={`/tasks/${t.id}/complete`}>סיימתי, לצילום התוצאה</a></div>}
+        {t.status === 'claimed' && mine && <div className="sticky"><a className="button" href={`/tasks/${t.id}/complete`}>סיימתי, ל{proofOf(t).button}</a></div>}
         {t.status === 'rejected' && mine && !t.appealed && (
           <>
             <a className="button" href={`/tasks/${t.id}/complete`}>הגשה חוזרת</a>
