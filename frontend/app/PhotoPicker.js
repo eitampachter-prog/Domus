@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from 'react';
 
 const PANELS = { idle: 'הוספת תמונה', camera: 'המצלמה פתוחה', unavailable: 'הוספת תמונה', preview: 'התמונה מוכנה, תצוגה מקדימה לפני שליחה' };
 
-export default function PhotoPicker({ onChoose, label = 'צילום במצלמה' }) {
+// onPreview tells the screen that a new photo is waiting, so it can hide what it said about the previous one.
+export default function PhotoPicker({ onChoose, onPreview, label = 'צילום במצלמה' }) {
   const video = useRef(null);
   const panel = useRef(null);
   const shown = useRef('idle');
@@ -61,6 +62,7 @@ export default function PhotoPicker({ onChoose, label = 'צילום במצלמה
   function preview(file) {
     setMode('idle');
     setSelection({ file, url: URL.createObjectURL(file) });
+    onPreview?.(true);
   }
 
   function capture() {
@@ -83,7 +85,7 @@ export default function PhotoPicker({ onChoose, label = 'צילום במצלמה
         <img className="photo" src={selection.url} alt="תצוגה מקדימה לפני שליחה" />
         <p>ודאו שאין בתמונה פרטים אישיים שאינכם רוצים לשתף עם השותפים.</p>
         <button type="button" onClick={() => onChoose(selection.file)}>שליחה לבדיקה</button>
-        <button type="button" className="secondary" onClick={() => setSelection(null)}>בחירת תמונה אחרת</button>
+        <button type="button" className="secondary" onClick={() => { setSelection(null); onPreview?.(false); }}>בחירת תמונה אחרת</button>
       </div>
     );
   }
