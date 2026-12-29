@@ -1,10 +1,12 @@
 import Icon from '../icons.js';
+import { AwayBanner, AwayChip } from '../Away.js';
 import { readAlerts } from '../actions.js';
-import { eventText, when } from '../../lib/labels.js';
+import { alertText, when } from '../../lib/labels.js';
 import Link from 'next/link';
 import { api } from '../../lib/api.js';
 import { requireMe } from '../../lib/session.js';
 import { CategoryTile, Events, Flash, TaskCard } from '../components.js';
+import RecentDone from '../RecentDone.js';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,7 +19,7 @@ export const metadata = { title: 'בית' };
 export default async function Dashboard({ searchParams }) {
   const me = await requireMe();
   const { msg } = await searchParams;
-  const [{ data }, all] = await Promise.all([api('/dashboard'), api('/tasks')]);
+  const [{ data }, all, recent] = await Promise.all([api('/dashboard'), api('/tasks'), api('/tasks/recent')]);
   const tasks = all.data.tasks;
   const suggested=tasks.filter(t=>t.status==='open'&&t.published_by!==me.id&&data.preferences?.[t.category]===1).slice(0,3);
   const balance = data.members.find((m) => m.id === me.id)?.balance ?? 0;
@@ -38,13 +40,14 @@ export default async function Dashboard({ searchParams }) {
         <CategoryTile category="cleaning" />
       </div>
       <Flash code={msg} />
+      <AwayBanner until={data.away[me.id]} />
       {!!suggested.length&&<section className="box"><h2>לפי ההעדפות שלך</h2>
         {suggested.map(t=><p key={t.id}><Link href={`/tasks/${t.id}`}>{t.title} · {t.points} נק׳</Link></p>)}</section>}
       {data.developer && <Link href="/admin">ניהול המערכת</Link>}
-      {!!data.alerts?.length && <details className="box">
+      {!!data.alerts?.length && <details className="box" open={data.alerts.some(e => e.personal)}>
         <summary>התראות חדשות ({data.alerts.length})</summary>
-        {data.alerts.map(e => <p key={e.id}><Link href={`/tasks/${e.task_id}`}>
-          {eventText({type:e.type,member_name:e.name,task_title:e.title})}</Link></p>)}
+        {[...data.alerts].sort((a, b) => !!b.personal - !!a.personal).map(e => <p key={e.id}>
+          <Link href={`/tasks/${e.task_id}`}>{e.personal ? <strong>{alertText(e)}</strong> : alertText(e)}</Link></p>)}
         <form action={readAlerts}><button name="through" value={data.alerts.at(-1).id}>סימון המוצגות כנקראו</button></form>
       </details>}
       {!!data.scheduled?.length && <details className="box">
@@ -67,14 +70,16 @@ export default async function Dashboard({ searchParams }) {
         <ol className="mates">
           {data.members.map((m) => (
             <li key={m.id} className={m.id === me.id ? 'me' : undefined}>
-              <span className="av" aria-hidden="true">{m.name.slice(0, 1)}</span>
-              <span>{m.name}{m.id === me.id ? ' (אני)' : ''}</span>
-              <span className="points"><bdi dir="ltr">{m.balance}</bdi> נק׳</span>
-              <small>{m.rank === 1 && <Icon name="medal" />} מקום {m.rank}</small>
+              <Link href={m.id === me.id ? '/settings' : `/members/${m.id}`}>
+                <span className="av" aria-hidden="true">{m.name.slice(0, 1)}</span>
+                <span>{m.name}{m.id === me.id ? ' (אני)' : ''}</span>
+                <span className="points"><bdi dir="ltr">{m.balance}</bdi> נק׳</span>
+                {data.away[m.id] ? <AwayChip until={data.away[m.id]} /> : <small>{m.rank === 1 && <Icon name="medal" />} מקום {m.rank}</small>}
+              </Link>
             </li>
           ))}
         </ol>
-        <p className="hint">בסוף החודש הנקודות מתאפסות. המקום הראשון מתחיל את החודש הבא עם {data.stakes.bonus} נקודות בונוס, והמקום האחרון בגרעון של {data.stakes.penalty} נקודות.</p>
+        <p className="hint">בסוף החודש הנקודות מתאפסות. המקום הראשון מתחיל את החודש הבא עם {data.stakes.bonus} נקודות בונוס, והמקום האחרון בגרעון של {data.stakes.penalty} נקודות. מי שבחופשה שבועיים או יותר באותו חודש לא משתתף בבונוס ובגרעון.</p>
         {data.lastMonth && <p className="notice">בחודש שעבר: מקום ראשון ל{names(data.lastMonth.winners)} (+{data.stakes.bonus}){data.lastMonth.losers.length > 0 && <>, מקום אחרון ל{names(data.lastMonth.losers)} (<bdi dir="ltr">−{data.stakes.penalty}</bdi>)</>}.</p>}
       </section>
       {data.toReview > 0 && (
@@ -98,6 +103,7 @@ export default async function Dashboard({ searchParams }) {
         <div className="row"><h2 id="house">מטלות בדירה</h2><Link href="/board">לכל המטלות ‹</Link></div>
         {house.length ? <ul className="cards">{house.map((t) => <TaskCard key={t.id} task={t} meId={me.id} />)}</ul> : <p>אין מטלות פתוחות בדירה.</p>}
       </section>
+      <RecentDone tasks={recent.data.tasks} />
       <Link className="scan-card" href="/tasks/new">
         <span className="grow">
           <strong>רואים משהו שצריך טיפול?</strong>

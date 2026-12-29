@@ -16,7 +16,7 @@ const PROVIDER_ERRORS = {
 export const metadata = { title: 'התחברות' };
 
 export default async function SignInPage({ searchParams }) {
-  const { error, verified } = await searchParams;
+  const { error, verified, reset } = await searchParams;
   const message = PROVIDER_ERRORS[error] ?? (error ? "הכניסה דרך הספק לא הושלמה. אפשר לנסות שוב או להתחבר עם סיסמה." : "");
   const flags = await features();
   return (
@@ -28,6 +28,7 @@ export default async function SignInPage({ searchParams }) {
         <p>נכנסים, רואים מה מחכה בדירה, ואוספים נקודות על כל מה שעשיתם.</p>
       </div>
       {verified && <p role="status" className="notice">המייל אומת. אפשר להתחבר.</p>}
+      {reset && <p role="status" className="notice">הסיסמה הוחלפה. אפשר להתחבר.</p>}
       {message && <p role="alert" className="error">{message}</p>}
       <div className="auth-card">
         <Providers flags={flags} />
