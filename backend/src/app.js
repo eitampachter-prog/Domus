@@ -6,6 +6,7 @@ import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { CATEGORIES, COMPLEXITIES, pointsFor, withinOneLevel } from './points.js';
 import { achievementsFor } from './achievements.js';
+import { LEVEL_STEP, TITLES, levelFor } from './levels.js';
 import { LOSER_PENALTY, WINNER_BONUS, standings } from './monthly.js';
 import { awayMonths, awayNow, freeze } from './away.js';
 import { MAX_PHOTO_BYTES, fromBytea, sniffMime, toHex } from './photo.js';
@@ -201,7 +202,11 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
       sql`SELECT to_char(now() AT TIME ZONE 'Asia/Jerusalem', 'YYYY-MM') AS month`,
       awayMonths(sql, hid),
     ]);
-    return standings(members.map(m => ({ ...m, away: away.get(m.id) })), earned, now.month);
+    const board = standings(members.map(m => ({ ...m, away: away.get(m.id) })), earned, now.month);
+    // Levels count every month, so the title survives the monthly reset.
+    const lifetime = new Map(members.map((m) => [m.id, m.opening_balance]));
+    for (const e of earned) lifetime.set(e.member_id, lifetime.get(e.member_id) + e.points);
+    return { ...board, members: board.members.map((m) => ({ ...m, level: levelFor(lifetime.get(m.id)) })) };
   };
   const activity = (hid, limit) => sql`
     SELECT e.id, e.type, e.note, e.created_at, e.task_id, m.name AS member_name, t.title AS task_title
@@ -210,8 +215,9 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
 
   api.get('/dashboard', member, async (c) => {
     const me = c.get('me');
-    const [{ members, month, last }, open, events, [review], alerts, scheduled] = await Promise.all([
+    const [{ members, month, last }, [done], open, events, [review], alerts, scheduled] = await Promise.all([
       leaderboard(me.household_id),
+      sql`SELECT count(*)::int AS n FROM points_ledger WHERE member_id = ${me.id}`,
       tasksOf(me.household_id, { status: 'open', limit: 5 }),
       activity(me.household_id, 5),
       sql`SELECT count(*)::int AS n FROM tasks WHERE household_id = ${me.household_id} AND status = 'needs_review' AND claimed_by <> ${me.id}
@@ -234,7 +240,7 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
     const flags=await experiments.features();
     const [person]=await sql`SELECT preferences,vacation_until >= (now() AT TIME ZONE 'Asia/Jerusalem')::date AS away FROM members WHERE id=${me.id}`;
     const away=flags.vacation?await awayNow(sql,me.household_id):{};
-    return c.json({ away, me, members, month, lastMonth: last, stakes: { bonus: WINNER_BONUS, penalty: LOSER_PENALTY }, open, events, flags, preferences:flags.preferences?person.preferences:{}, alerts:flags.alerts&&!(flags.vacation&&person.away)?alerts:[], scheduled, developer: platformAdmins.has(c.get('userId')), toReview: review.n });
+    return c.json({ away, me, members, completed: done.n, month, lastMonth: last, stakes: { bonus: WINNER_BONUS, penalty: LOSER_PENALTY }, open, events, flags, preferences:flags.preferences?person.preferences:{}, alerts:flags.alerts&&!(flags.vacation&&person.away)?alerts:[], scheduled, developer: platformAdmins.has(c.get('userId')), toReview: review.n });
   });
 
   api.get('/tasks', member, async (c) => {
@@ -716,9 +722,18 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
       if (!(await finish('needs_review', photo.id))) return fail(c, 409, 'not_allowed');
       await log(me.household_id, id, me.id, 'needs_review', reason);
     }
+    // The lifetime total before and after this chore, for the ring on the success screen.
+    let karma = null;
+    if (verdict === 'approved') {
+      const [earned] = await sql`SELECT m.opening_balance + coalesce(sum(l.points), 0)::int AS total,
+          coalesce(sum(l.points) FILTER (WHERE l.task_id = ${id}), 0)::int AS gain
+        FROM members m LEFT JOIN points_ledger l ON l.member_id = m.id WHERE m.id = ${me.id} GROUP BY m.id`;
+      karma = { from: earned.total - earned.gain, to: earned.total, step: LEVEL_STEP, last: TITLES.length,
+        titles: TITLES.slice(0, levelFor(earned.total).level) };
+    }
     // A retake is not a finished chore yet, so the publisher hears only about the other outcomes.
     if (verdict !== 'retake') await tell(me.household_id, me.id, 'performed', [task.published_by], id);
-    return c.json({ verdict, reason, demo: result.demo ?? false, task: await oneTask(me.household_id, id) });
+    return c.json({ verdict, reason, karma, demo: result.demo ?? false, task: await oneTask(me.household_id, id) });
   });
 
   // ---- human review -----------------------------------------------------------------

@@ -11,6 +11,8 @@ import RecentDone from '../RecentDone.js';
 export const dynamic = 'force-dynamic';
 
 const MINE = ['claimed', 'rejected', 'pending_verification', 'needs_review'];
+const ICONS = ['🛋️', '🛡️', '👑', '✨', '🏆'];
+const MEDALS = ['🥇', '🥈', '🥉'];
 
 const names = (list) => list.map((m) => m.name).join(', ');
 
@@ -22,7 +24,9 @@ export default async function Dashboard({ searchParams }) {
   const [{ data }, all, recent] = await Promise.all([api('/dashboard'), api('/tasks'), api('/tasks/recent')]);
   const tasks = all.data.tasks;
   const suggested=tasks.filter(t=>t.status==='open'&&t.published_by!==me.id&&data.preferences?.[t.category]===1).slice(0,3);
-  const balance = data.members.find((m) => m.id === me.id)?.balance ?? 0;
+  const self = data.members.find((m) => m.id === me.id);
+  const balance = self?.balance ?? 0;
+  const level = self?.level;
   const mine = tasks.filter((t) => (t.claimed_by === me.id || t.helpers?.includes(me.id)) && MINE.includes(t.status));
   const house = tasks.filter((t) => !mine.includes(t) && !['completed', 'cancelled'].includes(t.status))
     .sort((a,b)=>(data.preferences?.[b.category]??0)-(data.preferences?.[a.category]??0)).slice(0,5);
@@ -54,27 +58,46 @@ export default async function Dashboard({ searchParams }) {
         <summary>מטלות חוזרות מתוכננות ({data.scheduled.length})</summary>
         {data.scheduled.map(t => <p key={t.id}><Link href={`/tasks/${t.id}`}>{t.title} · {when(t.available_at)}</Link></p>)}
       </details>}
-      <section aria-labelledby="bal" className="box tint-butter">
+      <section aria-labelledby="bal" className="box karma">
         <div className="row">
-          <h2 id="bal">הנקודות שלי החודש</h2>
+          <h2 id="bal"><span aria-hidden="true">⭐ </span>מאזן הקארמה שלי החודש</h2>
           <p className="total"><bdi dir="ltr">{balance}</bdi> נק׳</p>
         </div>
-        <div className="share" aria-hidden="true"><span style={{ width: `${share}%` }} /></div>
-        <div className="row">
-          <span className="hint">{share}% מהנקודות בבית</span>
-          <Link className="touch-link" href="/points">להיסטוריית הניקוד ‹</Link>
-        </div>
+        {level && (
+          <div className="level">
+            <div className="who">
+              <span className="badge" aria-hidden="true">🧹</span>
+              <span>
+                <strong>{level.title} <span aria-hidden="true">{ICONS[level.level - 1]}</span></strong>
+                <small>{level.next ? 'הדרגה הבאה: הפתעה 🤫' : 'הדרגה הגבוהה ביותר'}</small>
+              </span>
+              {level.next && <span className="left">עוד {level.remaining} נק׳ לשדרוג! <span aria-hidden="true">🚀</span></span>}
+            </div>
+            <div className="goal">
+              <span>שלב {level.level}</span>
+              <b>{level.next ? `${level.total} / ${level.level * 200}` : level.total} נק׳ מאז ההצטרפות</b>
+            </div>
+            <progress aria-label="ההתקדמות לשלב הבא" max="100" value={level.progress} />
+          </div>
+        )}
+        <ul className="kchips">
+          <li>{share}% מהנקודות בבית</li>
+          <li>{data.completed === 1 ? 'מטלה אחת בסך הכול' : `${data.completed} מטלות בסך הכול`}</li>
+        </ul>
+        <Link className="touch-link" href="/points">להיסטוריית הניקוד ‹</Link>
       </section>
-      <section aria-labelledby="mates" className="box">
-        <h2 id="mates">טבלת החודש</h2>
+      <section aria-labelledby="mates" className="box kboard">
+        <h2 id="mates"><span aria-hidden="true">🏅 </span>זירת הקארמה של החודש</h2>
         <ol className="mates">
           {data.members.map((m) => (
-            <li key={m.id} className={m.id === me.id ? 'me' : undefined}>
+            <li key={m.id} className={[m.id === me.id && 'me', m.rank === 1 && 'first'].filter(Boolean).join(' ') || undefined}>
+              {m.rank === 1 && <span className="crown" aria-hidden="true">👑</span>}
               <Link href={m.id === me.id ? '/settings' : `/members/${m.id}`}>
                 <span className="av" aria-hidden="true">{m.name.slice(0, 1)}</span>
                 <span>{m.name}{m.id === me.id ? ' (אני)' : ''}</span>
+                {m.level && <small className="title">{m.level.title}</small>}
                 <span className="points"><bdi dir="ltr">{m.balance}</bdi> נק׳</span>
-                {data.away[m.id] ? <AwayChip until={data.away[m.id]} /> : <small>{m.rank === 1 && <Icon name="medal" />} מקום {m.rank}</small>}
+                {data.away[m.id] ? <AwayChip until={data.away[m.id]} /> : <small><span aria-hidden="true">{MEDALS[m.rank - 1]}</span> מקום {m.rank}</small>}
               </Link>
             </li>
           ))}

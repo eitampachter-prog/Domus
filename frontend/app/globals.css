@@ -403,6 +403,35 @@ button[aria-disabled=true] { opacity: .7; cursor: wait; }
   .perks { grid-template-columns: 1fr; }
   .points-card { flex-wrap: wrap; padding-inline: 8px; }
 }
+
+/* כרטיס הקארמה, זירת הקארמה ומסלול הדרגות, בסגנון העיצוב מ־Stitch */
+.karma .total { color: #8a5a00; white-space: nowrap; }
+.level { background: linear-gradient(270deg, #e6ecfa, #f4f5fd 55%, #e9edfb); border: 1px solid #d5ddf3; border-radius: 20px; padding: 10px 12px; }
+.level .who { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.level .badge { width: 32px; height: 32px; border-radius: 50%; background: #2559be; display: grid; place-items: center; }
+.level .who strong, .level .who small { display: block; }
+.level .left { margin-inline-start: auto; background: #fff; color: #2559be; border-radius: 99px; padding: 4px 10px; font-weight: 700; font-size: .85rem; }
+.level .goal { display: flex; justify-content: space-between; gap: 8px; margin: 8px 0 4px; }
+.level progress { width: 100%; height: 10px; accent-color: #2559be; }
+.kchips { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 10px 0 0; padding: 0; }
+.kchips li { background: #e6ecfa; color: #1c3f86; border-radius: 99px; padding: 4px 10px; font-size: .85rem; font-weight: 600; }
+.kboard .mates { padding-top: 14px; }
+.kboard .mates li { position: relative; order: 3; background: #f1f2fa; }
+.kboard .mates li:nth-child(1) { order: 2; }
+.kboard .mates li:nth-child(2) { order: 1; }
+.kboard .mates li.me { border: 2px solid #2559be; }
+.kboard .mates li.first { background: #2559be; color: #fff; border-radius: 44px 44px 24px 24px; padding-block: 20px 14px; }
+.kboard .mates li.first .av { width: 68px; height: 68px; }
+.kboard .crown { position: absolute; top: -16px; font-size: 1.5rem; }
+.kboard .title { background: #fff; color: #191b22; border-radius: 14px; padding: 3px 6px; font-weight: 600; }
+.ring { position: relative; width: 180px; height: 180px; margin: 10px auto; }
+.ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring circle { fill: none; stroke-width: 14; }
+.ring .ring-track { stroke: #e6ecfa; }
+.ring .ring-arc { stroke: #2559be; stroke-linecap: round; }
+.ring div { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.ring b { font-size: 2.8rem; font-weight: 800; color: #8a5a00; line-height: 1.1; }
+.levelup { display: inline-block; background: #e6ecfa; color: #1c3f86; border-radius: 99px; padding: 6px 12px; }
 .card .appeal { margin: 8px 0 0; padding: 0; border: 0; }
 
 /* Vacation chip: icon and text, never color alone. */
