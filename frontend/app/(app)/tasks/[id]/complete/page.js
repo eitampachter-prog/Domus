@@ -15,8 +15,8 @@ export default async function Complete({ params }) {
   if (!allowed) redirect(`/tasks/${t.id}?msg=failed`);
   return (
     <>
-      <h1>סיימתם? {t.title}</h1>
-      <CompleteFlow task={{ id: t.id, points: t.points, beforePhotoId: t.before_photo_id, beforeAlt: t.before_alt }} />
+      <h1>סיימת? {t.title}</h1>
+      <CompleteFlow task={{ id: t.id, title: t.title, category: t.category, points: t.points, beforePhotoId: t.before_photo_id, beforeAlt: t.before_alt }} />
     </>
   );
 }

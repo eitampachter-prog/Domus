@@ -2,7 +2,7 @@ import Pilot from '../../Pilot.js';
 import Link from 'next/link';
 import { api } from '../../../lib/api.js';
 import { requireMe, requireUser } from '../../../lib/session.js';
-import { leaveHome, renameMe, rotateCode } from '../../actions.js';
+import { deleteHome, leaveHome, renameMe, rotateCode } from '../../actions.js';
 import { signOut } from '../../auth/actions.js';
 import { Avatar, Flash } from '../../components.js';
 import DeleteAccount from '../../DeleteAccount.js';
@@ -65,7 +65,7 @@ export default async function Settings({ searchParams }) {
         {me.is_admin && <details className="confirm">
           <summary>החלפת קוד ההזמנה</summary>
           <form action={rotateCode}>
-            <p>הקוד הנוכחי והקישורים שכבר שלחתם יפסיקו לעבוד.</p>
+            <p>הקוד הנוכחי והקישורים שכבר שלחת יפסיקו לעבוד.</p>
             <button className="soft">כן, להחליף את הקוד</button>
           </form>
         </details>}
@@ -107,12 +107,20 @@ export default async function Settings({ searchParams }) {
         <details className="confirm">
           <summary>עזיבת הבית</summary>
           <form action={leaveHome}>
-            {last ? <p>אתם היחידים בבית, ולכן כל הבית יימחק: המטלות, התמונות והנקודות. אי אפשר לשחזר אותו.</p> : <>
-              <p>הבית ימשיך בלעדיכם. מטלות שלקחתם יחזרו ללוח, והשם, התמונות והנקודות שלכם יישארו בהיסטוריה של הבית. כדי להסיר גם אותם, בחרו במחיקת החשבון.</p>
-              <p>אם תחזרו בעתיד, תתחילו מאפס. אם אין בבית עוד מישהו עם חשבון, כל הבית יימחק.</p></>}
+            {last ? <p>אין בבית שותפים נוספים, ולכן כל הבית יימחק: המטלות, התמונות והנקודות. אי אפשר לשחזר אותו.</p> : <>
+              <p>הבית ימשיך בלעדיך. מטלות שלקחת יחזרו ללוח, והשם, התמונות והנקודות שלך יישארו בהיסטוריה של הבית. כדי להסיר גם אותם, יש לבחור במחיקת החשבון.</p>
+              <p>בחזרה בעתיד מתחילים מאפס. אם אין בבית עוד מישהו עם חשבון, כל הבית יימחק.</p></>}
             <button className="secondary">כן, לעזוב את הבית</button>
           </form>
         </details>
+        {me.is_admin && <details className="confirm">
+          <summary>מחיקת הדירה</summary>
+          <form action={deleteHome}>
+            <p>הדירה תימחק לכל השותפים: המטלות, התמונות, הנקודות והמדריך. החשבונות עצמם לא יימחקו.</p>
+            <p><strong>בטוחים? אי אפשר לשחזר את הדירה.</strong></p>
+            <button className="secondary">כן, למחוק את הדירה</button>
+          </form>
+        </details>}
         <DeleteAccount home last={last} />
       </section>
     </>

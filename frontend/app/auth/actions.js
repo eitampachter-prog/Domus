@@ -11,7 +11,7 @@ const PENDING = 'domus-verify';
 const remember = async (email) => (await cookies()).set(PENDING, email, { httpOnly: true, secure: true, sameSite: 'lax', path: '/auth', maxAge: 30 * 60 });
 
 function message(error, fallback) {
-  if (error.status === 429) return 'יותר מדי ניסיונות. נסו שוב בעוד כמה דקות.';
+  if (error.status === 429) return 'יותר מדי ניסיונות. אפשר לנסות שוב בעוד כמה דקות.';
   return fallback;
 }
 
@@ -77,7 +77,7 @@ export async function requestResetCode(previous, form) {
   const email = text(data, 'email');
   // The provider answers the same way for unknown addresses, so nobody can probe who is registered.
   const { error } = await auth.emailOtp.sendVerificationOtp({ email, type: 'forget-password' });
-  if (error && form) return { email, error: message(error, 'לא הצלחנו לשלוח קוד. בדקו את הכתובת ונסו שוב.') };
+  if (error && form) return { email, error: message(error, 'לא הצלחנו לשלוח קוד. יש לבדוק את הכתובת ולנסות שוב.') };
   if (error) redirect('/auth/forgot-password?sent=failed');
   (await cookies()).set(RESET, email, { httpOnly: true, secure: true, sameSite: 'lax', path: '/auth', maxAge: 30 * 60 });
   redirect('/auth/forgot-password' + (data.get('again') ? '?sent=again' : ''));

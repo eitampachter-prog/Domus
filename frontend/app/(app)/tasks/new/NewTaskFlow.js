@@ -12,18 +12,18 @@ const POINTS = {
 };
 const ERRORS = {
   budget:'מגבלת התקציב פעילה. אפשר לפרסם מתבנית.',
-  photo_used: 'כבר פורסמה מטלה עם התמונה הזו. בדקו את הלוח לפני ניסיון נוסף.',
-  ai_unavailable: 'ניתוח ה־AI לא זמין כרגע. אפשר לנסות שוב.',
+  photo_used: 'כבר פורסמה מטלה עם התמונה הזו. יש לבדוק את הלוח לפני ניסיון נוסף.',
+  ai_unavailable: 'ניתוח הבינה המלאכותית לא זמין כרגע. אפשר לנסות שוב.',
   too_far_from_suggestion: 'אפשר לשנות את המורכבות רמה אחת בלבד מההצעה.',
   photo_required: 'צריך תמונה מלפני הביצוע.',
-  away: 'אתם במצב חופשה. כדי לפרסם מטלה צריך קודם לסיים אותו.',
+  away: 'מצב החופשה פעיל. כדי לפרסם מטלה צריך קודם לסיים אותו.',
   ai_paused: 'נשלחו כמה תמונות שלא קשורות למטלות, ולכן הסריקה בהפסקה קצרה. אפשר לנסות שוב בעוד שעה, או לפרסם מתבנית אם היא זמינה.',
-  not_a_chore: 'לא זיהינו בתמונה מטלת בית. צלמו את מה שצריך לעשות.',
-  retake_required: 'התמונה לא הייתה ברורה מספיק. צלמו אותה מחדש.',
+  not_a_chore: 'לא זיהינו בתמונה מטלת בית. יש לצלם את מה שצריך לעשות.',
+  retake_required: 'התמונה לא הייתה ברורה מספיק. יש לצלם אותה מחדש.',
 };
 
 const AMOUNT = { few: 'מעט', some: 'בינונית', many: 'הרבה' };
-const TIPS = ['צלמו באור טוב, בלי לכוון אל מקור אור', 'התקרבו עד שרואים בבירור מה צריך לעשות', 'כללו בפריים את כל האזור הרלוונטי'];
+const TIPS = ['כדאי לצלם באור טוב, בלי לכוון אל מקור אור', 'כדאי להתקרב עד שרואים בבירור מה צריך לעשות', 'כדאי לכלול בפריים את כל האזור הרלוונטי'];
 
 export default function NewTaskFlow({flags}) {
   // photo | nophoto | analyzing | upload_failed | retake | confirm
@@ -102,7 +102,7 @@ export default function NewTaskFlow({flags}) {
     if (r.error === 'invalid_schedule') { setBusy(false); setError('יש לבחור תאריך תקין מהיום והלאה'); return; }
     if (r.ok) { window.location.assign(`/tasks/${r.id}?msg=published`); return; }
     setBusy(false);
-    setError(ERRORS[r.error] ?? 'הפרסום נכשל. נסו שוב.');
+    setError(ERRORS[r.error] ?? 'הפרסום נכשל. אפשר לנסות שוב.');
   }
 
   return (
@@ -111,7 +111,7 @@ export default function NewTaskFlow({flags}) {
       {step === 'photo' && (
         <section aria-labelledby="s1">
           <h2 id="s1" ref={heading} tabIndex={-1}>שלב 1: צילום לפני הביצוע</h2>
-          <p>צלמו את המצב הקיים (או את המסמך או הצורך). ה־AI יציע סוג מטלה, מורכבות וניקוד, ואתם תאשרו. הוא מיועד לתמונות של מטלות בית בלבד.</p>
+          <p>יש לצלם את המצב הקיים (או את המסמך או הצורך). הבינה המלאכותית תציע סוג מטלה, מורכבות וניקוד, והאישור הסופי שלך. היא מיועדת לתמונות של מטלות בית בלבד.</p>
           <ul className="tips">{TIPS.map((t) => <li key={t}>{t}</li>)}</ul>
           {picker('צילום במצלמה')}
           <p>מטלה שאין מה לצלם, כמו קניות או תשלום חשבון?</p>
@@ -121,7 +121,7 @@ export default function NewTaskFlow({flags}) {
       {step === 'nophoto' && (
         <form onSubmit={publish} className="new">
           <h2 ref={heading} tabIndex={-1}>פרסום בלי תמונה</h2>
-          <p className="notice">בלי תמונה אין הערכה של ה־AI, ולכן אתם בוחרים את הרמה. אחרי הביצוע, שותף אחר בודק את ההגשה (למשל תמונת קבלה).</p>
+          <p className="notice">בלי תמונה אין הערכה של הבינה המלאכותית, ולכן את הרמה בוחרים ידנית. אחרי הביצוע, שותף אחר בודק את ההגשה (למשל תמונת קבלה).</p>
           <label>שם המטלה <input value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={120} placeholder="למשל: קניות שבועיות בסופר" /></label>
           <label>קטגוריה
             <select value={category} onChange={(e) => setCategory(e.target.value)}>
@@ -151,9 +151,9 @@ export default function NewTaskFlow({flags}) {
         <section aria-labelledby="s3">
           <h2 id="s3" ref={heading} tabIndex={-1}>{repicked ? 'נבחרה תמונה חדשה' : <><Icon name="warning" /> התמונה לא הגיעה לסריקה</>}</h2>
           {!repicked && <p role="alert">{failure}</p>}
-          {!repicked && <p>התמונה שבחרתם נשמרה כאן, ואפשר לנסות שוב בלי לצלם מחדש.</p>}
+          {!repicked && <p>התמונה שבחרת נשמרה כאן, ואפשר לנסות שוב בלי לצלם מחדש.</p>}
           <div className="actions">
-            {!repicked && <button type="button" onClick={() => scan(photo)}>נסו שוב</button>}
+            {!repicked && <button type="button" onClick={() => scan(photo)}>ניסיון נוסף</button>}
             {picker('צילום תמונה אחרת', setRepicked)}
           </div>
         </section>
@@ -163,7 +163,7 @@ export default function NewTaskFlow({flags}) {
           <h2 id="s4" ref={heading} tabIndex={-1}><Icon name="retry" /> {unrelated ? 'צריך תמונה של מטלה' : 'צריך תמונה נוספת'}</h2>
           {photo && <img className="photo" src={photo.preview} alt={unrelated ? 'התמונה שנשלחה, ולא זוהתה בה מטלת בית' : 'התמונה שצולמה ולא הייתה ברורה מספיק'} />}
           <p role="status">{retakeReason}</p>
-          {unrelated && <p className="hint">ה־AI ב־Domus מיועד למטלות הבית בלבד. אם זו כן מטלה, נסו לצלם קרוב יותר או מזווית אחרת.</p>}
+          {unrelated && <p className="hint">הבינה המלאכותית ב־Domus מיועדת למטלות הבית בלבד. אם זו כן מטלה, כדאי לנסות לצלם קרוב יותר או מזווית אחרת.</p>}
           {retakeDemo && <p className="hint">הבדיקה הזו היא הדגמה: היא מסתמכת על גודל התמונה ולא על תוכנה.</p>}
           <ul className="tips">{TIPS.map((t) => <li key={t}>{t}</li>)}</ul>
           {picker(<><Icon name="camera" /> צילום מחדש</>)}
@@ -172,25 +172,25 @@ export default function NewTaskFlow({flags}) {
       {step === 'analyzing' && (
         <section aria-labelledby="s2" aria-busy="true">
           <h2 id="s2" ref={heading} tabIndex={-1}>סורקים את התמונה…</h2>
-          <p className="scan" role="status">ה־AI בודק מה צריך לעשות</p>
+          <p className="scan" role="status">הבינה המלאכותית בודקת מה צריך לעשות</p>
         </section>
       )}
       {step === 'confirm' && (
         <form onSubmit={publish} className="new">
           <h2 ref={heading} tabIndex={-1}>שלב 2: אישור ופרסום</h2>
-          <img className="photo" src={photo.preview} alt="התמונה שצילמתם לפני הביצוע" />
+          <img className="photo" src={photo.preview} alt="התמונה שצילמת לפני הביצוע" />
           <label>מה רואים בתמונה? (לא חובה)<input name="alt" maxLength={200} aria-describedby="alt-hint" placeholder="למשל: כיור מלא בכלים" /></label>
           <p id="alt-hint" className="hint">התיאור יוקרא לשותפים שמשתמשים בקורא מסך.</p>
-          {ai.demo && <p className="notice">מצב הדגמה: ההצעה נוצרה בלי ניתוח אמיתי של התמונה. את הסוג והמורכבות כדאי לבדוק בעצמכם.</p>}
+          {ai.demo && <p className="notice">מצב הדגמה: ההצעה נוצרה בלי ניתוח אמיתי של התמונה. את הסוג והמורכבות כדאי לבדוק בעצמך.</p>}
           <p>{ai.summary}{ai.area ? ` (אזור: ${ai.area})` : ''}</p>
           {ai.amount && <p>כמות שזוהתה: <strong>{AMOUNT[ai.amount]}</strong>, ולכן המורכבות המוצעת היא {COMPLEXITY[ai.complexity]}.</p>}
-          <label>שם המטלה (הצעת ה־AI, אפשר לערוך) <input value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={120} /></label>
+          <label>שם המטלה (הצעת הבינה המלאכותית, אפשר לערוך) <input value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={120} /></label>
           <label>קטגוריה
             <select value={category} onChange={(e) => setCategory(e.target.value)}>
               {Object.entries(CATEGORIES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
           </label>
-          <label>מורכבות (אפשר לשנות רמה אחת מהצעת ה־AI)
+          <label>מורכבות (אפשר לשנות רמה אחת מהצעת הבינה המלאכותית)
             <select value={complexity} onChange={(e) => setComplexity(e.target.value)}>
               {options.map((k) => <option key={k} value={k}>{COMPLEXITY[k]}</option>)}
             </select>

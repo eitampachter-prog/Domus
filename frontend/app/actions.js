@@ -100,6 +100,12 @@ export async function leaveHome() {
   redirect(r.ok ? `/join?mode=choose&left=${r.data.outcome}` : '/settings?msg=leave_failed');
 }
 
+export async function deleteHome() {
+  await requireUser();
+  const r = await api('/household', { method: 'DELETE' });
+  redirect(r.ok ? '/join?mode=choose&left=deleted' : '/settings?msg=delete_home_failed');
+}
+
 export async function deleteAccount() {
   await requireUser();
   const r = await api('/me', { method: 'DELETE' });

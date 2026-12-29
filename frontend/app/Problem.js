@@ -6,7 +6,7 @@ export default function Problem({ retry }) {
     <div className="empty">
       <title>המסך לא נטען · Domus</title>
       <h1>המסך לא נטען</h1>
-      <p role="alert">לא הצלחנו להתחבר לשרת. הנתונים שלכם שמורים. אפשר לנסות שוב בעוד רגע.</p>
+      <p role="alert">לא הצלחנו להתחבר לשרת. הנתונים שלך שמורים. אפשר לנסות שוב בעוד רגע.</p>
       <button type="button" onClick={() => retry()}>ניסיון נוסף</button>
       <p><a className="touch-link" href="/">חזרה למסך הבית</a></p>
     </div>
