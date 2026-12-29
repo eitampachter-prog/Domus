@@ -2,8 +2,8 @@
 
 import { useState } from 'react';
 
-const tabs = ['סקירה','משתמשים','שימוש ב־AI','תקלות','הגדרות ויומן'];
-const features={google:'Google',apple:'Apple',magic:'קישור במייל',invites:'הזמנות בוואטסאפ',templates:'תבניות',push:'התראות Push',pwa:'התקנה',swaps:'החלפות',vacation:'חופשה',preferences:'המלצות',feedback:'משוב',votes:'הצבעות',sharing:'הצטרפות לביצוע',recurrence:'יצירת חזרות',deadlines:'תאריכי יעד',alerts:'התראות בבית',duplicates:'התראת כפילויות',history:'היסטוריית הגשות'};
+const tabs = ['סקירה','משתמשים','שימוש בבינה מלאכותית','תקלות','הגדרות ויומן'];
+const features={google:'Google',apple:'Apple',magic:'קישור במייל',invites:'הזמנות בוואטסאפ',templates:'תבניות',push:'התראות לטלפון',pwa:'התקנה',swaps:'החלפות',vacation:'חופשה',preferences:'המלצות',feedback:'משוב',votes:'הצבעות',sharing:'הצטרפות לביצוע',recurrence:'יצירת חזרות',deadlines:'תאריכי יעד',alerts:'התראות בבית',duplicates:'התראת כפילויות',history:'היסטוריית הגשות'};
 const names = {switch:'מתג',budget:'תקציב',close:'סגירת פנייה',suspend:'השהיית גישה',restore:'שחזור גישה',demand:'תוספת ביקוש',resolve:'סגירת תקלה','login-removed':'מחיקת התחברות'};
 const areas = {submit:'אימות ביצוע',analyze:'ניתוח תמונה',admin:'ניהול',api:'שרת האפליקציה'};
 const when = date => new Date(date).toLocaleString('he-IL',{timeZone:'Asia/Jerusalem',dateStyle:'short',timeStyle:'short'});
@@ -53,14 +53,14 @@ export default function Console({initial,request,demo=false}) {
     <div className="opLine"><label>טווח פעילות <select value={days} aria-disabled={busy} onChange={e=>update(+e.target.value)}>
       {[7,30,60].map(n=><option key={n} value={n}>{n} ימים</option>)}</select></label>
       <small role="status">{busy?'מעדכנים…':message}</small></div>
-    {cap?.cap!=null&&(cap.blocked||+cap.spent>=+cap.cap*.8)&&<p className="warn" role="alert">{cap.blocked?'קריאות AI נעצרו עקב מגבלה או תמחור חסר':'נוצלו לפחות 80% מתקציב ה־AI'}</p>}
+    {cap?.cap!=null&&(cap.blocked||+cap.spent>=+cap.cap*.8)&&<p className="warn" role="alert">{cap.blocked?'קריאות לבינה המלאכותית נעצרו עקב מגבלה או תמחור חסר':'נוצלו לפחות 80% מתקציב הבינה המלאכותית'}</p>}
     {tab===0 && <>
       <section className="opHero"><small>מטלות שהושלמו ב־{days} הימים האחרונים</small>
         <strong>{num(sum(activity,'done'))}</strong>
         <div>{num(sum(activity,'published'))} פרסומים ידניים · {num(sum(activity,'appeals'))} ערעורים</div>
       </section>
       <Tiles items={[['משתמשים כיום',data.users],['בתים כיום',data.homes],['ממתינות לבדיקה',data.pending],['מתוכן ערעורים',data.appeals],['באימות כעת',data.verifying],['הושלמו מאז ההקמה',data.completed]]}/>
-      <div className="opLine"><button onClick={()=>open(3)}>תקלות פתוחות · {unresolved}</button><button onClick={()=>open(2)}>אומדן AI · {cost}</button></div>
+      <div className="opLine"><button onClick={()=>open(3)}>תקלות פתוחות · {unresolved}</button><button onClick={()=>open(2)}>אומדן עלות בינה מלאכותית · {cost}</button></div>
       {data.funnel&&<section><h2>מהכניסה הראשונה להשלמה</h2>
         <p>מאז תחילת המדידה · {data.funnel.seen} חשבונות שנכנסו, {data.funnel.joined} הצטרפו לבית ו־{data.funnel.finished} קיבלו ניקוד.</p>
         <p>{data.funnel.inactive} חשבונות ללא פעילות ב־14 הימים האחרונים. זהו סימן אפשרי לנטישה.</p></section>}
@@ -91,7 +91,7 @@ export default function Console({initial,request,demo=false}) {
       {cap&&<section><h2>תקציב חודשי בדולרים</h2>
         <p>נרשמו {money(cap.spent)} מתוך {cap.cap==null?'תקציב ללא הגבלה':money(cap.cap)}. האומדן מתאפס בתחילת חודש בישראל. {cap.unknown} הצלחות ללא תמחור.</p>
         <p>מגבלה פעילה עוצרת בקשות חדשות בהגעה לסף או בחוסר תמחור. קריאות שכבר יצאו עשויות לחרוג. אפס עוצר שימוש, שדה ריק מסיר מגבלה.</p>
-        <form onSubmit={e=>{e.preventDefault();const v=new FormData(e.currentTarget).get('amount');update(days,{action:'budget',amount:v===''?null:+v},'לשנות את מגבלת ה־AI לכל הבתים?');}}>
+        <form onSubmit={e=>{e.preventDefault();const v=new FormData(e.currentTarget).get('amount');update(days,{action:'budget',amount:v===''?null:+v},'לשנות את מגבלת הבינה המלאכותית לכל הבתים?');}}>
           <input aria-label="תקציב בדולרים" key={cap.cap} type="number" min="0" max="999999" step="0.01" name="amount" defaultValue={cap.cap??''}/>
           <button aria-disabled={busy}>עדכון תקציב</button></form>
         <h2>הכרעות בערעורים</h2><p>{data.appealsReview.reversed} מתוך {data.appealsReview.total} ערעורים שהוכרעו התקבלו. הנתון מתייחס רק למקרים שעליהם הוגש ערעור.</p></section>}

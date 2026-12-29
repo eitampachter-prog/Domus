@@ -828,7 +828,7 @@ const screens = {
       <div class="sectionhead"><h2>מחכות בלוח</h2><span class="chip info">${open.length}</span></div>
       ${open.length ? open.map(taskCard).join('') : `<p class="muted">${S.vacation[me] ? 'במצב חופשה לא מוצגות הצעות חדשות.' : 'אין כרגע מטלות פתוחות בקטגוריות שלכם. בלוח המטלות אפשר לראות את הכול.'}</p>`}
       ${recentBox()}
-      <button class="scan" data-act="go" data-to="new"><span class="grow"><span class="muted">סריקת AI</span><br><strong>רואים משהו שצריך טיפול?</strong><br><span class="muted">מצלמים, מקבלים הצעת ניקוד ומפרסמים.</span></span>
+      <button class="scan" data-act="go" data-to="new"><span class="grow"><span class="muted">סריקה חכמה</span><br><strong>רואים משהו שצריך טיפול?</strong><br><span class="muted">מצלמים, מקבלים הצעת ניקוד ומפרסמים.</span></span>
         <span class="tile" aria-hidden="true">${CAMERA}</span></button>
       <div class="sectionhead"><h2>פעילות בבית</h2></div>
       <div class="card"><ul class="feed">${S.activity.slice(0, 4).map((a) => `<li><span class="avatar" aria-hidden="true">${(() => { const u = IDS.find((id) => a.startsWith(NAMES[id] + ' ')); return u ? face(u) : esc(a.startsWith('נוצרה') || a.startsWith('התבקשה') || a.startsWith('הוכרע') || a.startsWith('נסגר') ? 'D' : a[0]); })()}</span><span>${esc(a)}</span></li>`).join('')}</ul></div>`;
@@ -852,7 +852,7 @@ const screens = {
     if (f.step === 'start') return `
       <h1 data-focus tabindex="-1">מטלה חדשה</h1>
       <p class="muted">איך רוצים להתחיל?</p>
-      <button class="btn" data-act="step" data-to="photo"><span aria-hidden="true"><svg class="ico a-wiggle" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13.500" r="3.500"/></svg></span> צילום והערכת AI</button>
+      <button class="btn" data-act="step" data-to="photo"><span aria-hidden="true"><svg class="ico a-wiggle" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13.500" r="3.500"/></svg></span> צילום והערכה חכמה</button>
       <button class="btn secondary" data-act="step" data-to="templates"><span aria-hidden="true"><svg class="ico a-wiggle" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect class="fill" x="5" y="5" width="14" height="16" rx="3"/><path d="M9 3h6v4H9zM9 12h6M9 16h4"/></svg></span> תבנית מוכנה (בלי תמונה)</button>`;
     if (f.step === 'templates') return `
       <h1 data-focus tabindex="-1">תבניות</h1>
@@ -861,7 +861,7 @@ const screens = {
       <button class="btn secondary" data-act="step" data-to="start">חזרה</button>`;
     if (f.step === 'photo') return `
       <h1 data-focus tabindex="-1">צילום לפני</h1>
-      <p class="muted">צלמו את האזור לפני הניקוי. ה־AI יזהה את סוג המטלה ואת הכמות. הוא מיועד לתמונות של מטלות בית בלבד.</p>
+      <p class="muted">צלמו את האזור לפני הניקוי. הבינה המלאכותית תזהה את סוג המטלה ואת הכמות. הוא מיועד לתמונות של מטלות בית בלבד.</p>
       <div class="card"><strong>טיפים לצילום טוב</strong>
         <ul class="muted" style="margin:6px 0 0;padding-inline-start:18px"><li>תאורה טובה</li><li>קרוב מספיק לראות את הכלים</li><li>כל האזור בתוך הפריים</li></ul></div>
       ${picker('before', 'shoot', f.note)}`;
@@ -874,7 +874,7 @@ const screens = {
       <p class="muted">בהדגמה הבדיקה מסתמכת על גודל הקובץ בלבד, כמו במצב ההדגמה באפליקציה.</p>
       ${picker('before', 'shoot')}`;
     if (f.step === 'analyzing') return `
-      <h1 data-focus tabindex="-1">ה־AI בוחן את התמונה</h1>
+      <h1 data-focus tabindex="-1">הבינה המלאכותית בוחנת את התמונה</h1>
       ${f.photo ? photo('התמונה שלכם', '<svg class="ico a-wiggle" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13.500" r="3.500"/></svg>', f.photo.url) : ''}
       <div class="spinner" role="status" aria-label="מנתח"></div>
       <p class="muted" style="text-align:center">מזהה סוג מטלה וכמות…</p>`;
@@ -888,7 +888,7 @@ const screens = {
       ${photo('תמונת לפני', CAT[sug.cat].icon, f.photo && f.photo.url)}
       <p class="muted">${f.photo ? 'זיהוי ההדגמה מבוסס על כמה "עמוסה" התמונה, לא על הבנה אמיתית שלה. באפליקציה האמיתית מנתח את התמונה מודל AI.' : 'תמונה לדוגמה: ההצעה קבועה מראש.'}</p>
       <div class="card">
-        <div class="row between"><span class="chip info"><span aria-hidden="true"><svg class="ico a-pulse" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="m11 3 2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/><path d="M19 3v4M17 5h4"/></svg></span> זיהוי AI</span>
+        <div class="row between"><span class="chip info"><span aria-hidden="true"><svg class="ico a-pulse" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="m11 3 2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/><path d="M19 3v4M17 5h4"/></svg></span> זיהוי חכם</span>
           <span class="muted">${CAT[sug.cat].name} · כמות: ${sug.amount}</span></div>
         <label for="ttl">שם המטלה (אפשר לערוך)</label>
         <input id="ttl" type="text" value="${esc(f.title)}" maxlength="60">
@@ -897,12 +897,12 @@ const screens = {
         <div id="dup">${dup ? '<p class="muted" style="margin:8px 0 0"><svg class="ico a-wiggle" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></svg> כבר יש מטלה פעילה בשם הזה. כדאי לבדוק בלוח לפני פרסום.</p>' : ''}</div>
       </div>
       <h2 style="margin-top:6px">רמת מאמץ</h2>
-      <p class="muted">אפשר לשנות רמה אחת מההצעה של ה־AI, לא יותר.</p>
+      <p class="muted">אפשר לשנות רמה אחת מההצעה של הבינה המלאכותית, לא יותר.</p>
       <div role="radiogroup" aria-label="רמת מאמץ">
       ${pts.map((p, i) => {
         const far = Math.abs(i - sug.level) > 1;
         return `<button class="opt" role="radio" aria-checked="${f.level === i}" aria-disabled="${far}" data-act="level" data-l="${i}" ${far ? 'tabindex="-1"' : ''}>
-          <span class="grow">${LEVEL[i]}${i === sug.level ? ' <span class="chip info">הצעת AI</span>' : ''}${far ? ' <span class="muted">(רחוק מדי מההצעה)</span>' : ''}</span>
+          <span class="grow">${LEVEL[i]}${i === sug.level ? ' <span class="chip info">הצעה חכמה</span>' : ''}${far ? ' <span class="muted">(רחוק מדי מההצעה)</span>' : ''}</span>
           <span class="pts">${p} נק׳</span></button>`;
       }).join('')}</div>
       <label for="rec">חזרתיות</label>
@@ -977,8 +977,8 @@ const screens = {
     if (p.step === 'photo') return `
       <h1 data-focus tabindex="-1">צילום אחרי</h1>
       <p class="muted">צלמו את אותו אזור אחרי הניקוי: ${esc(t.title)}.</p>
-      ${t.human ? '<p class="banner" role="status">למטלה הזו תהיה בדיקה אנושית, בלי AI.</p>' : ''}
-      <button class="sw" role="switch" aria-checked="${S.forceReject}" data-act="forceReject"><span>הדגמה: ה־AI לא יאשר את התמונה</span><i></i></button>
+      ${t.human ? '<p class="banner" role="status">למטלה הזו תהיה בדיקה אנושית, בלי בינה מלאכותית.</p>' : ''}
+      <button class="sw" role="switch" aria-checked="${S.forceReject}" data-act="forceReject"><span>הדגמה: הבינה המלאכותית לא תאשר את התמונה</span><i></i></button>
       ${picker('after', 'submitAfter', p.note)}`;
     if (p.step === 'denied') return deniedHtml('after');
     if (p.step === 'camera') return cameraHtml('after');
@@ -1167,7 +1167,7 @@ const screens = {
       </div>
       <h2>תמחור לפי ביקוש</h2>
       <button class="sw" role="switch" aria-checked="${S.admin.bonus}" data-act="bonus"><span>בונוס המתנה<br><span class="muted">חל על הצעות חדשות בלבד</span></span><i></i></button>
-      <h2>תקציב AI חודשי</h2>
+      <h2>תקציב בינה מלאכותית חודשי</h2>
       <div class="card"><div class="row between"><span>$4.20 מתוך $10</span><span class="muted">אומדן</span></div>
         <div class="meter" role="img" aria-label="42 אחוז מהתקציב נוצלו"><span style="width:42%"></span></div></div>
       <h2>תקלות</h2>
@@ -1275,13 +1275,13 @@ function countUp(el, from, to) {
 }
 const SCENARIOS = [
   ['1. ברוכים הבאים והצטרפות לבית', 'מסך פתיחה, יצירת בית וקוד הזמנה', 'g1'],
-  ['2. נועה מפרסמת מטלה', 'צילום, זיהוי AI, תבניות, חזרתיות ותאריך יעד', 'g2'],
+  ['2. נועה מפרסמת מטלה', 'צילום, זיהוי חכם, תבניות, חזרתיות ותאריך יעד', 'g2'],
   ['3. תמחור לפי הצבעות וביקוש', 'איתי מצביע על הניקוד, ובונוס המתנה', 'g3'],
   ['4. ביצוע משותף והגשה', 'איתי לוקח, מאיה עוזרת, והנקודות מתחלקות', 'g4'],
-  ['5. אי אישור, ערעור ובורר', 'ה־AI לא מאשר, איתי מבקש בדיקה, מאיה מכריעה', 'g5'],
+  ['5. אי אישור, ערעור ובורר', 'הבינה המלאכותית לא מאשרת, איתי מבקש בדיקה, מאיה מכריעה', 'g5'],
   ['6. מצלמה חסומה', 'מה רואים כשאין הרשאה למצלמה', 'g6'],
   ['7. מצב חופשה והתראות', 'מאיה יוצאת לחופשה', 'g7'],
-  ['8. מסך ניהול', 'מדדים, תקלות, בונוס ותקציב AI', 'g8'],
+  ['8. מסך ניהול', 'מדדים, תקלות, בונוס ותקציב בינה מלאכותית', 'g8'],
   ['9. מדריך הבית והערות', 'טיפ שמשויך לחדר מופיע במטלה, והערה קצרה על מטלה', 'g9'],
   ['10. הכרעה במשחק', 'אבן, נייר ומספריים בין נועה לאיתי', 'g10'],
   ['11. אבני דרך אישיות', 'איתי משלים מטלה ורואה את אבן הדרך הראשונה', 'g11'],
