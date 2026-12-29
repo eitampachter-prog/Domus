@@ -67,12 +67,6 @@ export default function Pilot({data,templates=false,board=false,tasks=[],me}){
         {Object.entries(CATEGORIES).map(([k,v])=><label key={k}>{v}<select name={k} defaultValue={data.preferences[k]||0}><option value="0">אדיש</option><option value="1">מעדיף</option><option value="-1">מעדיף להימנע</option></select></label>)}
         <button aria-disabled={busy}>שמירת העדפות</button>
       </form></details>}
-    {o.vacation&&<details><summary>מצב חופשה {data.vacation_until||''}</summary>
-      <p>עד סוף התאריך שנבחר לא יישלחו התראות ולא יוקצו בוררויות חדשות. מטלות קיימות נשארות באחריותך.</p>
-      <form key={data.vacation_until} onSubmit={e=>{e.preventDefault();send('vacation',{until:new FormData(e.currentTarget).get('until')});}}>
-        <label>עד תאריך<input type="date" name="until" required defaultValue={data.vacation_until||''}/></label>
-        <button aria-disabled={busy}>הפעלת חופשה</button><button aria-disabled={busy} type="button" className="secondary" onClick={()=>send('vacation',{until:null})}>סיום חופשה</button>
-      </form></details>}
     {o.pwa&&<details><summary>התקנה בטלפון</summary>
       {installation?<button onClick={()=>{installation.prompt();promptInstall(null);}}>התקנה</button>:<p>בתפריט הדפדפן או בתפריט השיתוף באייפון בחרו בהוספה למסך הבית.</p>}</details>}
     {(o.push||o.pwa)&&<details><summary>התראות במכשיר</summary>

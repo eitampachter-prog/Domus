@@ -83,6 +83,15 @@ export async function rotateCode() {
   redirect(`/settings?msg=${r.ok ? 'rotated' : 'failed'}`);
 }
 
+// "Not in the flat": a date starts or extends it, an empty one ends it.
+export async function setAway(form) {
+  await requireUser();
+  const until = text(form, 'until') || null;
+  const back = text(form, 'back') === 'home' ? '/' : '/settings';
+  const r = await api('/pilot/vacation', { method: 'POST', body: { until } });
+  redirect(`${back}?msg=${r.ok ? (until ? 'away_on' : 'away_off') : 'away_failed'}`);
+}
+
 export async function voteTask(form) { await transition(form, 'vote', 'voted'); }
 export async function shareTask(form) { await transition(form, 'share', 'updated'); }
 export async function joinTask(form) { await transition(form, 'join', 'updated'); }

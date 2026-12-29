@@ -1,5 +1,6 @@
 import * as push from 'web-push';
 import { CATEGORIES, pointsFor } from './points.js';
+import { setAway } from './away.js';
 
 export const flags = ['google','apple','magic','invites','templates','push','pwa','swaps','vacation','preferences','feedback','votes','sharing','recurrence','deadlines','alerts','duplicates','history'];
 const catalog = [
@@ -51,9 +52,7 @@ export function pilot({sql,api,app,member,log,sendPush=push.sendNotification}) {
       const prefs=Object.fromEntries(CATEGORIES.map(k=>[k,[-1,1].includes(body[k])?body[k]:0]));
       await sql`UPDATE members SET preferences=${JSON.stringify(prefs)}::jsonb WHERE id=${me.id}`;
     } else if(key==='vacation'){
-      const date=body.until||null;
-      if(date && (typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date))return bad();
-      await sql`UPDATE members SET vacation_until=${date} WHERE id=${me.id}`;
+      if(!await setAway(sql,me,body.until||null))return bad();
     } else if(key==='feedback'){
       if(!['bug','idea'].includes(body.kind)||typeof body.message!=='string'||!body.message.trim()||body.message.length>800)return bad();
       await sql`INSERT INTO feedback(kind,message) VALUES(${body.kind},${body.message.trim()})`;

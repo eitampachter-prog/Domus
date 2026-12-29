@@ -66,3 +66,39 @@ export async function resendCode() {
   const { error } = await auth.emailOtp.sendVerificationOtp({ email, type: 'email-verification' });
   redirect('/auth/verify-email?' + (error ? 'resend=failed' : 'resend=sent'));
 }
+
+// Forgotten password: a code goes to the address, and with it a new password signs the person in.
+const RESET = 'domus-reset';
+const forgetReset = async () => (await cookies()).delete({ name: RESET, path: '/auth' });
+
+export async function requestResetCode(previous, form) {
+  // The "send again" button posts the form directly, so it arrives as the only argument.
+  const data = form ?? previous;
+  const email = text(data, 'email');
+  // The provider answers the same way for unknown addresses, so nobody can probe who is registered.
+  const { error } = await auth.emailOtp.sendVerificationOtp({ email, type: 'forget-password' });
+  if (error && form) return { email, error: message(error, 'לא הצלחנו לשלוח קוד. בדקו את הכתובת ונסו שוב.') };
+  if (error) redirect('/auth/forgot-password?sent=failed');
+  (await cookies()).set(RESET, email, { httpOnly: true, secure: true, sameSite: 'lax', path: '/auth', maxAge: 30 * 60 });
+  redirect('/auth/forgot-password' + (data.get('again') ? '?sent=again' : ''));
+}
+
+export async function resetPassword(_previous, form) {
+  const email = (await cookies()).get(RESET)?.value;
+  if (!email) redirect('/auth/forgot-password');
+  const code = text(form, 'code').replace(/\s/g, '');
+  const password = String(form.get('password'));
+  if (!/^\d{4,8}$/.test(code)) return { error: 'הקוד כולל ספרות בלבד, כמו שמופיע במייל.' };
+  if (password.length < 8) return { code, error: 'הסיסמה צריכה להכיל לפחות 8 תווים.' };
+  if (password !== String(form.get('confirm'))) return { code, error: 'שתי הסיסמאות לא זהות.' };
+  const { error } = await auth.emailOtp.resetPassword({ email, otp: code, password });
+  if (error) return { error: message(error, 'לא הצלחנו להחליף סיסמה. ייתכן שהקוד שגוי או שפג תוקפו, ואפשר לבקש קוד חדש.') };
+  await forgetReset();
+  const signedIn = await auth.signIn.email({ email, password });
+  redirect(signedIn.error ? '/auth/sign-in?reset=1' : '/');
+}
+
+export async function restartReset() {
+  await forgetReset();
+  redirect('/auth/forgot-password');
+}
