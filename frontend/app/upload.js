@@ -39,6 +39,6 @@ export async function uploadPhoto(file, prepare = shrink) {
 }
 
 export const uploadError = (e) =>
-  e.message === 'unreadable' ? 'אי אפשר לקרוא את הקובץ. נסו תמונה מסוג JPG או PNG.'
+  e.message === 'unreadable' ? 'אי אפשר לקרוא את הקובץ. אפשר לנסות תמונה מסוג JPG או PNG.'
   : e.message === 'too_large' ? 'התמונה גדולה מדי.'
-  : 'העלאת התמונה נכשלה. בדקו את החיבור ונסו שוב.';
+  : 'העלאת התמונה נכשלה. יש לבדוק את החיבור ולנסות שוב.';

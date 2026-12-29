@@ -14,24 +14,24 @@ export default async function ForgotPasswordPage({ searchParams }) {
   return (
     <main id="main" className="auth">
       <Brand />
-      <h1>שכחתם את הסיסמה?</h1>
+      <h1>שכחת את הסיסמה?</h1>
       {email ? (
         <>
           <p>אם יש חשבון עם הכתובת <strong dir="ltr">{email}</strong>, שלחנו אליה קוד כניסה. מזינים אותו כאן ובוחרים סיסמה חדשה.</p>
           {sent === 'again' && <p role="status" className="notice">ביקשנו קוד חדש. הקוד האחרון הוא התקף.</p>}
-          {sent === 'failed' && <p role="alert" className="error">לא הצלחנו לשלוח קוד חדש. נסו שוב בעוד רגע.</p>}
+          {sent === 'failed' && <p role="alert" className="error">לא הצלחנו לשלוח קוד חדש. אפשר לנסות שוב בעוד רגע.</p>}
           <div className="auth-card"><ResetForm action={resetPassword} /></div>
           <form action={requestResetCode}>
             <input type="hidden" name="email" value={email} />
             <input type="hidden" name="again" value="1" />
             <button className="secondary wide">שליחת קוד חדש</button>
           </form>
-          <p className="center">לא מצאתם? בדקו גם בתיקיית הספאם.</p>
+          <p className="center">לא מצאת? כדאי לבדוק גם בתיקיית הספאם.</p>
           <form action={restartReset} className="center"><button className="secondary">כתובת אחרת</button></form>
         </>
       ) : (
         <>
-          <p>כותבים את כתובת המייל שאיתה נרשמתם, ונשלח אליה קוד כניסה.</p>
+          <p>כותבים את כתובת המייל שאיתה נרשמת, ונשלח אליה קוד כניסה.</p>
           <div className="auth-card"><EmailForm action={requestResetCode} /></div>
         </>
       )}

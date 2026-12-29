@@ -12,16 +12,16 @@ import { MESSAGES } from '../../lib/labels.js';
 export const dynamic = 'force-dynamic';
 
 const ERRORS = {
-  bad_code: 'קוד ההזמנה לא נמצא. בדקו אותו עם מי שהזמין אתכם.',
-  unavailable: 'לא אפשר להצטרף עם האפשרות הזאת. בחרו אפשרות אחרת.',
-  already_member: 'כבר יש לכם בית.',
+  bad_code: 'קוד ההזמנה לא נמצא. כדאי לבדוק אותו עם מי ששלח את ההזמנה.',
+  unavailable: 'לא אפשר להצטרף עם האפשרות הזאת. יש לבחור אפשרות אחרת.',
+  already_member: 'כבר יש לך בית.',
   invalid: 'חסרים פרטים.',
   delete_failed: MESSAGES.delete_failed,
 };
 
 const LEFT = {
-  left: 'עזבתם את הבית. המטלות שלקחתם חזרו ללוח.',
-  closed: 'עזבתם את הבית, והוא נמחק כי לא נשאר בו אף אחד עם חשבון.',
+  left: 'עזבת את הבית. המטלות שלקחת חזרו ללוח.',
+  closed: 'עזבת את הבית, והוא נמחק כי לא נשאר בו אף אחד עם חשבון.',
 };
 
 export const metadata = { title: 'הצטרפות לדירה או יצירת דירה' };
@@ -54,7 +54,7 @@ export default async function Join({ searchParams }) {
           </section>
           <section className="box" aria-labelledby="join">
             <h2 id="join">מצטרפים לדירה קיימת</h2>
-            <p>כבר יש לכם דירה ב־Domus? הצטרפו אליה בקלות.</p>
+            <p>כבר יש לך דירה ב־Domus? ההצטרפות אליה קלה.</p>
             <Link className="button wide" href="/join?mode=code">הצטרפות לדירה</Link>
           </section>
           <form action={signOut}><button className="secondary wide">התנתקות</button></form>
@@ -77,20 +77,20 @@ export default async function Join({ searchParams }) {
 
       {view === 'code' && (
         <>
-          <h1>מצטרפים לבית שלכם</h1>
-          <p>מזינים את קוד ההזמנה שקיבלתם מאחד מחברי הדירה.</p>
+          <h1>מצטרפים לבית שלך</h1>
+          <p>מזינים את קוד ההזמנה שקיבלת מאחד מחברי הדירה.</p>
           {preview?.ok ? (
             <form action={joinHome} className="new box">
               <p>הבית: <strong>{preview.data.household.name}</strong></p>
               <input type="hidden" name="code" value={code} />
               <fieldset>
-                <legend>מי אתם בבית?</legend>
+                <legend>איזה שם בבית הוא שלך?</legend>
                 {preview.data.free.map((m) => (
                   <label key={m.id} className="choice"><input type="radio" name="member" value={m.id} /> {m.name} (חשבון קיים בבית)</label>
                 ))}
                 <label className="choice"><input type="radio" name="member" value="new" defaultChecked /> שותף/ה חדש/ה</label>
               </fieldset>
-              <label>איך לקרוא לכם? (לשותף/ה חדש/ה) <input name="name" defaultValue={user.name} maxLength={40} /></label>
+              <label>איך לקרוא לך? (לשותף/ה חדש/ה) <input name="name" defaultValue={user.name} maxLength={40} /></label>
               <button>הצטרפות לדירה</button>
             </form>
           ) : (

@@ -31,7 +31,7 @@ export default function Console({initial,request,demo=false}) {
       if (!next) throw Error();
       setData(next);
       notify(change ? (demo?'השינוי הודגם מקומית בלבד':'השינוי נשמר ביומן הניהול') : 'הנתונים עודכנו');
-    } catch { notify('לא ניתן לאמת את העדכון. רעננו לפני ניסיון נוסף.'); }
+    } catch { notify('לא ניתן לאמת את העדכון. יש לרענן לפני ניסיון נוסף.'); }
     finally { wait(false); }
   }
   const {days,activity,calls,people,issues,demand_bonus:bonus} = data;

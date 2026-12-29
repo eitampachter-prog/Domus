@@ -22,7 +22,7 @@ export default async function Created() {
       <h1>הדירה נוצרה בהצלחה!</h1>
       <p><strong>{me.household_name}</strong> מוכנה. עכשיו מזמינים את השותפים.</p>
       <div className="box">
-        <p>קוד ההזמנה שלכם</p>
+        <p>קוד ההזמנה שלך</p>
         <p className="invite" dir="ltr">{data.household.invite_code}</p>
       </div>
       {invites && <InviteLink code={data.household.invite_code} />}

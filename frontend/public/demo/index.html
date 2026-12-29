@@ -619,16 +619,16 @@ function startVacation(u, until) {
   if (!already) S.activity.unshift(`${NAMES[u]} יצא/ה לחופשה`);
 }
 function endVacation(u) { S.vacation[u] = false; S.activity.unshift(`${NAMES[u]} חזר/ה מהחופשה`); }
-const vacationBanner = () => S.vacation[S.user] ? '<div class="banner" role="status"><svg class="ico a-swing" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M5 19C4 9 11 4 20 4c0 10-6 16-15 15z"/><path d="M5 19c3-6 6-8 10-10"/></svg> מצב חופשה פעיל עד ' + fullDay(S.vacation[S.user]) + '. אי אפשר לקחת או לפרסם מטלות, לא מגיעות התראות, והנקודות שלכם נשמרות.<br><button class="btn small secondary" data-act="vacationEnd">חזרתי מהחופשה</button></div>' : '';
+const vacationBanner = () => S.vacation[S.user] ? '<div class="banner" role="status"><svg class="ico a-swing" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M5 19C4 9 11 4 20 4c0 10-6 16-15 15z"/><path d="M5 19c3-6 6-8 10-10"/></svg> מצב חופשה פעיל עד ' + fullDay(S.vacation[S.user]) + '. אי אפשר לקחת או לפרסם מטלות, לא מגיעות התראות, והנקודות שלך נשמרות.<br><button class="btn small secondary" data-act="vacationEnd">חזרתי מהחופשה</button></div>' : '';
 
 const MILESTONES = [[1, 'המטלה הראשונה'], [5, 'חמש מטלות'], [10, 'עשר מטלות'], [25, 'רבע מאה'], [50, 'חמישים מטלות']];
 function milestonesBox() {
   const n = S.ledger.filter((l) => l.who === S.user).length;
   const reached = MILESTONES.filter(([at]) => n >= at), next = MILESTONES.find(([at]) => n < at);
   return `<h2>אבני דרך אישיות</h2><div class="card">
-    ${reached.length ? `<div class="chips">${reached.map(([, t]) => `<span class="chip done"><svg class="ico a-draw" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="draw" pathLength="1" d="m4 12.500 5.500 5.500L20 6.500"/></svg> ${t}</span>`).join('')}</div>` : '<p style="margin:0">אבן הדרך הראשונה נפתחת אחרי שמטלה נזקפת לכם.</p>'}
+    ${reached.length ? `<div class="chips">${reached.map(([, t]) => `<span class="chip done"><svg class="ico a-draw" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="draw" pathLength="1" d="m4 12.500 5.500 5.500L20 6.500"/></svg> ${t}</span>`).join('')}</div>` : '<p style="margin:0">אבן הדרך הראשונה נפתחת אחרי שמטלה נזקפת לך.</p>'}
     ${next ? `<p style="margin:8px 0 0">הבאה בתור: ${next[1]}, עוד ${next[0] - n === 1 ? 'מטלה אחת' : (next[0] - n) + ' מטלות'}.</p>` : ''}
-    <p class="muted" style="margin:6px 0 0">משקפות רק אתכם: בלי השוואה לשותפים ובלי שינוי בניקוד.</p></div>`;
+    <p class="muted" style="margin:6px 0 0">משקפות רק אותך: בלי השוואה לשותפים ובלי שינוי בניקוד.</p></div>`;
 }
 
 /* ---------- dispute game: rock, paper, scissors (spec 7.1) ---------- */
@@ -766,7 +766,7 @@ const screens = {
     <path d="m42 82 3.5 9 9 3.500-9 3.500-3.500 9-3.500-9-9-3.500 9-3.500Z" fill="#d18c00"/>
   </svg>
         <h1 data-focus tabindex="-1">שותפים, על מלא</h1>
-        <p class="muted">מצלמים את המטלה, בינה מלאכותית מעריכה את המאמץ ומציעה ניקוד, ואחרי אימות הביצוע הנקודות נזקפות לכם.</p>
+        <p class="muted">מצלמים את המטלה, בינה מלאכותית מעריכה את המאמץ ומציעה ניקוד, ואחרי אימות הביצוע הנקודות נזקפות לך.</p>
         <ol class="w-steps" aria-label="איך זה עובד">
           <li><svg class="ico a-wiggle" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13.500" r="3.500"/></svg> מצלמים</li>
           <li><svg class="ico a-pulse" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="m12 3 2.700 5.600 6.100.8-4.500 4.200 1.100 6.100L12 16.800l-5.400 2.900 1.100-6.100-4.500-4.200 6.100-.8z"/></svg> מקבלים ניקוד</li>
@@ -778,7 +778,7 @@ const screens = {
   },
   join() {
     return `
-      <h1 data-focus tabindex="-1">הבית שלכם</h1>
+      <h1 data-focus tabindex="-1">הבית שלך</h1>
       <p class="muted">יוצרים בית חדש או מצטרפים לבית של השותפים.</p>
       <div class="card"><strong>יצירת בית חדש</strong>
         <label for="hn">שם הבית</label><input id="hn" type="text" value="דירת הרצל 12">
@@ -822,11 +822,11 @@ const screens = {
         <div class="mates">${ranking(S.pts).map(({ id: k, rank }) => `<button class="mate ${k === me ? 'me' : ''} ${rank === 1 ? 'first' : ''}" data-act="mate" data-u="${k}">${rank === 1 ? '<span class="crown" aria-hidden="true"><svg class="ico a-swing" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="m3 7 5 5 4-7 4 7 5-5-2 12H5z"/></svg></span>' : ''}<span class="face"><span class="avatar" aria-hidden="true">${face(k)}</span><span class="medal" aria-hidden="true">${MEDALS[rank - 1] || ''}</span></span><span>${esc(NAMES[k])}${k === me ? ' (את/ה)' : ''}</span><span class="mpts">${num(S.pts[k])} נק׳</span><span class="rank-title">${levelOf(k).title}</span>${vchip(k) || `<small>מקום ${rank}</small>`}</button>`).join('')}</div>
         <p class="muted" style="margin:10px 0 0">בסוף החודש הנקודות מתאפסות: מקום ראשון מתחיל את החודש הבא עם ${STAKE} נקודות בונוס, ומקום אחרון בגרעון של ${STAKE}. מי שבחופשה לא משתתף בבונוס ובגרעון. לחיצה על שותף פותחת את הפרופיל שלו.</p>
       </section>
-      ${toReview ? `<button class="btn secondary" data-act="go" data-to="review"><svg class="ico a-swing" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle class="fill" cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/></svg> בדיקות שממתינות לכם (${toReview})</button>` : ''}
+      ${toReview ? `<button class="btn secondary" data-act="go" data-to="review"><svg class="ico a-swing" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle class="fill" cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/></svg> בדיקות שממתינות לך (${toReview})</button>` : ''}
       <div class="sectionhead"><h2>המטלות שלי</h2><span class="chip info">${mine.length}</span></div>
       ${mine.length ? mine.map(taskCard).join('') : '<p class="muted">אין מטלות בביצוע כרגע.</p>'}
       <div class="sectionhead"><h2>מחכות בלוח</h2><span class="chip info">${open.length}</span></div>
-      ${open.length ? open.map(taskCard).join('') : `<p class="muted">${S.vacation[me] ? 'במצב חופשה לא מוצגות הצעות חדשות.' : 'אין כרגע מטלות פתוחות בקטגוריות שלכם. בלוח המטלות אפשר לראות את הכול.'}</p>`}
+      ${open.length ? open.map(taskCard).join('') : `<p class="muted">${S.vacation[me] ? 'במצב חופשה לא מוצגות הצעות חדשות.' : 'אין כרגע מטלות פתוחות בקטגוריות שלך. בלוח המטלות אפשר לראות את הכול.'}</p>`}
       ${recentBox()}
       <button class="scan" data-act="go" data-to="new"><span class="grow"><span class="muted">סריקת AI</span><br><strong>רואים משהו שצריך טיפול?</strong><br><span class="muted">מצלמים, מקבלים הצעת ניקוד ומפרסמים.</span></span>
         <span class="tile" aria-hidden="true">${CAMERA}</span></button>
@@ -861,7 +861,7 @@ const screens = {
       <button class="btn secondary" data-act="step" data-to="start">חזרה</button>`;
     if (f.step === 'photo') return `
       <h1 data-focus tabindex="-1">צילום לפני</h1>
-      <p class="muted">צלמו את האזור לפני הניקוי. ה־AI יזהה את סוג המטלה ואת הכמות. הוא מיועד לתמונות של מטלות בית בלבד.</p>
+      <p class="muted">יש לצלם את האזור לפני הניקוי. ה־AI יזהה את סוג המטלה ואת הכמות. הוא מיועד לתמונות של מטלות בית בלבד.</p>
       <div class="card"><strong>טיפים לצילום טוב</strong>
         <ul class="muted" style="margin:6px 0 0;padding-inline-start:18px"><li>תאורה טובה</li><li>קרוב מספיק לראות את הכלים</li><li>כל האזור בתוך הפריים</li></ul></div>
       ${picker('before', 'shoot', f.note)}`;
@@ -870,12 +870,12 @@ const screens = {
     if (f.step === 'retake') return `
       <h1 data-focus tabindex="-1">צריך תמונה נוספת</h1>
       ${photo('התמונה שצולמה', '<svg class="ico a-wiggle" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13.500" r="3.500"/></svg>', f.photo && f.photo.url)}
-      <p role="status">התמונה קטנה או לא ברורה מספיק. צלמו קרוב יותר ובאור טוב.</p>
+      <p role="status">התמונה קטנה או לא ברורה מספיק. כדאי לצלם קרוב יותר ובאור טוב.</p>
       <p class="muted">בהדגמה הבדיקה מסתמכת על גודל הקובץ בלבד, כמו במצב ההדגמה באפליקציה.</p>
       ${picker('before', 'shoot')}`;
     if (f.step === 'analyzing') return `
       <h1 data-focus tabindex="-1">ה־AI בוחן את התמונה</h1>
-      ${f.photo ? photo('התמונה שלכם', '<svg class="ico a-wiggle" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13.500" r="3.500"/></svg>', f.photo.url) : ''}
+      ${f.photo ? photo('התמונה שלך', '<svg class="ico a-wiggle" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13.500" r="3.500"/></svg>', f.photo.url) : ''}
       <div class="spinner" role="status" aria-label="מנתח"></div>
       <p class="muted" style="text-align:center">מזהה סוג מטלה וכמות…</p>`;
     const first = !flagship(), am = f.ai.amount;
@@ -920,9 +920,9 @@ const screens = {
       a += `<div class="card"><strong>הצעת הניקוד: ${o.pts} נק׳</strong>
         <p class="muted" style="margin:4px 0 0">בסיס ${t.base}${o.wait ? ` · +${Math.round(o.wait * 100)}% על ${t.waitDays} ימי המתנה` : ''}${o.votes >= 2 ? ` · ${o.vote > 0 ? '+' : ''}${Math.round(o.vote * 100)}% מההצבעות` : ` · ${o.votes}/2 הצבעות`}</p>
         <p class="muted" style="margin:4px 0 0">הניקוד ננעל ברגע הלקיחה.</p></div>`;
-      if (t.by !== me) a += `<h2 style="margin-top:6px">מה דעתכם על הניקוד?</h2><div class="row wrap">${[[-1, 'שווה פחות'], [0, 'הוגן'], [1, 'שווה יותר']].map(([v, l]) => `<button class="pill" data-act="vote" data-v="${v}" aria-pressed="${t.votes[me] === v}">${l}</button>`).join('')}</div>`;
+      if (t.by !== me) a += `<h2 style="margin-top:6px">מה דעתך על הניקוד?</h2><div class="row wrap">${[[-1, 'שווה פחות'], [0, 'הוגן'], [1, 'שווה יותר']].map(([v, l]) => `<button class="pill" data-act="vote" data-v="${v}" aria-pressed="${t.votes[me] === v}">${l}</button>`).join('')}</div>`;
       a += S.vacation[me] ? vacationBanner() : `<div class="sticky"><button class="btn" data-act="claim" data-id="${t.id}">אני לוקח/ת את זה</button></div>`;
-      if (t.by === me) a += '<div class="card" style="margin-top:10px"><span class="chip info"><span aria-hidden="true">ℹ</span> מצב הדגמה</span><p class="muted" style="margin:8px 0 0">פרסמתם את המטלה הזו, ובהדגמה אפשר לקחת אותה בעצמכם כדי לעבור על כל הזרימה לבד. באפליקציה האמיתית זה פעיל רק בסביבת בדיקה.</p></div>';
+      if (t.by === me) a += '<div class="card" style="margin-top:10px"><span class="chip info"><span aria-hidden="true">ℹ</span> מצב הדגמה</span><p class="muted" style="margin:8px 0 0">פרסמת את המטלה הזו, ובהדגמה אפשר לקחת אותה בעצמך כדי לעבור על כל הזרימה לבד. באפליקציה האמיתית זה פעיל רק בסביבת בדיקה.</p></div>';
       a += '<button class="btn secondary" data-act="wait">הדמיית זמן: עוד 3 ימים בלי לקיחה</button>';
     } else if (t.status === 'claimed') {
       if (t.played) a += '<div class="banner" role="status">הוכרע במשחק: נשארה השלמה קצרה וצילום אחרי חדש. הנקודות שמורות למטלה.</div>';
@@ -944,7 +944,7 @@ const screens = {
       a += gameBtn(t);
     } else if (t.status === 'needs_review') {
       const who = t.reviewer ? NAMES[t.reviewer] : 'שותף אחר';
-      if (canDecide(t)) a += `<div class="card"><strong>ההחלטה אצלכם</strong>
+      if (canDecide(t)) a += `<div class="card"><strong>ההחלטה אצלך</strong>
         <p class="muted">${t.disputedBy ? esc(NAMES[t.disputedBy]) + ' ביקש/ה בדיקה נוספת: ' + esc(t.disputeNote) : t.appealed ? 'התבקשה בדיקה נוספת של ההגשה.' : 'למטלה הזו נדרשת בדיקה אנושית.'} אפשר להוסיף נימוק קצר.</p>
         <label for="rn">נימוק (לא חובה)</label><input id="rn" type="text" maxlength="200" value="${esc(S.rnote)}">
         <button class="btn" data-act="decide" data-ok="1">${t.disputedBy ? 'הביצוע תקין, הנקודות נשארות' : 'אישור והעברת הנקודות'}</button>
@@ -960,7 +960,7 @@ const screens = {
     }
     if ((t.status === 'done' || t.status === 'declined') && t.photo && t.by === me) {
       a += `<button class="btn secondary" data-act="delPhoto">מחיקת תמונת לפני</button>
-        <p class="muted" style="margin:6px 0 0">אפשר למחוק תמונה שהעליתם. הנקודות וההיסטוריה נשארות.</p>`;
+        <p class="muted" style="margin:6px 0 0">אפשר למחוק תמונה שהעלית. הנקודות וההיסטוריה נשארות.</p>`;
     }
     return `
       <div class="hero-photo">${statusChip(t)}${photo(t.photo ? 'תמונת לפני' : t.human ? 'מטלה מתבנית: בלי תמונה' : 'תמונה לדוגמה: לפני', CAT[t.cat].icon, t.photo)}</div>
@@ -976,7 +976,7 @@ const screens = {
     const t = task(S.param), p = S.after || (S.after = { step: 'photo' });
     if (p.step === 'photo') return `
       <h1 data-focus tabindex="-1">צילום אחרי</h1>
-      <p class="muted">צלמו את אותו אזור אחרי הניקוי: ${esc(t.title)}.</p>
+      <p class="muted">יש לצלם את אותו אזור אחרי הניקוי: ${esc(t.title)}.</p>
       ${t.human ? '<p class="banner" role="status">למטלה הזו תהיה בדיקה אנושית, בלי AI.</p>' : ''}
       <button class="sw" role="switch" aria-checked="${S.forceReject}" data-act="forceReject"><span>הדגמה: ה־AI לא יאשר את התמונה</span><i></i></button>
       ${picker('after', 'submitAfter', p.note)}`;
@@ -990,7 +990,7 @@ const screens = {
     if (p.step === 'review') return `
       <div class="success"><div class="badge" style="background:var(--amber)" aria-hidden="true"><svg class="ico a-swing" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle class="fill" cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/></svg></div>
         <h1 data-focus tabindex="-1">ההגשה נשלחה לבדיקה</h1>
-        <p class="muted">${esc(p.who)} יבדק/תבדוק את ההגשה ויכריע/תכריע. נעדכן אתכם.</p></div>
+        <p class="muted">${esc(p.who)} יבדק/תבדוק את ההגשה ויכריע/תכריע. נעדכן אותך.</p></div>
       ${gameBtn(t)}
       <button class="btn" data-act="go" data-to="board">חזרה ללוח</button>`;
     if (p.step === 'rejected') return `
@@ -1102,14 +1102,14 @@ const screens = {
         <div class="grow"><h2 id="home-h" style="margin:0">דירת הרצל 12</h2><div class="muted">${IDS.length} שותפים</div></div></div>${photoButtons('home', 'תמונת הדירה')}</section>
       <h2>זמינות והתראות</h2>
       <section class="card vbox" aria-labelledby="vac-h"><h2 id="vac-h" style="margin:0 0 6px"><svg class="ico a-swing" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M10.500 3.500a1.500 1.500 0 0 1 3 0V9l8 5v2l-8-2.500V18l2.500 2v1.500L12 20.500l-4 1V20l2.500-2v-4.500L2.500 16v-2l8-5z"/></svg> מצב חופשה</h2>
-        <p class="muted">${S.vacation[S.user] ? `אתם בחופשה עד ${fullDay(S.vacation[S.user])}. שאר השותפים רואים את זה.` : 'נוסעים לתקופה ארוכה? מטלות שלקחתם יחזרו ללוח, לא תקבלו התראות או בדיקות, והנקודות יישמרו.'}</p>
+        <p class="muted">${S.vacation[S.user] ? `מצב החופשה פעיל עד ${fullDay(S.vacation[S.user])}. שאר השותפים רואים את זה.` : 'נוסעים לתקופה ארוכה? מטלות שלקחת יחזרו ללוח, לא יגיעו התראות או בדיקות, והנקודות יישמרו.'}</p>
         <label>${S.vacation[S.user] ? 'תאריך חזרה חדש' : 'בחופשה עד (כולל)'}<input type="date" id="vac-until" min="${isoIn(0)}" value="${S.vacation[S.user] || isoIn(14)}"></label>
         <button class="btn" data-act="vacation">${S.vacation[S.user] ? 'עדכון התאריך' : 'הפעלת מצב חופשה'}</button>
         ${S.vacation[S.user] ? '<button class="btn secondary" data-act="vacationEnd">חזרתי מהחופשה</button>' : ''}</section>
       <button class="sw" role="switch" aria-checked="${S.push[S.user]}" data-act="push"><span>התראות בדפדפן<br><span class="muted">בכל מכשיר בנפרד, בלי תוכן רגיש</span></span><i></i></button>
       <h2><button class="drop" data-act="togglePrefs" aria-expanded="${S.prefsOpen}" aria-controls="prefs">העדפות מטלות<span aria-hidden="true">${S.prefsOpen ? '<svg class="ico a-bounce" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M12 4 3 20h18z"/></svg>' : '▼'}</span></button></h2>
       <div id="prefs" ${S.prefsOpen ? '' : 'hidden'}>
-      <p class="muted">הבחירה היא אישית. מטלות מועדפות יופיעו ראשונות, ובקטגוריה שאתם לא משתתפים בה לא תקבלו הצעות והתראות. ההוספה והמחיקה של קטגוריות משותפות לכל הדירה.</p>
+      <p class="muted">הבחירה היא אישית. מטלות מועדפות יופיעו ראשונות, ובקטגוריה שההשתתפות שלך בה כבויה לא יגיעו הצעות והתראות. ההוספה והמחיקה של קטגוריות משותפות לכל הדירה.</p>
       ${Object.keys(CAT).map((g) => {
         const list = S.kinds.filter((k) => k.group === g);
         return `<section class="card" aria-label="${CAT[g].name}"><div class="row"><span class="tile ${g}" aria-hidden="true">${CAT[g].icon}</span><strong class="grow">${CAT[g].name}</strong><span class="muted">${CAT[g].pts.join(' / ')} נק׳</span></div>
@@ -1344,7 +1344,7 @@ document.addEventListener('click', (e) => {
       const who = t.reviewer || 'null';
       if (t.reviewer) notify([t.reviewer], `בדיקה נוספת של "${t.title}" ממתינה להחלטה שלך`, t.id);
       S.activity.unshift(`התבקשה בדיקה נוספת של "${t.title}"`);
-      S.screen = 'task'; S.param = t.id; S.after = null; say(t.reviewer ? `ביקשתם בדיקה נוספת. ${NAMES[t.reviewer]} תכריע` : 'ביקשתם בדיקה נוספת. שותף אחר יכריע'); return render();
+      S.screen = 'task'; S.param = t.id; S.after = null; say(t.reviewer ? `ביקשת בדיקה נוספת. ${NAMES[t.reviewer]} תכריע` : 'ביקשת בדיקה נוספת. שותף אחר יכריע'); return render();
     }
     case 'dispute': {
       const t = task(d.id), why = $('#dp' + t.id).value.trim();
@@ -1383,9 +1383,9 @@ document.addEventListener('click', (e) => {
     case 'vacation': {
       const until = $('#vac-until').value;
       if (!until || until < isoIn(0)) { say('יש לבחור תאריך מהיום והלאה'); return render(false); }
-      startVacation(me, until); say('מצב חופשה הופעל. מטלות שלקחתם חזרו ללוח'); return render(false);
+      startVacation(me, until); say('מצב חופשה הופעל. מטלות שלקחת חזרו ללוח'); return render(false);
     }
-    case 'vacationEnd': endVacation(me); say('ברוכים השבים!'); return render(false);
+    case 'vacationEnd': endVacation(me); say('טוב לראות אותך שוב!'); return render(false);
     case 'push': S.push[me] = !S.push[me]; say(S.push[me] ? 'התראות בדפדפן הופעלו במכשיר הזה' : 'התראות בדפדפן כבויות'); return render(false);
     case 'pref': S.prefs[me][d.k] = d.v; render(false); return $(`[data-act="pref"][data-k="${d.k}"][data-v="${d.v}"]`).focus({ preventScroll: true });
     case 'askKind': S.delKind = d.id; return render(false);
@@ -1453,7 +1453,7 @@ document.addEventListener('change', (e) => {
 // Cropped to a centred square and shrunk, so a large gallery photo stays light.
 async function setPhoto(k, file) {
   const bmp = await createImageBitmap(file).catch(() => null);
-  if (!bmp) return say2('אי אפשר לקרוא את הקובץ. נסו תמונה מסוג JPG או PNG.');
+  if (!bmp) return say2('אי אפשר לקרוא את הקובץ. אפשר לנסות תמונה מסוג JPG או PNG.');
   const side = Math.min(bmp.width, bmp.height), c = document.createElement('canvas');
   c.width = c.height = 256;
   const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 256, 256);
