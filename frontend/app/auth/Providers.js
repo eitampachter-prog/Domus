@@ -16,7 +16,7 @@ export default function Providers({flags}){
       const callbackURL=location.origin+'/join';
       const r=provider==='magic'?await auth.signIn.magicLink({email,callbackURL}):await auth.signIn.social({provider,callbackURL});
       if(r.error)throw Error();
-      if(provider==='magic')set('בדקו בתיבת הדואר אם התקבל קישור כניסה.');
+      if(provider==='magic')set('כדאי לבדוק בתיבת הדואר אם התקבל קישור כניסה.');
     }catch{set('הכניסה דרך הספק אינה זמינה. אפשר להמשיך עם סיסמה.');}
     finally{wait(false);}
   }

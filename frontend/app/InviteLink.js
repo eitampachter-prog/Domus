@@ -4,7 +4,7 @@ import {useState} from 'react';
 // Sends the household invite link: the device share sheet, or the clipboard where there is none.
 export default function InviteLink({code}){
   const [msg,set]=useState(''),[link,url]=useState('');
-  const text='הצטרפו לבית שלנו ב־Domus';
+  const text='הזמנה להצטרף לבית שלנו ב־Domus';
   async function send(){
     const invite=location.origin+'/invite/'+code;
     set('');

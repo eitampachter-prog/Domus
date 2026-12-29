@@ -31,7 +31,7 @@ export default function CompleteFlow({ task }) {
       setState({ step: 'result', result: r, afterId: up.id });
     } catch (err) {
       setError(err.message === 'ai_unavailable' ? 'האימות לא זמין כרגע. אפשר לנסות שוב מאוחר יותר.'
-        : err.message === 'ai_paused' ? 'נשלחו כמה תמונות שלא קשורות למטלות, ולכן הבדיקה בהפסקה קצרה. המטלה נשארת אצלכם, ואפשר לנסות שוב בעוד שעה.'
+        : err.message === 'ai_paused' ? 'נשלחו כמה תמונות שלא קשורות למטלות, ולכן הבדיקה בהפסקה קצרה. המטלה נשארת אצלך, ואפשר לנסות שוב בעוד שעה.'
         : err.message === 'not_allowed' ? 'אי אפשר להגיש את המטלה כרגע. ייתכן שמישהו כבר טיפל בה.' : uploadError(err));
       setState({ step: 'photo' });
     } finally {
@@ -47,7 +47,7 @@ export default function CompleteFlow({ task }) {
         <section className="proof" aria-labelledby="c1">
           <h2 id="c1" ref={heading} tabIndex={-1}>{proof.button}</h2>
           <p>{proof.hint} התמונה היא ההוכחה לביצוע, ולכן אי אפשר לסיים בלעדיה.</p>
-          {task.beforePhotoId && <figure><img className="photo" src={`/photos/${task.beforePhotoId}`} alt={photoAlt('המצב לפני ביצוע המטלה', task.beforeAlt)} /><figcaption>לפני הביצוע · נסו לצלם מאותה זווית</figcaption></figure>}
+          {task.beforePhotoId && <figure><img className="photo" src={`/photos/${task.beforePhotoId}`} alt={photoAlt('המצב לפני ביצוע המטלה', task.beforeAlt)} /><figcaption>לפני הביצוע · כדאי לצלם מאותה זווית</figcaption></figure>}
           <label>מה יראו בתמונה? (לא חובה)<input value={alt} onChange={(e) => setAlt(e.target.value)} maxLength={200} aria-describedby="alt-hint" placeholder="למשל: כיור ריק ונקי" /></label>
           <p id="alt-hint" className="hint">התיאור יוקרא לשותפים שמשתמשים בקורא מסך.</p>
           <PhotoPicker onChoose={onFile} label={proof.button} />

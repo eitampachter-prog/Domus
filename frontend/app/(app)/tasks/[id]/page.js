@@ -126,14 +126,14 @@ export default async function TaskPage({ params, searchParams }) {
         <figure><Photo id={t.after_photo_id} alt={photoAlt('תמונת אחרי הביצוע', t.after_alt)} /><figcaption>אחרי הביצוע</figcaption>
           {canDelete(t.after_photo_id) && <DeletePhoto taskId={t.id} photoId={t.after_photo_id} what="תמונת אחרי" />}</figure>
       </div>}
-      {closed && ownPhotoIds.length > 0 && <p>אפשר למחוק את התמונות שהעליתם. הנקודות וההיסטוריה של המטלה נשארות.</p>}
+      {closed && ownPhotoIds.length > 0 && <p>אפשר למחוק את התמונות שהעלית. הנקודות וההיסטוריה של המטלה נשארות.</p>}
 
       {r.data.canDispute && <Dispute id={t.id} title={t.title} />}
 
       <div className="actions">
         {away && t.status === 'open' && <AwayBanner />}
         {!away && t.status === 'open' && !t.scheduled && (!publisher || selfClaim) && <div className="sticky"><Act id={t.id} action={claimTask}>לקחת משימה</Act></div>}
-        {t.status === 'open' && !t.scheduled && publisher && selfClaim && <p className="notice">מצב בדיקה (סביבת פיתוח): אפשר לקחת מטלה שפרסמתם בעצמכם. בגרסה האמיתית שותף אחר לוקח אותה.</p>}
+        {t.status === 'open' && !t.scheduled && publisher && selfClaim && <p className="notice">מצב בדיקה (סביבת פיתוח): אפשר לקחת מטלה שפרסמת בעצמך. בגרסה האמיתית שותף אחר לוקח אותה.</p>}
         {t.status === 'open' && !t.scheduled && publisher && !selfClaim && <p>שותף אחר בבית צריך לקחת את המטלה. אפשר להזמין אותו עם קוד ההזמנה במסך ההגדרות.</p>}
         {((['open', 'claimed'].includes(t.status) && publisher) || (t.status === 'open' && t.publisher_left)) && <Act id={t.id} action={cancelTask} secondary>ביטול המטלה</Act>}
         {t.status === 'claimed' && mine && <div className="sticky"><a className="button" href={`/tasks/${t.id}/complete`}>סיימתי, ל{proofOf(t).button}</a></div>}

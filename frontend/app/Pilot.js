@@ -21,11 +21,11 @@ export default function Pilot({data,templates=false,board=false,tasks=[],me}){
     setBusy(true);set('');
     try{
       const r=await pilotAction(key,body);
-      if(!r.ok){set(r.error==='duplicate'?'כבר קיימת מטלה כזו בבית':'הפעולה לא בוצעה. בדקו שהאפשרות עדיין זמינה.');return false;}
+      if(!r.ok){set(r.error==='duplicate'?'כבר קיימת מטלה כזו בבית':'הפעולה לא בוצעה. יש לבדוק שהאפשרות עדיין זמינה.');return false;}
       if(key==='templates')router.push('/tasks/'+r.id);
       else {if(key==='swaps')document.getElementById('swaps')?.focus();set(key==='feedback'?'תודה, הפנייה התקבלה':'הפעולה בוצעה');router.refresh();}
       return true;
-    }catch{set('שגיאת חיבור. נסו שוב.');return false;}
+    }catch{set('שגיאת חיבור. אפשר לנסות שוב.');return false;}
     finally{setBusy(false);}
   }
   async function push(remove){
@@ -41,7 +41,7 @@ export default function Pilot({data,templates=false,board=false,tasks=[],me}){
       if(!sub){set('אין מינוי במכשיר הזה');return;}
       if(remove){await sub.unsubscribe();await send('push',{endpoint:sub.endpoint,remove:true});}
       else if(!await send('push',sub.toJSON()))await sub.unsubscribe();
-    }catch{set('בדקו הרשאות ותמיכה בהתראות. באייפון פתחו ממסך הבית.');}
+    }catch{set('יש לבדוק הרשאות ותמיכה בהתראות. באייפון פותחים ממסך הבית.');}
   }
   const status=<p role="status">{busy?'שומר…':msg}</p>;
   if(templates)return o.templates?<details className="box"><summary>פרסום מהיר מתבנית</summary>
@@ -68,7 +68,7 @@ export default function Pilot({data,templates=false,board=false,tasks=[],me}){
         <button aria-disabled={busy}>שמירת העדפות</button>
       </form></details>}
     {o.pwa&&<details><summary>התקנה בטלפון</summary>
-      {installation?<button onClick={()=>{installation.prompt();promptInstall(null);}}>התקנה</button>:<p>בתפריט הדפדפן או בתפריט השיתוף באייפון בחרו בהוספה למסך הבית.</p>}</details>}
+      {installation?<button onClick={()=>{installation.prompt();promptInstall(null);}}>התקנה</button>:<p>בתפריט הדפדפן או בתפריט השיתוף באייפון יש לבחור בהוספה למסך הבית.</p>}</details>}
     {(o.push||o.pwa)&&<details><summary>התראות במכשיר</summary>
       {data.publicKey?<button aria-disabled={busy} onClick={()=>push(false)}>הרשמה להתראות</button>:<p>ההרשמה אינה פעילה בשרת.</p>}
       <button className="secondary" aria-disabled={busy} onClick={()=>push(true)}>ביטול הרשמה</button></details>}
