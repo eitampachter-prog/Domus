@@ -6,11 +6,12 @@ import Appeal from '../../../../Appeal.js';
 import KarmaRing from './KarmaRing.js';
 import PhotoPicker from '../../../../PhotoPicker.js';
 import { submitAfter } from '../../../../actions.js';
-import { photoAlt } from '../../../../../lib/labels.js';
+import { photoAlt, proofOf } from '../../../../../lib/labels.js';
 import { uploadError, uploadPhoto } from '../../../../upload.js';
 
 export default function CompleteFlow({ task }) {
   const [state, setState] = useState({ step: 'photo' }); // photo | checking | result
+  const proof = proofOf(task);
   const [error, setError] = useState('');
   const [alt, setAlt] = useState(''); // kept while a photo is taken again
   const heading = useRef(null);
@@ -44,12 +45,12 @@ export default function CompleteFlow({ task }) {
       <p role="alert" className="error">{error}</p>
       {step === 'photo' && (
         <section className="proof" aria-labelledby="c1">
-          <h2 id="c1" ref={heading} tabIndex={-1}>צילום אחרי הביצוע</h2>
-          <p>צלמו את המצב אחרי הביצוע (או קבלה, או אישור תשלום).</p>
+          <h2 id="c1" ref={heading} tabIndex={-1}>{proof.button}</h2>
+          <p>{proof.hint} התמונה היא ההוכחה לביצוע, ולכן אי אפשר לסיים בלעדיה.</p>
           {task.beforePhotoId && <figure><img className="photo" src={`/photos/${task.beforePhotoId}`} alt={photoAlt('המצב לפני ביצוע המטלה', task.beforeAlt)} /><figcaption>לפני הביצוע · נסו לצלם מאותה זווית</figcaption></figure>}
           <label>מה יראו בתמונה? (לא חובה)<input value={alt} onChange={(e) => setAlt(e.target.value)} maxLength={200} aria-describedby="alt-hint" placeholder="למשל: כיור ריק ונקי" /></label>
           <p id="alt-hint" className="hint">התיאור יוקרא לשותפים שמשתמשים בקורא מסך.</p>
-          <PhotoPicker onChoose={onFile} />
+          <PhotoPicker onChoose={onFile} label={proof.button} />
         </section>
       )}
       {error && <a href={`/tasks/${task.id}`}>חזרה לפרטי המטלה</a>}
