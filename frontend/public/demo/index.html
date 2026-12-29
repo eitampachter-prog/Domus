@@ -3,18 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Domus · דמו אינטראקטיבי</title>
+<title>Domus – דמו</title>
+<meta name="claude:search" content="דמו לחיץ של Domus, אפליקציה לחלוקת מטלות בין שותפים לדירה. מצלמים מטלה, לוקחים אותה מהלוח, מגישים לאימות וצוברים נקודות. אב-טיפוס בעברית ומימין לשמאל, עם נתוני דוגמה ובלי שרת.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
   --indigo:#3D2FB0; --indigo-soft:#ECE9FB; --mint:#2EC4A0; --coral:#FF6B5B; --amber:#FFB020;
-  --mint-text:#0E7A60; --coral-text:#B23A2D; --amber-text:#8A5A00;
+  --mint-text:#0E7A60; --coral-text:#B23A2D; --amber-text:#141414;
   --ink:#1B1740; --muted:#5B5878; --line:#E3E0F2; --bg:#F4F2FB; --card:#fff;
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{margin:0;font-family:Rubik,system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+body{margin:0;font-family:Assistant,system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
 button,input,select{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--indigo);outline-offset:2px}
 .skip{position:absolute;inset-inline-start:8px;top:-60px;background:var(--ink);color:#fff;padding:8px 12px;border-radius:8px;z-index:10}
@@ -47,7 +48,7 @@ p{margin:0 0 10px}
 .hero .muted{color:#D9D5F7}
 .task{display:block;width:100%;text-align:start;cursor:pointer;background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:10px}
 .task:hover{border-color:var(--indigo)}
-.photo{height:150px;border-radius:16px;background:linear-gradient(135deg,#DDF6EF,#E4E0FA);display:grid;place-items:center;text-align:center;border:1px dashed #B9B3E6;margin:8px 0}
+.photo{height:150px;border-radius:16px;background:#ece7d8;display:grid;place-items:center;text-align:center;border:1px dashed #B9B3E6;margin:8px 0}
 .photo .ic{font-size:2.6rem;display:block}
 .shot{width:100%;max-height:260px;object-fit:cover;border-radius:16px;display:block;margin:8px 0;background:var(--ink)}
 .tabbar{display:flex;border-top:1px solid var(--line);background:#fff;padding:6px 4px 8px}
@@ -68,6 +69,7 @@ label{display:block;font-weight:500;margin:10px 0 4px}
 .pill[aria-pressed=true]{border-color:var(--indigo);background:var(--indigo-soft);color:var(--indigo);font-weight:700}
 .ledger{list-style:none;margin:0;padding:0}
 .ledger li{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.notelink{display:flex;flex:1;justify-content:space-between;align-items:center;gap:10px;min-height:44px;padding:0;border:0;background:none;font:inherit;color:inherit;text-align:start;cursor:pointer}
 .success{text-align:center;padding-top:26px}
 .success .badge{width:84px;height:84px;border-radius:50%;background:var(--mint);display:grid;place-items:center;font-size:2.6rem;margin:0 auto 12px}
 .count{font-size:3rem;font-weight:700;color:var(--mint-text)}
@@ -118,9 +120,9 @@ a:hover .ico, a:focus-visible .ico, button:hover .ico, button:focus-visible .ico
 .tabs .ico { width: 24px; height: 24px; margin: 0; }
 .empty-icon .ico, .circle .ico { width: 1.3em; height: 1.3em; margin: 0; }
 @media (prefers-reduced-motion: reduce) { .ico, .ico * { animation: none !important; } }
-/* Tab bar icons dance once per visit, then stay still (also on hover, focus and screen changes). */
-#tabbar .ico { animation-iteration-count: 1; }
-body.bars-still #tabbar .ico { animation: none; }
+/* Bar icons dance once per visit, then stay still (also on hover, focus and screen changes). */
+#tabbar .ico, #appbar .ico { animation-iteration-count: 1; }
+body.bars-still #tabbar .ico, body.bars-still #appbar .ico { animation: none; }
 
 /* ערכת הפסטל של האפליקציה: קרם, חמאה, ורוד, מרווה ותכלת. */
 :root{--indigo:#141414;--indigo-soft:#c6cbf4;--mint:#b5c98a;--coral:#f4a09c;--amber:#f7d966;--mint-text:#33491a;--coral-text:#9a2b22;--amber-text:#6e4700;--ink:#141414;--muted:#46443d;--line:#ded7c3;--bg:#fbf6e9;--butter:#f8e17c;--pink:#f6c1da;--sage:#c5d49c;--peri:#c6cbf4}
@@ -165,13 +167,166 @@ h2{font-size:1.3rem;font-weight:500}
 .w-steps .ico{width:28px;height:28px;margin:0}
 .w-login{min-height:44px;border:0;background:none;cursor:pointer;color:var(--muted);margin-top:4px}
 .w-login b{color:var(--ink)}
-button.mate-row{width:100%;text-align:start;cursor:pointer}
+
+/* פריסה בסגנון Stitch: כותרת עליונה, כרטיסים לבנים עם אריח אייקון, וסרגל תחתון עם כפתור צילום. */
+.appbar{display:flex;align-items:center;gap:8px;padding:10px 14px;background:#fff;box-shadow:0 2px 10px rgba(20,20,20,.06);z-index:2}
+.appbar .brand{display:flex;flex-direction:column;line-height:1.15;min-width:0}
+.appbar .brand strong{font-size:1.25rem;font-weight:800}
+.appbar .brand>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.82rem;color:var(--muted)}
+.iconbtn{width:44px;height:44px;border-radius:50%;border:0;background:var(--bg);display:grid;place-items:center;cursor:pointer;flex:none;font-size:1.2rem;padding:0}
+.iconbtn .ico{margin:0}
+.ptspill{display:inline-flex;align-items:center;gap:4px;border:0;border-radius:999px;background:var(--butter);padding:4px 12px;font-weight:800;font-size:.9rem;white-space:nowrap}
+button.ptspill{min-height:44px;cursor:pointer}
+.phone main{padding:14px 14px 22px}
+.card,.task,.card:nth-of-type(n),.task:nth-of-type(n){background:#fff;border:2px solid transparent;border-radius:28px;box-shadow:0 4px 16px rgba(20,20,20,.07);padding:16px}
+.task:hover,.task:nth-of-type(n):hover{border-color:var(--ink)}
+.card.tint-peri{background:var(--peri)}
+.card.tint-butter{background:var(--butter)}
+.card.tint-pink{background:var(--pink)}
+.tile{width:46px;height:46px;border-radius:16px;display:grid;place-items:center;font-size:1.3rem;flex:none;background:var(--peri)}
+.tile .ico{margin:0}
+.tile.shopping{background:var(--sage)}.tile.bills{background:var(--pink)}
+.greet h1{font-size:1.5rem;font-weight:700}
+.task-title{display:block;border:0;background:none;padding:0;text-align:start;font-weight:700;font-size:1.1rem;line-height:1.25;cursor:pointer;width:100%}
+.task .kicker{display:block;font-size:.82rem;color:var(--muted)}
+.task .inset{background:var(--bg);border-radius:20px;padding:10px;margin-top:10px}
+.task .thumb{width:64px;height:64px;border-radius:18px;object-fit:cover;flex:none}
+.task .btn{margin-top:10px}
+.task-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px}
+.task-foot .btn{margin:0}
+.sectionhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:18px 2px 10px}
+.sectionhead h2{margin:0;font-weight:700}
+.mates{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;align-items:end}
+.mate{display:flex;flex-direction:column;align-items:center;gap:4px;border-radius:24px;background:var(--bg);padding:10px 4px;font-weight:700;font-size:.92rem}
+.mate.me{background:var(--peri);padding-block:16px}
+button.mate{border:2px solid transparent;cursor:pointer}
+button.mate:hover,button.card:hover{border-color:var(--ink)}
+button.card{width:100%;text-align:start;cursor:pointer}
+.mate .avatar{width:48px;height:48px;border:3px solid #fff}
+.avatar{overflow:hidden}
+.avatar img,.greet .tile img{width:100%;height:100%;object-fit:cover}
+.avatar.big{width:72px;height:72px;font-size:1.7rem}
+.greet .tile{overflow:hidden}
+.scan{display:flex;align-items:center;gap:12px;width:100%;text-align:start;border:0;border-radius:28px;background:var(--pink);padding:16px;cursor:pointer;margin-top:12px}
+.scan .tile{background:#fff;border-radius:50%;width:56px;height:56px}
+.feed{list-style:none;margin:0;padding:0}
+.feed li{display:flex;align-items:center;gap:10px;padding:6px 0}
+.hero-photo{position:relative}
+.hero-photo .photo,.hero-photo .shot{height:220px;border-radius:28px;margin:0 0 10px}
+.hero-photo>.chip{position:absolute;top:10px;inset-inline-start:10px;z-index:1}
+.sticky{position:sticky;bottom:-22px;margin:12px -14px -22px;padding:4px 14px 30px;background:#fff;border-radius:28px 28px 0 0;box-shadow:0 -4px 16px rgba(20,20,20,.08)}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center}
+.compare .photo,.compare .shot{height:120px;margin:0 0 4px;border-radius:20px}
+.compare .photo .muted{display:none}
+.tabs{flex-wrap:nowrap;overflow-x:auto;padding:2px;scrollbar-width:none}
+.tab{white-space:nowrap;padding:0 2px}
+.pill{border-color:transparent;background:#fff;white-space:nowrap}
+.pill[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.tabbar{background:#fff;border-radius:28px 28px 0 0;margin:0;padding:6px 6px 8px;box-shadow:0 -4px 16px rgba(20,20,20,.08);z-index:2}
+.tab[aria-current=page]{background:var(--peri)}
+.tab.plus .ic{background:var(--peri);border-color:#fff;width:64px;height:64px;box-shadow:0 6px 14px rgba(20,20,20,.18)}
+.tab.plus[aria-current=page] .ic{background:var(--butter)}
+.toast{bottom:100px;z-index:3}
+.drop{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:52px;padding:8px 18px;border:2px solid var(--ink);border-radius:999px;background:#fff;font-weight:500;cursor:pointer}
+.kind{padding:12px 0;border-bottom:1px solid var(--line)}
+.kind:last-child{border-bottom:0}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.seg .pill{padding:6px 4px;border-color:var(--line);font-size:.92rem}
+.seg .pill[aria-pressed=true]{border-color:var(--ink)}
+.moves{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.move{display:flex;flex-direction:column;align-items:center;gap:8px;min-height:96px;border:2px solid var(--line);border-radius:24px;background:#fff;font-weight:700;cursor:pointer;justify-content:center}
+.move:hover{border-color:var(--ink)}
+.move .ico,.hand .ico{width:44px;height:44px;margin:0;--ico-fill:#f8e17c}
+.arena{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center}
+.hand{display:flex;flex-direction:column;align-items:center;gap:6px}
+.vchip{display:inline-block;font-size:.72rem;font-weight:700;line-height:1.3;padding:3px 8px;border-radius:999px;background:var(--peri,#c6cbf4);color:var(--ink)}
+.vbox input[type=date]{display:block;width:100%;margin:6px 0 10px;padding:10px 14px;border:1px solid var(--ink);border-radius:24px;font:inherit;background:#fff;color:var(--ink)}
+  .dispute summary { font-weight: 700; cursor: pointer; padding-block: 10px; min-height: 44px; }
+/* Karma card, leaderboard and level track in the style of the Stitch design */
+.karma,.kboard{background:#fff;border:0;border-radius:24px;box-shadow:0 4px 18px rgba(20,20,20,.07);padding:14px;margin-bottom:12px}
+.khead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.khead h2{margin:0;font-size:1.02rem}
+.khead .kpts{font-size:1.6rem;font-weight:800;color:#141414;white-space:nowrap}
+.khead small{color:#46443d}
+.level{background:var(--bg);border:1px solid #ded7c3;border-radius:20px;padding:10px 12px;font-size:.82rem}
+.level .who{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.level .badge{width:30px;height:30px;border-radius:50%;background:#141414;display:grid;place-items:center;flex:none}
+.level .who strong{display:block;font-size:.95rem}
+.level .who small{display:block;color:#46443d}
+.level .left{margin-inline-start:auto;background:#fff;color:#141414;border-radius:99px;padding:4px 10px;font-weight:700;font-size:.75rem;text-align:center;box-shadow:0 1px 4px rgba(25,27,34,.12)}
+.level .goal{display:flex;justify-content:space-between;gap:8px;margin:8px 0 4px}
+.level .goal span{color:#141414;font-weight:600}
+.kbar{height:9px;border-radius:99px;background:#ded7c3;overflow:hidden}
+.kbar span{display:block;height:100%;border-radius:99px;background:var(--ink)}
+.kchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.kchips span{background:#c6cbf4;color:#141414;border-radius:99px;padding:4px 10px;font-size:.78rem;font-weight:600}
+.kboard .mates{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;align-items:end;padding-top:14px}
+.kboard .mate{position:relative;order:3;background:#fbf6e9;border:2px solid transparent;border-radius:22px;padding:10px 4px}
+.kboard .mate:nth-child(1){order:2}
+.kboard .mate:nth-child(2){order:1}
+.kboard .mate.me{border-color:#141414;padding-block:10px}
+.kboard .mate.first{background:#141414;color:#fff;border-radius:44px 44px 22px 22px;padding-block:18px 14px}
+.kboard .mate .face{position:relative}
+.kboard .mate.first .avatar{width:68px;height:68px;font-size:1.6rem}
+.kboard .medal{position:absolute;bottom:-4px;inset-inline-start:-6px;font-size:1.15rem}
+.kboard .crown{position:absolute;top:-17px;left:50%;transform:translateX(-50%);font-size:1.5rem}
+.kboard .rank-title{background:#fff;color:#141414;border-radius:14px;padding:3px 6px;font-size:.74rem;font-weight:600;line-height:1.3}
+.kboard .mpts{font-weight:800}
+.kboard .mate small{font-size:.72rem;font-weight:500}
+.ringcard{text-align:center}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.ring{position:relative;width:180px;height:180px;margin:10px auto}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:14}
+.ring .track-c{stroke:#c6cbf4}
+.ring .arc{stroke:#141414;stroke-linecap:round}
+.ring .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring .mid b{font-size:2.8rem;font-weight:800;color:#141414;line-height:1.1}
+.ring .mid span{font-size:.82rem;color:#46443d}
+.levelup{background:#c6cbf4;color:#141414;border-radius:99px;padding:6px 12px;font-weight:700;display:inline-block;margin:4px 0}
+.levelup[hidden]{display:none}
+
+/* ---- אחידות: פונט אחד, שני משקלים, משטחים שטוחים בלי gradient, אותה פינה ואותו צל ---- */
+:root{--radius:28px;--radius-sm:20px;--shadow:0 4px 16px rgba(20,20,20,.07)}
+strong,b,th{font-weight:700}
+.appbar .brand strong,.khead .kpts,.ring .mid b,.kboard .mpts{font-weight:700}
+.card,.task,.karma,.kboard,.guide,.hero,.scan{border-radius:var(--radius)}
+.karma,.kboard{background:#fff;box-shadow:var(--shadow);padding:16px}
+.khead h2{font-size:1.15rem;font-weight:700}
+.khead .kpts{color:var(--ink)}
+.khead small,.level .who small,.ring .mid span{color:var(--muted)}
+.photo{background:#ece7d8}
+.level{background:var(--bg);border:0;border-radius:var(--radius-sm);font-size:.85rem}
+.level .badge{background:var(--butter)}
+.level .badge .ico{margin:0}
+.level .left{background:#fff;color:var(--ink);border:1px solid var(--ink);box-shadow:none}
+.level .goal span{color:var(--ink)}
+.kbar{background:var(--line)}
+.kbar span{background:var(--ink)}
+.kchips span,.levelup{background:var(--peri);color:var(--ink)}
+.kboard .mate{background:var(--bg);border-radius:var(--radius-sm)}
+.kboard .mate.me{border-color:var(--ink)}
+.kboard .mate.first{background:var(--peri);color:var(--ink);border-radius:44px 44px var(--radius-sm) var(--radius-sm)}
+.kboard .rank-title{color:var(--ink);border-radius:var(--radius-sm)}
+.kboard .crown .ico,.kboard .medal .ico{margin:0;width:26px;height:26px}
+.kboard .medal .ico{width:22px;height:22px;background:#fff;border-radius:50%;padding:1px}
+.ring .track-c{stroke:var(--line)}
+.ring .arc{stroke:var(--ink)}
+.ring .mid b{color:var(--ink)}
+/* On a real phone the app fills the screen, without the drawn frame; the demo guide follows below it. */
+@media (max-width:600px){
+  .stage{padding:0;gap:0}
+  .phone{width:100%;height:100vh;height:100dvh;border:0;border-radius:0}
+  .tabbar{padding-bottom:max(8px,env(safe-area-inset-bottom))}
+  .guide{width:100%;border-radius:0}
+}
 </style>
 </head>
 <body>
 <a class="skip" href="#main">דלג לתוכן הראשי</a>
 <div class="stage">
   <div class="phone" id="phone">
+    <header class="appbar" id="appbar"></header>
     <main id="main" tabindex="-1"></main>
     <nav class="tabbar" aria-label="ניווט ראשי" id="tabbar"></nav>
   </div>
@@ -192,6 +347,9 @@ const CAT = {
   shopping: { name: 'קניות', icon: '<svg class="ico a-bounce" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M6 7h15l-2 8H8z"/><path d="M2 3h3l3 12"/><circle cx="9" cy="20" r="1.500"/><circle cx="18" cy="20" r="1.500"/></svg>', pts: [10, 15, 25] },
   bills: { name: 'חשבונות', icon: '<svg class="ico a-wiggle" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M5 3h14v18l-2.300-1.500L14.300 21 12 19.500 9.700 21l-2.400-1.500L5 21z"/><path d="M9 8h6M9 12h6"/></svg>', pts: [15, 20, 30] },
 };
+// Task categories of the household. The group sets the points table; roommates can add and delete categories.
+const KINDS = [['dishes', 'שטיפת כלים', 'cleaning'], ['laundry', 'כביסה', 'cleaning'], ['kitchen', 'ניקוי מטבח', 'cleaning'], ['bath', 'אמבטיה ושירותים', 'cleaning'], ['floor', 'שטיפת רצפה', 'cleaning'], ['trash', 'הוצאת אשפה', 'cleaning'], ['shop', 'קניות', 'shopping'], ['arnona', 'ארנונה', 'bills'], ['power', 'חשמל', 'bills'], ['water', 'מים', 'bills'], ['gas', 'גז', 'bills'], ['net', 'אינטרנט', 'bills']];
+const PREFS = [['love', 'מעדיפים'], ['ok', 'משתתפים'], ['skip', 'לא משתתפים']];
 const LEVEL = ['קלה', 'בינונית', 'גדולה'];
 const AMOUNT = { few: 'מעט', some: 'בינונית', many: 'הרבה' };
 const LEVEL_OF = { few: 0, some: 1, many: 2 };
@@ -207,11 +365,74 @@ const DATES = {
   'מאיה השלימה את "קניות לשבת" ו־15 נק׳ נוספו': '18 בדצמבר 2026',
   'איתי השלים את "תשלום חשבון מים" ו־20 נק׳ נוספו': '20 בדצמבר 2026',
 };
+// The monthly race: points count for one month, first place starts the next one ahead, last place in deficit.
+const STAKE = 10;
+const num = (n) => `<bdi dir="ltr">${n}</bdi>`;
+// Profile pictures of the roommates and of the home. Kept in this browser tab only, cleared by the demo reset.
+const PHOTOS = {};
+const photoImg = (k) => `<img src="${PHOTOS[k]}" alt="">`;
+const face = (u) => (PHOTOS[u] ? photoImg(u) : NAMES[u][0]);
+const photoButtons = (k, what) => `<div class="row" style="flex-wrap:wrap;margin-top:10px"><label class="btn secondary small file">${PHOTOS[k] ? 'החלפת' : 'העלאת'} ${what}<input type="file" accept="image/*" data-avatar="${k}"></label>${PHOTOS[k] ? `<button class="btn secondary small" data-act="removePhoto" data-k="${k}">הסרת התמונה</button>` : ''}</div>`;
+const monthName = (m) => new Date(`${m}-01T12:00:00Z`).toLocaleDateString('he-IL', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const nextMonth = (month) => { const [y, m] = month.split('-').map(Number); return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`; };
+const ranking = (pts) => IDS.map((id) => ({ id, pts: pts[id], rank: 1 + IDS.filter((o) => pts[o] > pts[id]).length })).sort((a, b) => a.rank - b.rank);
+function outcome(pts, away = []) {
+  const playing = IDS.filter((id) => !away.includes(id));
+  const all = playing.map((id) => pts[id]), top = Math.max(...all), low = Math.min(...all);
+  return playing.length < 2 || top === low ? { winners: [], losers: [] } : { winners: playing.filter((id) => pts[id] === top), losers: playing.filter((id) => pts[id] === low) };
+}
+const carryOf = (u) => {
+  const last = S.history[0]; if (!last) return 0;
+  const o = last.given || outcome(last.pts, last.away);
+  return o.winners.includes(u) ? STAKE : o.losers.includes(u) ? -STAKE : 0;
+};
+// Points of this month that are not itemised in the journal, so that the journal adds up to the totals.
+function openingRows() {
+  const rows = [];
+  IDS.forEach((u) => {
+    const carry = carryOf(u), earlier = S.pts[u] - carry - S.ledger.filter((l) => l.who === u && l.m === S.month).reduce((s, l) => s + l.delta, 0);
+    if (earlier > 0) rows.push([u, 'מטלות קודמות החודש', `+${earlier}`]);
+    if (carry) rows.push([u, `${carry > 0 ? 'בונוס מקום ראשון' : 'גרעון מקום אחרון'} בחודש שעבר`, carry > 0 ? `+${carry}` : `−${-carry}`]);
+  });
+  return rows.length ? `<ul class="ledger">${rows.map(([u, what, v]) => `<li><span>${esc(NAMES[u])} · ${what}</span><span class="pts">${num(v)}</span></li>`).join('')}</ul>` : '';
+}
+function closeMonth() {
+  const away = IDS.filter((u) => S.vacation[u]), o = outcome(S.pts, away);
+  // given: the stakes as they were handed out, so a chore reversed later does not rewrite them.
+  S.history.unshift({ month: S.month, pts: { ...S.pts }, away, given: o });
+  S.activity.unshift(`נסגר חודש ${monthName(S.month)}`);
+  S.month = nextMonth(S.month);
+  IDS.forEach((u) => { S.pts[u] = o.winners.includes(u) ? STAKE : o.losers.includes(u) ? -STAKE : 0; });
+}
+
+// A title for every 200 points earned since joining. The monthly reset and the stakes do not count.
+const TITLES = ['מציל/ת הסלון', 'אביר/ת הטאבו', 'אלוף/ת הניקיון', 'קוסם/ת הסדר', 'אגדת הדירה'];
+function levelOf(u) {
+  const months = [{ pts: S.pts }, ...S.history];
+  const total = Math.max(0, months.reduce((sum, month, i) => {
+    const before = months[i + 1], o = before && (before.given || outcome(before.pts, before.away));
+    return sum + month.pts[u] - (o ? (o.winners.includes(u) ? STAKE : o.losers.includes(u) ? -STAKE : 0) : 0);
+  }, 0));
+  const i = Math.min(Math.floor(total / 200), TITLES.length - 1), next = TITLES[i + 1] || null;
+  return { level: i + 1, title: TITLES[i], total, next, remaining: next ? (i + 1) * 200 - total : 0, progress: next ? Math.floor((total - i * 200) / 2) : 100 };
+}
+const ICONS = ['<svg class="ico a-bounce" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M5 11V8a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v3a2 2 0 0 0-2 2v1H7v-1a2 2 0 0 0-2-2z"/><path d="M3 13a2 2 0 0 1 4 0v2h10v-2a2 2 0 0 1 4 0v5H3zM6 18v2M18 18v2"/></svg>', '<svg class="ico a-pulse" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M12 3 5 6v6c0 5 3 7.500 7 9 4-1.500 7-4 7-9V6z"/></svg>', '<svg class="ico a-swing" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="m3 7 5 5 4-7 4 7 5-5-2 12H5z"/></svg>', '<svg class="ico a-pulse" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="m11 3 2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/><path d="M19 3v4M17 5h4"/></svg>', '<svg class="ico a-bounce" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 5M17 6h3a3 3 0 0 1-3 5M12 14v4M8 20h8"/></svg>'];
+const MEDALS = ['<svg class="ico a-swing" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle class="fill" cx="12" cy="15" r="6"/><path d="M8 3l3 6M16 3l-3 6M12 13v4"/></svg>', '<svg class="ico a-swing" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle class="fill" cx="12" cy="15" r="6"/><path d="M8 3l3 6M16 3l-3 6M12 13v4"/></svg>', '<svg class="ico a-swing" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle class="fill" cx="12" cy="15" r="6"/><path d="M8 3l3 6M16 3l-3 6M12 13v4"/></svg>'];
+function levelBox(u) {
+  const l = levelOf(u);
+  return `<div class="level"><div class="who"><span class="badge" aria-hidden="true"><svg class="ico a-wiggle" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect class="fill" x="3" y="9" width="18" height="11" rx="4"/><path d="M8 14h.01M13 16h.01M16 13h.01"/><circle cx="8" cy="4.500" r="1.500"/><circle cx="15" cy="4" r="2"/></svg></span>
+      <span><strong>${l.title} <span aria-hidden="true">${ICONS[l.level - 1]}</span></strong><small>${l.next ? 'הדרגה הבאה: הפתעה <span aria-hidden="true"><svg class="ico a-wiggle" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle class="fill" cx="12" cy="12" r="9"/><path d="M8 10h.01M16 10h.01M9 16h6M12 13v7"/></svg></span>' : 'הדרגה הגבוהה ביותר'}</small></span>
+      ${l.next ? `<span class="left">עוד ${l.remaining} נק׳ לשדרוג! <svg class="ico a-bounce" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M12 3c4 3 5 8 3 13H9C7 11 8 6 12 3z"/><circle cx="12" cy="9" r="1.800"/><path d="m9 13-3 3v3l4-2M15 13l3 3v3l-4-2M12 19v2"/></svg></span>` : ''}</div>
+    <div class="goal"><span>${l.next ? 'בדרך לדרגה הבאה' : 'כל השלבים הושלמו'}</span><b>${l.next ? `${l.total} / ${l.level * 200} נק׳ מאז ההצטרפות` : `${l.total} נק׳ מאז ההצטרפות`}</b></div>
+    <div class="kbar" role="img" aria-label="${l.progress} אחוז מהדרך לשלב הבא"><span style="width:${l.progress}%"></span></div></div>`;
+}
+const doneThisMonth = (u) => { const n = S.ledger.filter((e) => e.who === u && e.m === S.month).length; return n === 1 ? 'מטלה אחת החודש' : n + ' מטלות החודש'; };
+
 const TEMPLATES = [
-  { title: 'הוצאת אשפה', cat: 'cleaning', level: 0 },
-  { title: 'כביסה משותפת', cat: 'cleaning', level: 1 },
-  { title: 'קניות לשבת', cat: 'shopping', level: 1 },
-  { title: 'תשלום חשבון חשמל', cat: 'bills', level: 1 },
+  { title: 'הוצאת אשפה', kind: 'trash', cat: 'cleaning', level: 0 },
+  { title: 'כביסה משותפת', kind: 'laundry', cat: 'cleaning', level: 1 },
+  { title: 'קניות לשבת', kind: 'shop', cat: 'shopping', level: 1 },
+  { title: 'תשלום חשבון חשמל', kind: 'power', cat: 'bills', level: 1 },
 ];
 const REASON = 'לא רואים בבירור את האזור אחרי הניקוי. אפשר להגיש תמונה נוספת או לבקש בדיקה נוספת.';
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -224,34 +445,63 @@ function fresh() {
   return {
     user: 'noa', screen: 'welcome', param: null, tab: 'all', flow: null, after: null, toast: '', forceReject: false, rnote: '',
     pts: { noa: 120, itai: 95, maya: 80 },
+    month: '2026-12',
+    history: [{ month: '2026-11', pts: { noa: 110, itai: 85, maya: 60 } }],
     vacation: { noa: false, itai: false, maya: false },
-    prefs: { noa: null, itai: null, maya: null },
+    prefs: { noa: {}, itai: {}, maya: {} },
+    kinds: KINDS.map(([id, name, group]) => ({ id, name, group })), nextKind: 1, delKind: null, kindForm: false, prefsOpen: false,
     push: { noa: false, itai: false, maya: false },
     admin: { bonus: true, incidents: [{ id: 1, text: 'שגיאת שרת בניתוח תמונה (503)', n: 3, open: true }, { id: 2, text: 'העלאת תמונה נכשלה (413)', n: 1, open: true }] },
     tasks: [
-      mkTask({ id: 1, title: 'קניות שבועיות בסופר', cat: 'shopping', level: 2, pts: 25, by: 'maya', waitDays: 4, recur: 7, dueDays: 3 }),
-      mkTask({ id: 2, title: 'תשלום ארנונה', cat: 'bills', level: 1, pts: 20, status: 'claimed', by: 'noa', claimer: 'maya', dueDays: 2 }),
+      mkTask({ id: 1, title: 'קניות שבועיות בסופר', kind: 'shop', cat: 'shopping', level: 2, pts: 25, by: 'maya', waitDays: 4, recur: 7, dueDays: 3 }),
+      mkTask({ id: 2, title: 'תשלום ארנונה', kind: 'arnona', cat: 'bills', level: 1, pts: 20, status: 'claimed', by: 'noa', claimer: 'maya', dueDays: 2 }),
+      mkTask({ id: 3, title: 'ניקוי הסלון', kind: 'floor', kindName: 'ניקוי רצפות', cat: 'cleaning', level: 1, pts: 20, status: 'done', by: 'maya', claimer: 'noa', doneAt: -1, doneLabel: 'היום' }),
+      mkTask({ id: 4, title: 'תשלום חשבון מים', kind: 'water', kindName: 'מים', cat: 'bills', level: 1, pts: 20, status: 'done', by: 'maya', claimer: 'itai', doneAt: -2, doneLabel: 'אתמול' }),
+      mkTask({ id: 5, title: 'קניות לשבת', kind: 'shop', cat: 'shopping', level: 1, pts: 15, status: 'done', by: 'noa', claimer: 'maya', doneAt: -3, doneLabel: 'לפני 3 ימים' }),
     ],
-    nextId: 3,
+    doneSeq: 0,
+    nextId: 6,
     tips: [
       { id: 1, room: 'אמבטיה', title: 'ברז המים הראשי', text: 'מתחת לכיור במטבח. מסובבים עם כיוון השעון כדי לסגור.', by: 'maya' },
       { id: 2, room: '', title: 'פינוי אשפה', text: 'ימי שני וחמישי בערב, הפח בכניסה לבניין.', by: 'itai' },
     ],
     nextTip: 3, delTip: null, tipForm: false,
     ledger: [
-      { who: 'noa', delta: 20, text: 'ניקוי הסלון' },
-      { who: 'maya', delta: 15, text: 'קניות לשבת' },
-      { who: 'itai', delta: 20, text: 'תשלום חשבון מים' },
+      { who: 'noa', tid: 3, delta: 20, text: 'ניקוי הסלון', m: '2026-12' },
+      { who: 'maya', tid: 5, delta: 15, text: 'קניות לשבת', m: '2026-12' },
+      { who: 'itai', tid: 4, delta: 20, text: 'תשלום חשבון מים', m: '2026-12' },
     ],
     activity: ['מאיה לקחה את "תשלום ארנונה"', 'מאיה פרסמה את "קניות שבועיות בסופר"', 'נועה השלימה את "ניקוי הסלון" ו־20 נק׳ נוספו', 'מאיה השלימה את "קניות לשבת" ו־15 נק׳ נוספו', 'איתי השלים את "תשלום חשבון מים" ו־20 נק׳ נוספו'],
-    notes: [{ to: 'noa', text: 'מאיה פרסמה את "קניות שבועיות בסופר"', read: false }],
+    notes: [{ id: 0, to: 'noa', text: 'מאיה פרסמה את "קניות שבועיות בסופר"', tid: 1, read: false }],
   };
+}
+// The ring around the lifetime total: how far the roommate is inside the current 200-point level.
+function ringState(total) {
+  const i = Math.min(Math.floor(total / 200), TITLES.length - 1), next = TITLES[i + 1];
+  return { i, pct: next ? (total - i * 200) / 2 : 100, goal: next ? `מתוך ${(i + 1) * 200} נק׳` : 'נק׳ בסך הכול',
+    text: next ? `עוד ${(i + 1) * 200 - total} נק׳ לדרגה הבאה` : 'הדרגה הגבוהה ביותר' };
+}
+function karmaRing(u, p, split) {
+  const to = levelOf(u).total, from = Math.max(0, to - p.gain), end = ringState(to), up = end.i > ringState(from).i;
+  p.ring = { from, to };
+  const now = p.animate ? from : to, s = ringState(now);
+  return `<div class="karma ringcard"><strong>הקארמה של ${esc(NAMES[u])}</strong>
+    <div class="ring" aria-hidden="true"><svg viewBox="0 0 160 160"><circle cx="80" cy="80" r="68" class="track-c"/><circle id="ringArc" cx="80" cy="80" r="68" class="arc" pathLength="100" stroke-dasharray="${s.pct} 100"/></svg>
+      <div class="mid"><b id="count">${now}</b><span id="ringGoal">${s.goal}</span></div></div>
+    <p class="sr">${to} נק׳ מאז ההצטרפות. ${end.text}.</p>
+    <p id="ringNext" aria-hidden="true">${s.text}</p>
+    <p class="levelup" id="levelUp" role="status" ${up && !p.animate ? '' : 'hidden'}><svg class="ico a-pulse" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="m3 21 5-13 8 8z"/><path d="M13 7c0-2 1-3 3-3M16 11c2-1 3-1 5 0M11 3v1M20 5h.01M20 17h.01"/></svg> דרגה חדשה: ${TITLES[end.i]} ${ICONS[end.i]}</p>
+    <div class="muted">+${p.gain} נק׳${split ? ' (חלוקה שווה בין המשתתפים)' : ''} · החודש: <bdi dir="ltr">${p.from} → ${p.to}</bdi></div></div>`;
 }
 let S = fresh();
 const $ = (sel) => document.querySelector(sel);
 const flagship = () => S.tasks.find((t) => t.flagship);
 const task = (id) => S.tasks.find((t) => t.id === Number(id));
 const parts = (t) => [t.claimer, ...t.helpers].filter(Boolean);
+const kindById = (id) => S.kinds.find((k) => k.id === id);
+const kindName = (t) => (kindById(t.kind) || {}).name || t.kindName || CAT[t.cat].name;
+const kindLabel = (t) => { const g = CAT[t.cat].name, n = kindName(t); return esc(n === g ? g : g + ' · ' + n); };
+const prefOf = (u, id) => S.prefs[u][id] || 'ok';
 
 /* ---------- business rules (simplified from the real app) ---------- */
 // Offer for an unclaimed task: +5% per full 3 waiting days (max 20%), plus the average vote (-10/0/+10%) when 2+ voted.
@@ -263,7 +513,10 @@ function offerParts(t) {
   return { wait, vote, pts, votes: v.length };
 }
 const offer = (t) => (t.status === 'open' ? offerParts(t).pts : t.pts);
-function notify(users, text) { users.filter((u) => !S.vacation[u]).forEach((u) => S.notes.unshift({ to: u, text, read: false })); }
+// tid: the task the notification is about, so it can be opened from the list.
+function notify(users, text, tid) { users.filter((u) => !S.vacation[u]).forEach((u) => S.notes.unshift({ id: (S.noteSeq = (S.noteSeq || 0) + 1), to: u, text, tid, read: false })); }
+// The publisher hears that their chore was done, whatever the check then decides.
+function tellDone(t) { if (t.by !== t.claimer) notify([t.by], `${NAMES[t.claimer]} ביצע/ה את המטלה שפרסמת: "${t.title}"`, t.id); }
 const others = (...ex) => IDS.filter((u) => !ex.includes(u));
 function pickReviewer(t, appeal) {
   const excl = [...parts(t), ...(appeal ? [t.by] : [])];
@@ -272,12 +525,17 @@ function pickReviewer(t, appeal) {
   if (!appeal && awake.includes(t.by)) return t.by;
   return (awake[0] || null);
 }
+function reversePoints(t) {
+  S.ledger.filter((l) => l.tid === t.id).forEach((l) => { if (l.m === S.month) S.pts[l.who] -= l.delta; else { const h = S.history.find((x) => x.month === l.m); if (h) h.pts[l.who] -= l.delta; } });
+  S.ledger = S.ledger.filter((l) => l.tid !== t.id);
+}
 function award(t) {
   const p = parts(t), base = Math.floor(t.pts / p.length), rem = t.pts - base * p.length;
-  p.forEach((u, i) => { const d = base + (i < rem ? 1 : 0); S.pts[u] += d; S.ledger.unshift({ who: u, delta: d, text: t.title + (p.length > 1 ? ' (ביצוע משותף)' : '') }); S.activity.unshift(`${NAMES[u]} השלים/ה את "${t.title}" ו־${d} נק׳ נוספו`); });
-  t.status = 'done';
-  if (t.recur) {
-    const n = mkTask({ id: S.nextId++, title: t.title, cat: t.cat, level: t.level, by: t.by, recur: t.recur, dueDays: t.dueDays, human: true });
+  p.forEach((u, i) => { const d = base + (i < rem ? 1 : 0); S.pts[u] += d; S.ledger.unshift({ who: u, tid: t.id, delta: d, m: S.month, text: t.title + (p.length > 1 ? ' (ביצוע משותף)' : '') }); S.activity.unshift(`${NAMES[u]} השלים/ה את "${t.title}" ו־${d} נק׳ נוספו`); });
+  t.status = 'done'; t.doneAt = ++S.doneSeq; t.doneLabel = 'היום';
+  if (t.recur && !t.spawned) {
+    t.spawned = true;
+    const n = mkTask({ id: S.nextId++, title: t.title, kind: t.kind, kindName: t.kindName, cat: t.cat, level: t.level, by: t.by, recur: t.recur, dueDays: t.dueDays, human: true });
     n.pts = n.base; S.tasks.unshift(n);
     S.activity.unshift(`נוצרה מטלה חוזרת: "${t.title}"`);
     return true;
@@ -287,12 +545,12 @@ function award(t) {
 function createTask(o) {
   const t = mkTask(o); t.pts = t.base; S.tasks.unshift(t); S.nextId++;
   S.activity.unshift(`${NAMES[S.user]} פרסמה את "${t.title}"`);
-  notify(others(S.user), `${NAMES[S.user]} פרסמה את "${t.title}"`);
+  notify(others(S.user).filter((u) => prefOf(u, t.kind) !== 'skip'), `${NAMES[S.user]} פרסמה את "${t.title}"`, t.id);
   return t;
 }
 function ensureFlagship(stage) {
   let f = flagship();
-  if (!f) { f = mkTask({ id: S.nextId++, title: FLAGSHIP, cat: 'cleaning', level: 2, by: 'noa', flagship: true, dueDays: 3, area: 'אמבטיה' }); f.pts = f.base; S.tasks.unshift(f); }
+  if (!f) { f = mkTask({ id: S.nextId++, title: FLAGSHIP, kind: 'bath', cat: 'cleaning', level: 2, by: 'noa', flagship: true, dueDays: 3, area: 'אמבטיה' }); f.pts = f.base; S.tasks.unshift(f); }
   if (stage === 'claimed' && f.status === 'open') { f.status = 'claimed'; f.claimer = 'itai'; f.pts = offerParts(f).pts; }
   return f;
 }
@@ -311,7 +569,8 @@ function extras(t) {
   if (t.dueDays && t.status !== 'done') out.push(`<span class="chip info"><span aria-hidden="true"><svg class="ico a-swing" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle class="fill" cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/></svg></span> בעוד ${t.dueDays} ימים</span>`);
   if (t.status === 'open') { const o = offerParts(t); if (o.pts > t.base) out.push('<span class="chip done"><span aria-hidden="true"><svg class="ico a-bounce" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M12 4 3 20h18z"/></svg></span> בונוס המתנה</span>'); }
   if (t.human) out.push('<span class="chip info"><span aria-hidden="true"><svg class="ico a-bounce" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle class="fill" cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></span> בדיקה אנושית</span>');
-  if (t.status === 'open' && S.prefs[S.user] === t.cat) out.push('<span class="chip info"><span aria-hidden="true"><svg class="ico a-pulse" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="m12 3 2.700 5.600 6.100.8-4.500 4.200 1.100 6.100L12 16.800l-5.400 2.900 1.100-6.100-4.500-4.200 6.100-.8z"/></svg></span> מהקטגוריה שבחרתם</span>');
+  if (t.status === 'open' && prefOf(S.user, t.kind) === 'skip') out.push('<span class="chip info">לא משתתפים בקטגוריה</span>');
+  if (t.status === 'open' && prefOf(S.user, t.kind) === 'love') out.push('<span class="chip info"><span aria-hidden="true"><svg class="ico a-pulse" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="m12 3 2.700 5.600 6.100.8-4.500 4.200 1.100 6.100L12 16.800l-5.400 2.900 1.100-6.100-4.500-4.200 6.100-.8z"/></svg></span> קטגוריה מועדפת</span>');
   return out.join('');
 }
 const photo = (label, icon, url) => url
@@ -325,14 +584,125 @@ const picker = (kind, sampleAct, note = '') => `
       <input type="file" accept="image/*" data-file="${kind}"></label>
     <button class="btn secondary" data-act="${sampleAct}">להמשיך עם תמונה לדוגמה</button>
   </div>`;
-const taskCard = (t) => `
-  <button class="task" data-act="open" data-id="${t.id}">
-    <div class="row between"><strong>${esc(t.title)}</strong><span class="pts">${offer(t)} נק׳</span></div>
-    <div class="row between wrap" style="margin-top:8px">${statusChip(t)}
-      <span class="muted">${CAT[t.cat].name} · ${esc(NAMES[t.by])}${t.claimer ? ' ← ' + esc(NAMES[t.claimer]) : ''}</span></div>
-    <div class="chips" style="margin-top:8px">${extras(t)}</div>
-  </button>`;
-const vacationBanner = () => S.vacation[S.user] ? '<div class="banner" role="status"><svg class="ico a-swing" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M5 19C4 9 11 4 20 4c0 10-6 16-15 15z"/><path d="M5 19c3-6 6-8 10-10"/></svg> מצב חופשה פעיל: לא מגיעות אליכם התראות, בדיקות חדשות והצעות חדשות. מה שכבר לקחתם נשאר אצלכם.</div>' : '';
+function taskCard(t) {
+  const me = S.user, mine = parts(t).includes(me);
+  const action = t.status === 'open' && t.by !== me && !S.vacation[me] ? ['claim', 'אני לוקח/ת את זה', '']
+    : t.status === 'claimed' && mine ? ['after', 'צילום אחרי', '']
+    : ['open', 'לפרטים', 'secondary'];
+  return `
+  <article class="task" data-act="open" data-id="${t.id}">
+    <div class="row"><span class="tile ${t.cat}" aria-hidden="true">${CAT[t.cat].icon}</span>
+      <div class="grow"><span class="kicker">${kindLabel(t)} · ${esc(NAMES[t.by])}</span>
+        <button class="task-title" data-act="open" data-id="${t.id}">${esc(t.title)}</button></div>
+      <span class="ptspill">${offer(t)} נק׳</span></div>
+    <div class="inset row">${t.photo ? `<img class="thumb" src="${t.photo}" alt="תמונת לפני">` : ''}
+      <div class="chips grow">${statusChip(t)}${extras(t)}</div></div>
+    <div class="task-foot"><span class="muted">${t.claimer ? 'בביצוע של ' + esc(NAMES[t.claimer]) : 'עוד לא נלקחה'}</span>
+      <button class="btn small ${action[2]}" data-act="${action[0]}" data-id="${t.id}">${action[1]}</button></div>
+  </article>`;
+}
+const isoIn = (days) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Jerusalem' }).format(new Date(Date.now() + days * 864e5));
+const dayMonth = (iso) => iso.split('-').reverse().slice(0, 2).join('/');
+const fullDay = (iso) => iso.split('-').reverse().join('/');
+const vchip = (u) => S.vacation[u] ? `<span class="vchip"><svg class="ico a-swing" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M10.500 3.500a1.500 1.500 0 0 1 3 0V9l8 5v2l-8-2.500V18l2.500 2v1.500L12 20.500l-4 1V20l2.500-2v-4.500L2.500 16v-2l8-5z"/></svg> בחופשה עד <bdi>${dayMonth(S.vacation[u])}</bdi></span>` : '';
+function startVacation(u, until) {
+  const already = S.vacation[u];
+  S.vacation[u] = until;
+  S.tasks.forEach((t) => {
+    if (t.claimer === u && (t.status === 'claimed' || t.status === 'rejected')) {
+      Object.assign(t, { status: 'open', claimer: null, helpers: [], votes: {}, waitDays: 0, played: false, match: null, appellant: null });
+      S.activity.unshift(`${NAMES[u]} החזיר/ה את "${t.title}" ללוח`);
+    }
+    if (t.status === 'claimed') t.helpers = t.helpers.filter((h) => h !== u);
+    if (t.status === 'needs_review' && t.reviewer === u) t.reviewer = null;
+  });
+  if (!already) S.activity.unshift(`${NAMES[u]} יצא/ה לחופשה`);
+}
+function endVacation(u) { S.vacation[u] = false; S.activity.unshift(`${NAMES[u]} חזר/ה מהחופשה`); }
+const vacationBanner = () => S.vacation[S.user] ? '<div class="banner" role="status"><svg class="ico a-swing" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M5 19C4 9 11 4 20 4c0 10-6 16-15 15z"/><path d="M5 19c3-6 6-8 10-10"/></svg> מצב חופשה פעיל עד ' + fullDay(S.vacation[S.user]) + '. אי אפשר לקחת או לפרסם מטלות, לא מגיעות התראות, והנקודות שלכם נשמרות.<br><button class="btn small secondary" data-act="vacationEnd">חזרתי מהחופשה</button></div>' : '';
+
+const MILESTONES = [[1, 'המטלה הראשונה'], [5, 'חמש מטלות'], [10, 'עשר מטלות'], [25, 'רבע מאה'], [50, 'חמישים מטלות']];
+function milestonesBox() {
+  const n = S.ledger.filter((l) => l.who === S.user).length;
+  const reached = MILESTONES.filter(([at]) => n >= at), next = MILESTONES.find(([at]) => n < at);
+  return `<h2>אבני דרך אישיות</h2><div class="card">
+    ${reached.length ? `<div class="chips">${reached.map(([, t]) => `<span class="chip done"><svg class="ico a-draw" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="draw" pathLength="1" d="m4 12.500 5.500 5.500L20 6.500"/></svg> ${t}</span>`).join('')}</div>` : '<p style="margin:0">אבן הדרך הראשונה נפתחת אחרי שמטלה נזקפת לכם.</p>'}
+    ${next ? `<p style="margin:8px 0 0">הבאה בתור: ${next[1]}, עוד ${next[0] - n === 1 ? 'מטלה אחת' : (next[0] - n) + ' מטלות'}.</p>` : ''}
+    <p class="muted" style="margin:6px 0 0">משקפות רק אתכם: בלי השוואה לשותפים ובלי שינוי בניקוד.</p></div>`;
+}
+
+/* ---------- dispute game: rock, paper, scissors (spec 7.1) ---------- */
+const hand = (d) => `<svg class="ico a-wiggle" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${d}</svg>`;
+const MOVES = {
+  rock: { label: 'אבן', beats: 'scissors', icon: hand('<path class="fill" d="M6 11V8a2 2 0 0 1 3.500-1 2 2 0 0 1 3.500 0 2 2 0 0 1 3.500.5A2 2 0 0 1 19 9v5c0 4-3 7-7 7s-6-3-6-6z"/><path d="M9.500 7v5M13 7v5M16.500 8v4M6 12h7"/>') },
+  paper: { label: 'נייר', beats: 'rock', icon: hand('<path class="fill" d="M7 13V6a1.500 1.500 0 0 1 3 0V4a1.500 1.500 0 0 1 3 0v1a1.500 1.500 0 0 1 3 0v2a1.500 1.500 0 0 1 3 0v8a7 7 0 0 1-12 4l-3-5c-1-2 1-3 3-1z"/><path d="M10 6v5M13 5v6M16 7v4"/>') },
+  scissors: { label: 'מספריים', beats: 'paper', icon: hand('<circle class="fill" cx="6" cy="6" r="3"/><circle class="fill" cx="6" cy="18" r="3"/><path d="M8.500 8 20 18M8.500 16 20 6"/>') },
+};
+// Only between the publisher and the performer, after a rejection, once per task.
+const PLAYABLE = ['rejected', 'declined', 'needs_review'];
+const rivalOf = (t) => t.appellant || t.by;
+const canPlay = (t) => PLAYABLE.includes(t.status) && !t.played && t.claimer && t.claimer !== rivalOf(t) && (S.user === t.claimer || S.user === rivalOf(t))
+  && (t.status !== 'needs_review' || !!t.appellant);
+const gameBtn = (t) => canPlay(t) ? `<button class="btn secondary" data-act="game" data-id="${t.id}">${t.status === 'needs_review' ? 'דילוג על הבדיקה: הכרעה במשחק' : 'הכרעה במשחק'}</button>` : '';
+const newMatch = (t) => ({ step: 'consent', ok: {}, wins: { [rivalOf(t)]: 0, [t.claimer]: 0 }, rounds: 0, turn: rivalOf(t), commit: null, last: null });
+async function sha256(text) {
+  if (!window.crypto || !crypto.subtle) return '';
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+async function pickMove(t, move) {
+  const m = t.match;
+  if (!m || m.step !== 'pick') return;
+  if (m.turn === rivalOf(t)) {
+    const salt = String(Math.random()).slice(2);
+    m.step = 'locking';
+    m.commit = { move, salt, hash: await sha256(move + ':' + salt) };
+    m.step = 'locked';
+  } else {
+    const first = m.commit.move;
+    const winner = MOVES[first].beats === move ? rivalOf(t) : MOVES[move].beats === first ? t.claimer : null;
+    m.last = { [rivalOf(t)]: first, [t.claimer]: move, winner };
+    m.commit = null; m.rounds++; m.step = 'reveal';
+    if (winner && ++m.wins[winner] === 2) finishMatch(t);
+  }
+  if (S.screen === 'game') render();
+}
+function finishMatch(t) {
+  const m = t.match, who = [...new Set([t.by, rivalOf(t), ...parts(t)])];
+  t.played = true; m.won = m.wins[t.claimer] === 2;
+  // A disputed completion still awaiting review already holds its points.
+  const credited = t.status === 'needs_review' && !!t.disputedBy;
+  t.disputedBy = null;
+  m.from = S.pts[t.claimer];
+  if (m.won) { if (credited) t.status = 'done'; else award(t); }
+  else { if (credited) reversePoints(t); t.status = 'claimed'; }
+  m.to = S.pts[t.claimer];
+  S.activity.unshift(`הוכרע במשחק: "${t.title}"`);
+  notify(who, `"${t.title}" הוכרעה במשחק`, t.id);
+}
+
+/* ---------- recently completed, and disputing a completion ---------- */
+const recentDone = () => S.tasks.filter((t) => t.doneAt && (t.status === 'done' || (t.status === 'needs_review' && t.disputedBy))).sort((a, b) => b.doneAt - a.doneAt).slice(0, 5);
+// Someone who did not do the chore and is not the one asking. The publisher decides only if nobody else can.
+const disputeDecider = (t) => { const c = others(...parts(t), S.user).filter((u) => !S.vacation[u]); return c.find((u) => u !== t.by) || c[0] || null; };
+const canDispute = (t) => t.status === 'done' && !t.disputedAt && !parts(t).includes(S.user) && !S.vacation[S.user] && !!disputeDecider(t);
+const disputeForm = (t) => canDispute(t) ? `
+  <details class="dispute"><summary aria-label="ערעור על הביצוע: ${esc(t.title)}">ערעור על הביצוע</summary>
+    <label for="dp${t.id}">מה כדאי לבדוק שוב?</label><input id="dp${t.id}" type="text" maxlength="200">
+    <p class="muted" style="margin:6px 0 0">הנקודות נשארות עד שמתקבלת החלטה. אפשר לערער פעם אחת על כל מטלה.</p>
+    <button class="btn secondary" data-act="dispute" data-id="${t.id}">שליחה לבדיקה</button></details>` : '';
+function recentBox() {
+  const list = recentDone();
+  if (!list.length) return '';
+  return `<div class="sectionhead"><h2>בוצעו לאחרונה</h2><span class="chip info">${list.length}</span></div>
+    ${list.map((t) => `<article class="task">
+      <div class="row"><span class="tile ${t.cat}" aria-hidden="true">${CAT[t.cat].icon}</span>
+        <div class="grow"><span class="kicker">${parts(t).map((u) => esc(NAMES[u])).join(' ו')} · ${t.doneLabel}</span>
+          <button class="task-title" data-act="open" data-id="${t.id}">${esc(t.title)}</button></div>
+        <span class="ptspill">${t.pts} נק׳</span></div>
+      <div class="chips">${statusChip(t)}</div>
+      ${disputeForm(t)}</article>`).join('')}`;
+}
 
 /* ---------- screens ---------- */
 const ROOMS = ['', 'מטבח', 'אמבטיה', 'סלון', 'מרפסת'];
@@ -347,15 +717,6 @@ function notesBox(t) {
     <input id="cn" type="text" maxlength="280" placeholder="למשל: הכלי במרפסת">
     <button class="btn secondary" data-act="addNote">הוספת הערה</button>
     <p class="muted" style="margin:6px 0 0">ההערה לא משנה ניקוד או סטטוס, ולא שולחת התראה.</p>`;
-}
-const MILESTONES = [[1, 'מטלה ראשונה', 'הושלמה המטלה הראשונה שלך בבית.'], [5, 'חמש מטלות', 'הושלמו חמש מטלות בהשתתפות שלך.'], [10, 'עשר מטלות', 'הושלמו עשר מטלות בהשתתפות שלך.'], [25, 'עשרים וחמש מטלות', 'הושלמו עשרים וחמש מטלות בהשתתפות שלך.']];
-function milestonesBox() {
-  const n = S.ledger.filter((l) => l.who === S.user).length, got = MILESTONES.filter((m) => n >= m[0]), next = MILESTONES.find((m) => n < m[0]);
-  return `<h2>ההישגים שלי</h2>
-    <p class="muted">מבוסס על מספר המטלות שהושלמו, לא על ניקוד, ורק אתם רואים אותו. אין השוואה בין שותפים.</p>
-    <div class="card"><strong>${n} מטלות הושלמו</strong>
-      ${got.length ? `<ul class="ledger">${got.map((m) => `<li><span><span class="chip done"><span aria-hidden="true">✓</span> ${m[1]}</span><br><span class="muted">${m[2]}</span></span></li>`).join('')}</ul>` : '<p class="muted" style="margin:6px 0 0">עוד לא הושלמה מטלה. הראשונה קרובה.</p>'}
-      ${next ? `<p class="muted" style="margin:8px 0 0">עוד ${next[0] - n} עד "${next[1]}".</p>` : '<p class="muted" style="margin:8px 0 0">כל ההישגים הושגו. תודה שאתם חלק מהבית.</p>'}</div>`;
 }
 const screens = {
   welcome() {
@@ -425,7 +786,8 @@ const screens = {
       <div class="card"><strong>הצטרפות עם קוד</strong>
         <label for="hc">קוד הזמנה</label><input id="hc" type="text" value="HERTZL12" aria-describedby="hcd">
         <p id="hcd" class="muted" style="margin:6px 0 0">את הקוד מקבלים מהשותפים. אפשר גם להיכנס מקישור הזמנה.</p>
-        <button class="btn secondary" data-act="go" data-to="home">הצטרפות</button></div>`;
+        <button class="btn secondary" data-act="go" data-to="home">הצטרפות</button></div>
+      <button class="btn secondary" data-act="back">חזרה</button>`;
   },
   created() {
     return `
@@ -436,41 +798,56 @@ const screens = {
       <button class="btn secondary" data-act="go" data-to="home">כניסה למסך הבית</button>`;
   },
   home() {
-    const mine = S.tasks.filter((t) => parts(t).includes(S.user) && t.status === 'claimed');
-    let open = S.tasks.filter((t) => t.status === 'open' && t.by !== S.user);
-    const fav = S.prefs[S.user]; if (fav) open = [...open.filter((t) => t.cat === fav), ...open.filter((t) => t.cat !== fav)];
-    if (S.vacation[S.user]) open = [];
-    const unread = S.notes.filter((n) => n.to === S.user && !n.read).length;
+    const me = S.user;
+    const mine = S.tasks.filter((t) => parts(t).includes(me) && t.status === 'claimed');
+    let open = S.tasks.filter((t) => t.status === 'open' && t.by !== me);
+    const rank = (t) => (prefOf(me, t.kind) === 'love' ? 0 : 1);
+    open = open.filter((t) => prefOf(me, t.kind) !== 'skip').sort((a, b) => rank(a) - rank(b));
+    if (S.vacation[me]) open = [];
     const toReview = S.tasks.filter((t) => t.status === 'needs_review' && canDecide(t)).length;
+    const total = IDS.reduce((s, k) => s + S.pts[k], 0), share = total > 0 ? Math.min(100, Math.max(0, Math.round((S.pts[me] / total) * 100))) : 0;
+    const waiting = S.tasks.filter((t) => t.status === 'open' && prefOf(me, t.kind) !== 'skip').length;
     return `
-      <div class="row between"><div><p class="muted" style="margin:0">דירת הרצל 12</p>
-        <h1 data-focus tabindex="-1">שלום, ${esc(NAMES[S.user])}</h1></div>
-        <button class="bell" data-act="go" data-to="notes" aria-label="התראות${unread ? ', ' + unread + ' חדשות' : ''}"><span aria-hidden="true"><svg class="ico a-swing" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M6 16V10a6 6 0 0 1 12 0v6l2 2H4z"/><path d="M10 21h4"/></svg></span>${unread ? `<b aria-hidden="true">${unread}</b>` : ''}</button></div>
+      <div class="card greet row"><div class="grow">
+        <h1 data-focus tabindex="-1">היי ${esc(NAMES[me])}</h1>
+        <p class="muted" style="margin:0">${waiting === 1 ? 'מטלה אחת מחכה' : waiting + ' מטלות מחכות'} בדירה היום</p></div>
+        <span class="tile" aria-hidden="true">${PHOTOS.home ? photoImg('home') : CAT.cleaning.icon}</span></div>
       ${vacationBanner()}
-      <section class="hero" aria-label="הניקוד שלך"><div class="muted">הניקוד שלך</div>
-        <div class="big">${S.pts[S.user]} <span style="font-size:1rem">נק׳</span></div></section>
+      <section class="karma" aria-labelledby="karma-h">
+        <div class="khead"><h2 id="karma-h"><span aria-hidden="true"><svg class="ico a-pulse" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="m12 3 2.700 5.600 6.100.8-4.500 4.200 1.100 6.100L12 16.800l-5.400 2.900 1.100-6.100-4.500-4.200 6.100-.8z"/></svg></span> מאזן הקארמה שלך</h2><span class="kpts">${num(S.pts[me])} נק׳</span></div>
+        ${levelBox(me)}
+        <div class="kchips"><span><svg class="ico a-pulse" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path class="fill" d="M12 3a9 9 0 0 1 9 9h-9z"/></svg> ${share}% מהנקודות בבית</span><span><svg class="ico a-draw" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="draw" pathLength="1" d="m4 12.500 5.500 5.500L20 6.500"/></svg> ${doneThisMonth(me)}</span></div></section>
+      <section class="kboard" aria-labelledby="mates-h">
+        <div class="khead"><h2 id="mates-h"><span aria-hidden="true"><svg class="ico a-swing" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle class="fill" cx="12" cy="15" r="6"/><path d="M8 3l3 6M16 3l-3 6M12 13v4"/></svg></span> זירת הקארמה</h2><small>מתאפס כל חודש</small></div>
+        <div class="mates">${ranking(S.pts).map(({ id: k, rank }) => `<button class="mate ${k === me ? 'me' : ''} ${rank === 1 ? 'first' : ''}" data-act="mate" data-u="${k}">${rank === 1 ? '<span class="crown" aria-hidden="true"><svg class="ico a-swing" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="m3 7 5 5 4-7 4 7 5-5-2 12H5z"/></svg></span>' : ''}<span class="face"><span class="avatar" aria-hidden="true">${face(k)}</span><span class="medal" aria-hidden="true">${MEDALS[rank - 1] || ''}</span></span><span>${esc(NAMES[k])}${k === me ? ' (את/ה)' : ''}</span><span class="mpts">${num(S.pts[k])} נק׳</span><span class="rank-title">${levelOf(k).title}</span>${vchip(k) || `<small>מקום ${rank}</small>`}</button>`).join('')}</div>
+        <p class="muted" style="margin:10px 0 0">בסוף החודש הנקודות מתאפסות: מקום ראשון מתחיל את החודש הבא עם ${STAKE} נקודות בונוס, ומקום אחרון בגרעון של ${STAKE}. מי שבחופשה לא משתתף בבונוס ובגרעון. לחיצה על שותף פותחת את הפרופיל שלו.</p>
+      </section>
       ${toReview ? `<button class="btn secondary" data-act="go" data-to="review"><svg class="ico a-swing" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle class="fill" cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/></svg> בדיקות שממתינות לכם (${toReview})</button>` : ''}
-      <h2>המטלות שלי</h2>
+      <div class="sectionhead"><h2>המטלות שלי</h2><span class="chip info">${mine.length}</span></div>
       ${mine.length ? mine.map(taskCard).join('') : '<p class="muted">אין מטלות בביצוע כרגע.</p>'}
-      <h2>מחכות בלוח</h2>
-      ${open.length ? open.map(taskCard).join('') : `<p class="muted">${S.vacation[S.user] ? 'במצב חופשה לא מוצגות הצעות חדשות.' : 'הלוח ריק כרגע, ואפשר לפרסם מטלה חדשה.'}</p>`}
-      <h2>פעילות בבית</h2>
-      <ul class="ledger">${S.activity.slice(0, 4).map((a) => `<li><span>${esc(a)}</span></li>`).join('')}</ul>`;
+      <div class="sectionhead"><h2>מחכות בלוח</h2><span class="chip info">${open.length}</span></div>
+      ${open.length ? open.map(taskCard).join('') : `<p class="muted">${S.vacation[me] ? 'במצב חופשה לא מוצגות הצעות חדשות.' : 'אין כרגע מטלות פתוחות בקטגוריות שלכם. בלוח המטלות אפשר לראות את הכול.'}</p>`}
+      ${recentBox()}
+      <button class="scan" data-act="go" data-to="new"><span class="grow"><span class="muted">סריקת AI</span><br><strong>רואים משהו שצריך טיפול?</strong><br><span class="muted">מצלמים, מקבלים הצעת ניקוד ומפרסמים.</span></span>
+        <span class="tile" aria-hidden="true">${CAMERA}</span></button>
+      <div class="sectionhead"><h2>פעילות בבית</h2></div>
+      <div class="card"><ul class="feed">${S.activity.slice(0, 4).map((a) => `<li><span class="avatar" aria-hidden="true">${(() => { const u = IDS.find((id) => a.startsWith(NAMES[id] + ' ')); return u ? face(u) : esc(a.startsWith('נוצרה') || a.startsWith('התבקשה') || a.startsWith('הוכרע') || a.startsWith('נסגר') ? 'D' : a[0]); })()}</span><span>${esc(a)}</span></li>`).join('')}</ul></div>`;
   },
   board() {
     const list = S.tasks.filter((t) => S.tab === 'all' || (S.tab === 'open' && t.status === 'open') || (S.tab === 'mine' && (parts(t).includes(S.user) || t.by === S.user)));
     return `
       <h1 data-focus tabindex="-1">לוח מטלות</h1>
       <div class="tabs" role="group" aria-label="סינון">
-        ${[['all', 'הכול'], ['open', 'פתוחות'], ['mine', 'שלי'], ['none', 'לוח ריק (הדגמה)']].map(([k, l]) => `<button class="pill" data-act="tab" data-k="${k}" aria-pressed="${S.tab === k}">${l}</button>`).join('')}
+        ${[['all', 'הכול (' + S.tasks.length + ')'], ['open', 'פתוחות (' + S.tasks.filter((t) => t.status === 'open').length + ')'], ['mine', 'שלי (' + S.tasks.filter((t) => parts(t).includes(S.user) || t.by === S.user).length + ')'], ['none', 'לוח ריק (הדגמה)']].map(([k, l]) => `<button class="pill" data-act="tab" data-k="${k}" aria-pressed="${S.tab === k}">${l}</button>`).join('')}
       </div>
       ${S.tab === 'none' || !list.length
         ? `<div class="empty card"><div class="big" aria-hidden="true"><svg class="ico a-swing" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M5 19C4 9 11 4 20 4c0 10-6 16-15 15z"/><path d="M5 19c3-6 6-8 10-10"/></svg></div><strong>אין כאן מטלות כרגע</strong>
             <p class="muted">מצוין, הבית מסודר. אפשר לפרסם מטלה חדשה כשצריך.</p>
             <button class="btn" data-act="go" data-to="new">פרסום מטלה</button></div>`
-        : list.map(taskCard).join('')}`;
+        : list.filter((t) => S.tab !== 'all' || !recentDone().includes(t)).map(taskCard).join('') + (S.tab === 'all' ? recentBox() : '')}`;
   },
   new() {
+    if (S.vacation[S.user]) return `<h1 data-focus tabindex="-1">מטלה חדשה</h1>${vacationBanner()}`;
     const f = S.flow || (S.flow = { step: 'start' });
     if (f.step === 'start') return `
       <h1 data-focus tabindex="-1">מטלה חדשה</h1>
@@ -480,11 +857,11 @@ const screens = {
     if (f.step === 'templates') return `
       <h1 data-focus tabindex="-1">תבניות</h1>
       <p class="muted">מחיר קבוע, ובלי תמונת לפני ולכן בדיקה אנושית אחרי הביצוע.</p>
-      ${TEMPLATES.map((t, i) => `<button class="task" data-act="template" data-i="${i}"><div class="row between"><strong>${t.title}</strong><span class="pts">${CAT[t.cat].pts[t.level]} נק׳</span></div><span class="muted">${CAT[t.cat].name}</span></button>`).join('')}
+      ${TEMPLATES.map((t, i) => kindById(t.kind) ? `<button class="task" data-act="template" data-i="${i}"><div class="row between"><strong>${t.title}</strong><span class="pts">${CAT[t.cat].pts[t.level]} נק׳</span></div><span class="muted">${kindLabel(t)}</span></button>` : '').join('')}
       <button class="btn secondary" data-act="step" data-to="start">חזרה</button>`;
     if (f.step === 'photo') return `
       <h1 data-focus tabindex="-1">צילום לפני</h1>
-      <p class="muted">צלמו את האזור לפני הניקוי. ה־AI יזהה את סוג המטלה ואת הכמות.</p>
+      <p class="muted">צלמו את האזור לפני הניקוי. ה־AI יזהה את סוג המטלה ואת הכמות. הוא מיועד לתמונות של מטלות בית בלבד.</p>
       <div class="card"><strong>טיפים לצילום טוב</strong>
         <ul class="muted" style="margin:6px 0 0;padding-inline-start:18px"><li>תאורה טובה</li><li>קרוב מספיק לראות את הכלים</li><li>כל האזור בתוך הפריים</li></ul></div>
       ${picker('before', 'shoot', f.note)}`;
@@ -502,7 +879,8 @@ const screens = {
       <div class="spinner" role="status" aria-label="מנתח"></div>
       <p class="muted" style="text-align:center">מזהה סוג מטלה וכמות…</p>`;
     const first = !flagship(), am = f.ai.amount;
-    const sug = { title: first ? FLAGSHIP : 'ניקוי המטבח', cat: 'cleaning', level: LEVEL_OF[am], amount: AMOUNT[am] };
+    if (!kindById(f.kind)) f.kind = (kindById(first ? 'bath' : 'kitchen') || S.kinds[0] || {}).id;
+    const sug = { title: first ? FLAGSHIP : 'ניקוי המטבח', kind: f.kind, cat: (kindById(f.kind) || {}).group || 'cleaning', level: LEVEL_OF[am], amount: AMOUNT[am] };
     f.sug = sug; if (f.level == null) f.level = sug.level; if (f.title == null) f.title = sug.title; if (f.recur == null) f.recur = 0; if (f.due == null) f.due = 0;
     const pts = CAT[sug.cat].pts, dup = S.tasks.some((t) => t.title === (f.title || '').trim() && t.status !== 'done');
     return `
@@ -514,6 +892,8 @@ const screens = {
           <span class="muted">${CAT[sug.cat].name} · כמות: ${sug.amount}</span></div>
         <label for="ttl">שם המטלה (אפשר לערוך)</label>
         <input id="ttl" type="text" value="${esc(f.title)}" maxlength="60">
+        <label for="kind">קטגוריה</label>
+        <select id="kind">${S.kinds.map((k) => `<option value="${k.id}" ${f.kind === k.id ? 'selected' : ''}>${esc(k.name)}</option>`).join('')}</select>
         <div id="dup">${dup ? '<p class="muted" style="margin:8px 0 0"><svg class="ico a-wiggle" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></svg> כבר יש מטלה פעילה בשם הזה. כדאי לבדוק בלוח לפני פרסום.</p>' : ''}</div>
       </div>
       <h2 style="margin-top:6px">רמת מאמץ</h2>
@@ -541,17 +921,18 @@ const screens = {
         <p class="muted" style="margin:4px 0 0">בסיס ${t.base}${o.wait ? ` · +${Math.round(o.wait * 100)}% על ${t.waitDays} ימי המתנה` : ''}${o.votes >= 2 ? ` · ${o.vote > 0 ? '+' : ''}${Math.round(o.vote * 100)}% מההצבעות` : ` · ${o.votes}/2 הצבעות`}</p>
         <p class="muted" style="margin:4px 0 0">הניקוד ננעל ברגע הלקיחה.</p></div>`;
       if (t.by !== me) a += `<h2 style="margin-top:6px">מה דעתכם על הניקוד?</h2><div class="row wrap">${[[-1, 'שווה פחות'], [0, 'הוגן'], [1, 'שווה יותר']].map(([v, l]) => `<button class="pill" data-act="vote" data-v="${v}" aria-pressed="${t.votes[me] === v}">${l}</button>`).join('')}</div>`;
-      a += `<button class="btn" data-act="claim" data-id="${t.id}">לקחת את המטלה</button>`;
+      a += S.vacation[me] ? vacationBanner() : `<div class="sticky"><button class="btn" data-act="claim" data-id="${t.id}">אני לוקח/ת את זה</button></div>`;
       if (t.by === me) a += '<div class="card" style="margin-top:10px"><span class="chip info"><span aria-hidden="true">ℹ</span> מצב הדגמה</span><p class="muted" style="margin:8px 0 0">פרסמתם את המטלה הזו, ובהדגמה אפשר לקחת אותה בעצמכם כדי לעבור על כל הזרימה לבד. באפליקציה האמיתית זה פעיל רק בסביבת בדיקה.</p></div>';
       a += '<button class="btn secondary" data-act="wait">הדמיית זמן: עוד 3 ימים בלי לקיחה</button>';
     } else if (t.status === 'claimed') {
+      if (t.played) a += '<div class="banner" role="status">הוכרע במשחק: נשארה השלמה קצרה וצילום אחרי חדש. הנקודות שמורות למטלה.</div>';
       if (mine) {
-        const free = others(me, ...t.helpers);
+        const free = others(me, ...t.helpers).filter((u) => !S.vacation[u]);
         a += `<div class="card"><strong>ביצוע משותף</strong>
           <p class="muted" style="margin:4px 0 8px">${t.helpers.length ? 'משתתפים: ' + parts(t).map((u) => NAMES[u]).join(', ') + '. הנקודות יתחלקו שווה בשווה.' : 'אפשר להוסיף שותפים שעוזרים, והנקודות יתחלקו שווה בשווה.'}</p>
           <div class="row wrap">${free.map((u) => `<button class="pill" data-act="helper" data-u="${u}">+ ${NAMES[u]}</button>`).join('')}${t.helpers.map((u) => `<button class="pill" data-act="unhelper" data-u="${u}" aria-label="הסרת ${NAMES[u]}">${NAMES[u]} <svg class="ico a-draw" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="draw" pathLength="1" d="M6 6l12 12M18 6 6 18"/></svg></button>`).join('')}</div></div>
-          <button class="btn" data-act="after" data-id="${t.id}"><span aria-hidden="true"><svg class="ico a-wiggle" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13.500" r="3.500"/></svg></span> צילום אחרי והגשה</button>
-          <button class="btn secondary" data-act="release" data-id="${t.id}">שחרור חזרה ללוח</button>`;
+          <div class="sticky"><button class="btn" data-act="after" data-id="${t.id}"><span aria-hidden="true"><svg class="ico a-wiggle" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13.500" r="3.500"/></svg></span> צילום אחרי והגשה</button>
+          <button class="btn secondary" data-act="release" data-id="${t.id}">שחרור חזרה ללוח</button></div>`;
       } else {
         a += `<div class="banner" role="status">המטלה כבר נלקחה על ידי ${esc(NAMES[t.claimer])}. אפשר לחזור ללוח ולבחור אחרת, או להציע החלפה.</div>
           <button class="btn secondary" data-act="swap" data-id="${t.id}">הצעת החלפה</button>
@@ -560,30 +941,36 @@ const screens = {
     } else if (t.status === 'rejected') {
       a += `<div class="banner err" role="status"><strong>ההגשה לא אושרה.</strong><br>${esc(REASON)}</div>`;
       if (mine) a += `<button class="btn" data-act="after" data-id="${t.id}">הגשה מחדש</button><button class="btn secondary" data-act="appeal" data-id="${t.id}">בקשת בדיקה נוספת</button>`;
+      a += gameBtn(t);
     } else if (t.status === 'needs_review') {
       const who = t.reviewer ? NAMES[t.reviewer] : 'שותף אחר';
       if (canDecide(t)) a += `<div class="card"><strong>ההחלטה אצלכם</strong>
-        <p class="muted">${t.appealed ? 'התבקשה בדיקה נוספת של ההגשה.' : 'למטלה הזו נדרשת בדיקה אנושית.'} אפשר להוסיף נימוק קצר.</p>
+        <p class="muted">${t.disputedBy ? esc(NAMES[t.disputedBy]) + ' ביקש/ה בדיקה נוספת: ' + esc(t.disputeNote) : t.appealed ? 'התבקשה בדיקה נוספת של ההגשה.' : 'למטלה הזו נדרשת בדיקה אנושית.'} אפשר להוסיף נימוק קצר.</p>
         <label for="rn">נימוק (לא חובה)</label><input id="rn" type="text" maxlength="200" value="${esc(S.rnote)}">
-        <button class="btn" data-act="decide" data-ok="1">אישור והעברת הנקודות</button>
-        <button class="btn secondary" data-act="decide" data-ok="0">לא לאשר</button></div>`;
-      else a += `<div class="banner" role="status">${t.appealed ? 'התבקשה בדיקה נוספת. ' : ''}ממתינה להחלטה של ${esc(who)}.</div>`;
+        <button class="btn" data-act="decide" data-ok="1">${t.disputedBy ? 'הביצוע תקין, הנקודות נשארות' : 'אישור והעברת הנקודות'}</button>
+        <button class="btn secondary" data-act="decide" data-ok="0">${t.disputedBy ? 'לא לאשר, והנקודות יוחזרו' : 'לא לאשר'}</button></div>`;
+      else a += `<div class="banner" role="status">${t.disputedBy ? esc(NAMES[t.disputedBy]) + ' ביקש/ה בדיקה נוספת: ' + esc(t.disputeNote) + '<br>' : t.appealed ? 'התבקשה בדיקה נוספת. ' : ''}ממתינה להחלטה של ${esc(who)}.</div>`;
+      a += gameBtn(t);
     } else if (t.status === 'declined') {
       a += `<div class="banner err">הבדיקה הסתיימה והמטלה לא אושרה.${t.note ? ' נימוק: ' + esc(t.note) : ''}</div>`;
+      a += gameBtn(t);
+      if (t.disputedAt && mine) a += `<button class="btn secondary" data-act="release" data-id="${t.id}">שחרור חזרה ללוח</button>`;
     } else {
-      a += `<div class="card"><span class="chip done"><span aria-hidden="true"><svg class="ico a-draw" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="draw" pathLength="1" d="m4 12.500 5.500 5.500L20 6.500"/></svg></span> אומתה</span><p class="muted" style="margin:8px 0 0">${t.pts} נקודות נוספו ל${parts(t).map((u) => esc(NAMES[u])).join(' ו')}.${t.note ? ' נימוק: ' + esc(t.note) : ''}</p></div>`;
+      a += `<div class="card"><span class="chip done"><span aria-hidden="true"><svg class="ico a-draw" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="draw" pathLength="1" d="m4 12.500 5.500 5.500L20 6.500"/></svg></span> אומתה</span><p class="muted" style="margin:8px 0 0">${t.pts} נקודות נוספו ל${parts(t).map((u) => esc(NAMES[u])).join(' ו')}.${t.note ? ' נימוק: ' + esc(t.note) : ''}</p></div>${disputeForm(t)}`;
+    }
+    if ((t.status === 'done' || t.status === 'declined') && t.photo && t.by === me) {
+      a += `<button class="btn secondary" data-act="delPhoto">מחיקת תמונת לפני</button>
+        <p class="muted" style="margin:6px 0 0">אפשר למחוק תמונה שהעליתם. הנקודות וההיסטוריה נשארות.</p>`;
     }
     return `
-      <button class="pill" data-act="go" data-to="board" style="margin-bottom:8px">→ חזרה ללוח</button>
+      <div class="hero-photo">${statusChip(t)}${photo(t.photo ? 'תמונת לפני' : t.human ? 'מטלה מתבנית: בלי תמונה' : 'תמונה לדוגמה: לפני', CAT[t.cat].icon, t.photo)}</div>
+      <p class="muted" style="margin:0">${kindLabel(t)} · רמה ${LEVEL[t.level]}</p>
       <h1 data-focus tabindex="-1">${esc(t.title)}</h1>
-      <div class="row wrap" style="margin:6px 0 10px">${statusChip(t)}<span class="pts">${offer(t)} נק׳</span></div>
+      <div class="card tint-butter row"><span class="tile" style="background:#fff" aria-hidden="true">${CAT[t.cat].icon}</span><div><strong style="font-size:1.25rem">${offer(t)} נק׳</strong><div class="muted">הנקודות נזקפות אחרי אימות תמונת האחרי</div></div></div>
       <div class="chips" style="margin-bottom:8px">${extras(t)}</div>
-      ${photo(t.photo ? 'תמונת לפני' : t.human ? 'מטלה מתבנית: בלי תמונה' : 'תמונה לדוגמה: לפני', CAT[t.cat].icon, t.photo)}
       <div class="card"><div class="muted">פורסמה על ידי ${esc(NAMES[t.by])}${t.claimer ? ' · נלקחה על ידי ' + esc(NAMES[t.claimer]) : ''}</div>
-        <div class="muted">${CAT[t.cat].name} · רמה ${LEVEL[t.level]}</div></div>
-      ${a}
-      ${tipsFor(t)}
-      ${notesBox(t)}`;
+        </div>
+      ${a.includes('class="sticky"') ? tipsFor(t) + notesBox(t) + a : a + tipsFor(t) + notesBox(t)}`;
   },
   complete() {
     const t = task(S.param), p = S.after || (S.after = { step: 'photo' });
@@ -604,23 +991,67 @@ const screens = {
       <div class="success"><div class="badge" style="background:var(--amber)" aria-hidden="true"><svg class="ico a-swing" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle class="fill" cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/></svg></div>
         <h1 data-focus tabindex="-1">ההגשה נשלחה לבדיקה</h1>
         <p class="muted">${esc(p.who)} יבדק/תבדוק את ההגשה ויכריע/תכריע. נעדכן אתכם.</p></div>
+      ${gameBtn(t)}
       <button class="btn" data-act="go" data-to="board">חזרה ללוח</button>`;
     if (p.step === 'rejected') return `
       <h1 data-focus tabindex="-1">ההגשה לא אושרה</h1>
       <div class="banner err" role="status">${esc(REASON)}</div>
       <button class="btn" data-act="after" data-id="${t.id}">הגשה מחדש</button>
-      <button class="btn secondary" data-act="appeal" data-id="${t.id}">בקשת בדיקה נוספת</button>`;
+      <button class="btn secondary" data-act="appeal" data-id="${t.id}">בקשת בדיקה נוספת</button>
+      ${gameBtn(t)}`;
     const split = parts(t).length > 1;
     return `
       <div class="success"><div class="badge" aria-hidden="true"><svg class="ico a-draw" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="draw" pathLength="1" d="m4 12.500 5.500 5.500L20 6.500"/></svg></div>
         <h1 data-focus tabindex="-1">המטלה אומתה</h1>
         <p class="muted">עבודה יפה, ${parts(t).map((u) => esc(NAMES[u])).join(' ו')}. הניקוד התעדכן.</p>
-        <div class="card"><div class="muted">הניקוד של ${esc(NAMES[t.claimer])}</div>
-          <div class="count" id="count" aria-live="polite">${p.from}</div>
-          <div class="muted">+${p.gain} נק׳${split ? ' (חלוקה שווה בין המשתתפים)' : ''}</div></div>
+        ${karmaRing(t.claimer, p, split)}
+        <div class="card compare"><div>${photo('תמונת לפני', CAT[t.cat].icon, t.photo)}<strong>לפני</strong></div><div>${photo('תמונת אחרי', CAMERA, p.url)}<strong>אחרי</strong></div></div>
         ${p.again ? '<div class="banner" role="status"><svg class="ico a-spin" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5"/></svg> נוצרה אוטומטית המטלה החוזרת הבאה, עם בדיקה אנושית.</div>' : ''}</div>
       <button class="btn" data-act="go" data-to="points">לראות את הניקוד</button>
       <button class="btn secondary" data-act="go" data-to="board">חזרה ללוח</button>`;
+  },
+  game() {
+    const t = task(S.param), m = t.match, a = rivalOf(t), b = t.claimer;
+    const back = `<button class="btn secondary" data-act="open" data-id="${t.id}">חזרה למטלה</button>`;
+    if (!m || (m.step !== 'reveal' && m.step !== 'result' && !PLAYABLE.includes(t.status))) return `<h1 data-focus tabindex="-1">אין משחק פעיל</h1>${back}`;
+    const score = `<p class="chip info" role="status">${esc(NAMES[a])} ${m.wins[a]} · ${esc(NAMES[b])} ${m.wins[b]}</p>`;
+    if (m.step === 'consent') return `
+      <h1 data-focus tabindex="-1">הכרעה במשחק</h1>
+      <p class="muted">${esc(t.title)}. שתי הדעות לגיטימיות, ואפשר להכריע בזריזות.</p>
+      <div class="card"><strong>הכללים</strong><ul class="muted" style="margin:6px 0 0;padding-inline-start:18px">
+        <li>אבן, נייר ומספריים, הטוב מ־3. תיקו לא נספר.</li>
+        <li>ניצחון של ${esc(NAMES[b])}: המטלה מאושרת ${t.status === 'needs_review' && t.disputedBy ? 'והנקודות נשארות' : 'והנקודות נזקפות'}.</li>
+        <li>ניצחון של ${esc(NAMES[a])}: השלמה קצרה וצילום חדש. ${t.status === 'needs_review' && t.disputedBy ? 'הנקודות חוזרות עד שהמטלה תאושר.' : 'אף נקודה לא יורדת.'}</li>
+        <li>משחק אחד לכל מטלה, והתוצאה סופית.</li></ul></div>
+      <p><strong>שני הצדדים צריכים להסכים</strong></p>
+      ${[a, b].map((u) => `<button class="sw" role="switch" aria-checked="${!!m.ok[u]}" data-act="consent" data-u="${u}"><span>ההסכמה של ${esc(NAMES[u])}</span><i></i></button>`).join('')}
+      <button class="btn" data-act="startMatch" ${m.ok[a] && m.ok[b] ? '' : 'disabled'}>מתחילים לשחק</button>
+      ${b === S.user && t.status === 'rejected' ? `<button class="btn secondary" data-act="appeal" data-id="${t.id}">במקום זה: בקשת בדיקה נוספת</button>` : ''}
+      ${back}`;
+    if (m.step === 'pick') return `
+      ${score}
+      <h1 data-focus tabindex="-1">התור של ${esc(NAMES[m.turn])}</h1>
+      <p class="muted">${m.turn === a ? 'בוחרים בלי שהצד השני מציץ.' : 'הבחירה של ' + esc(NAMES[a]) + ' כבר נעולה.'}</p>
+      <div class="moves" role="group" aria-label="בחירת מהלך">${Object.keys(MOVES).map((k) => `<button class="move" data-act="move" data-m="${k}">${MOVES[k].icon}<span>${MOVES[k].label}</span></button>`).join('')}</div>`;
+    if (m.step === 'locked' || m.step === 'locking') return `
+      <h1 data-focus tabindex="-1">הבחירה של ${esc(NAMES[a])} ננעלה</h1>
+      <p>עכשיו מעבירים את הטלפון אל ${esc(NAMES[b])}.</p>
+      ${m.commit && m.commit.hash ? `<p class="muted">טביעת אצבע של הבחירה: <span dir="ltr">${m.commit.hash.slice(0, 16)}…</span></p>` : ''}
+      <button class="btn" data-act="passPhone">${esc(NAMES[b])} כאן, אפשר להמשיך</button>`;
+    if (m.step === 'reveal') {
+      const l = m.last;
+      return `
+      ${score}
+      <h1 data-focus tabindex="-1">${l.winner ? 'הסיבוב של ' + esc(NAMES[l.winner]) : 'תיקו, הסיבוב לא נספר'}</h1>
+      <div class="card arena">${[a, b].map((u) => `<div class="hand"><strong>${esc(NAMES[u])}</strong>${MOVES[l[u]].icon}<span>${MOVES[l[u]].label}</span></div>`).join('')}</div>
+      <button class="btn" data-act="nextRound">${t.played ? 'לתוצאה הסופית' : 'לסיבוב הבא'}</button>`;
+    }
+    return `
+      <div class="success"><h1 data-focus tabindex="-1">${m.won ? 'המטלה אושרה' : 'נשארה השלמה קצרה'}</h1>
+        <p class="muted">הוכרע במשחק. ניצחונות: ${esc(NAMES[a])} ${m.wins[a]}, ${esc(NAMES[b])} ${m.wins[b]}.</p>
+        ${m.won ? `<div class="card tint-butter"><div class="muted">הניקוד של ${esc(NAMES[b])}</div><div class="count"><span dir="ltr">${m.from} → ${m.to}</span></div></div>`
+          : `<p>${esc(NAMES[b])} משלים/ה ומצלם/ת שוב. הנקודות שמורות למטלה.</p>`}</div>
+      ${back}`;
   },
   review() {
     const list = S.tasks.filter((t) => t.status === 'needs_review' && canDecide(t));
@@ -634,39 +1065,68 @@ const screens = {
     return `
       <h1 data-focus tabindex="-1">התראות</h1>
       ${vacationBanner()}
-      ${mine.length ? `<ul class="ledger">${mine.map((n) => `<li><span>${n.read ? '' : '<span class="chip info">חדש</span> '}${esc(n.text)}</span></li>`).join('')}</ul>
+      ${mine.length ? `<ul class="ledger">${mine.map((n) => `<li><button class="notelink" data-act="openNote" data-id="${n.id}"><span>${n.read ? '' : '<span class="chip info">חדש</span> '}${esc(n.text)}</span><span aria-hidden="true">‹</span></button></li>`).join('')}</ul>
         <button class="btn secondary" data-act="readAll">סימון הכול כנקרא</button>` : '<div class="empty card"><div class="big" aria-hidden="true"><svg class="ico a-swing" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M6 16V10a6 6 0 0 1 12 0v6l2 2H4z"/><path d="M10 21h4"/></svg></div><strong>אין התראות</strong></div>'}`;
   },
   points() {
+    const month = S.ledger.filter((l) => l.m === S.month);
     return `
       <h1 data-focus tabindex="-1">נקודות</h1>
-      <p class="muted">הניקוד של כולם בבית. אין כאן מי ש"מנצח", הכול כדי לחלוק את העבודה.</p>
-      ${IDS.map((k) => `<button class="card row mate-row" data-act="mate" data-u="${k}"><span class="avatar" aria-hidden="true">${NAMES[k][0]}</span>
-        <span class="grow"><strong>${esc(NAMES[k])}${k === S.user ? ' (אני)' : ''}</strong></span><span class="pts">${S.pts[k]} נק׳</span><span aria-hidden="true">‹</span></button>`).join('')}
+      <p class="muted">טבלת ${monthName(S.month)}. הנקודות תקפות עד סוף החודש.</p>
+      ${ranking(S.pts).map(({ id: k, rank }) => `<button class="card row" data-act="mate" data-u="${k}"><span class="avatar" aria-hidden="true">${face(k)}</span>
+        <span class="grow"><strong>${esc(NAMES[k])}${k === S.user ? ' (אני)' : ''}</strong><br><span>${levelOf(k).title}</span><br>${vchip(k) || `<span class="muted">מקום ${rank}</span>`}</span><span class="pts">${num(S.pts[k])} נק׳</span><span aria-hidden="true">‹</span></button>`).join('')}
+      <button class="btn secondary" data-act="endMonth">הדמיית סוף חודש</button>
       ${milestonesBox()}
-      <h2>יומן נקודות</h2>
-      <ul class="ledger">${S.ledger.map((l) => `<li><span>${esc(NAMES[l.who])} · ${esc(l.text)}</span><span class="pts">+${l.delta}</span></li>`).join('')}</ul>`;
+      <h2>יומן נקודות החודש</h2>
+      ${openingRows()}
+      ${month.length ? `<ul class="ledger">${month.map((l) => `<li><span>${esc(NAMES[l.who])} · ${esc(l.text)}</span><span class="pts">+${l.delta}</span></li>`).join('')}</ul>` : '<p class="muted">עוד לא נצברו נקודות החודש.</p>'}
+      <h2>חודשים קודמים</h2>
+      ${S.history.map((h) => { const o = h.given || outcome(h.pts, h.away); return `<details class="card"><summary><strong>${monthName(h.month)}</strong></summary>
+        <ul class="ledger">${ranking(h.pts).map(({ id, rank }) => `<li><span>${rank}. ${esc(NAMES[id])}${o.winners.includes(id) ? ' · בונוס לחודש שאחריו' : ''}${o.losers.includes(id) ? ' · גרעון לחודש שאחריו' : ''}</span><span class="pts">${num(h.pts[id])} נק׳</span></li>`).join('')}</ul></details>`; }).join('')}`;
   },
   mate() {
     const u = S.param, recent = S.activity.filter((a) => a.startsWith(NAMES[u] + ' ')).slice(0, 5);
     return `
-      <div class="card row"><div class="avatar" aria-hidden="true">${NAMES[u][0]}</div>
-        <div class="grow"><h1 data-focus tabindex="-1">${esc(NAMES[u])}</h1><div class="muted">הצטרפות לדירה: ${JOINED[u]}</div></div></div>
+      <div class="card row"><div class="avatar big" aria-hidden="true">${face(u)}</div>
+        <div class="grow"><h1 data-focus tabindex="-1">${esc(NAMES[u])}</h1><div class="muted">הצטרפות לדירה: ${JOINED[u]}</div>${vchip(u)}</div></div>
+      ${levelBox(u)}
       <h2>פעולות אחרונות</h2>
-      ${recent.length ? `<ul class="ledger">${recent.map((a) => `<li><span>${esc(a)}</span><span class="muted">${DATES[a] || 'היום'}</span></li>`).join('')}</ul>` : '<p class="muted">עוד אין פעולות להצגה.</p>'}
-      <button class="btn secondary" data-act="go" data-to="points">חזרה לנקודות</button>`;
+      ${recent.length ? `<div class="card"><ul class="ledger">${recent.map((a) => `<li><span>${esc(a)}</span><span class="muted">${DATES[a] || 'היום'}</span></li>`).join('')}</ul></div>` : '<p class="muted">עוד אין פעולות להצגה.</p>'}`;
   },
   profile() {
     return `
       <h1 data-focus tabindex="-1">פרופיל והגדרות</h1>
-      <div class="card row"><div class="avatar" aria-hidden="true">${NAMES[S.user][0]}</div>
-        <div class="grow"><strong>${esc(NAMES[S.user])}</strong><div class="muted">דירת הרצל 12</div></div></div>
+      <div class="card"><div class="row"><div class="avatar big" aria-hidden="true">${face(S.user)}</div>
+        <div class="grow"><strong>${esc(NAMES[S.user])}</strong><div class="muted">דירת הרצל 12</div></div></div>${photoButtons(S.user, 'תמונת פרופיל')}</div>
+      <section class="card" aria-labelledby="home-h"><div class="row"><div class="avatar big" aria-hidden="true">${PHOTOS.home ? photoImg('home') : 'ה'}</div>
+        <div class="grow"><h2 id="home-h" style="margin:0">דירת הרצל 12</h2><div class="muted">${IDS.length} שותפים</div></div></div>${photoButtons('home', 'תמונת הדירה')}</section>
       <h2>זמינות והתראות</h2>
-      <button class="sw" role="switch" aria-checked="${S.vacation[S.user]}" data-act="vacation"><span>מצב חופשה<br><span class="muted">בלי התראות, בדיקות והצעות חדשות</span></span><i></i></button>
+      <section class="card vbox" aria-labelledby="vac-h"><h2 id="vac-h" style="margin:0 0 6px"><svg class="ico a-swing" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M10.500 3.500a1.500 1.500 0 0 1 3 0V9l8 5v2l-8-2.500V18l2.500 2v1.500L12 20.500l-4 1V20l2.500-2v-4.500L2.500 16v-2l8-5z"/></svg> מצב חופשה</h2>
+        <p class="muted">${S.vacation[S.user] ? `אתם בחופשה עד ${fullDay(S.vacation[S.user])}. שאר השותפים רואים את זה.` : 'נוסעים לתקופה ארוכה? מטלות שלקחתם יחזרו ללוח, לא תקבלו התראות או בדיקות, והנקודות יישמרו.'}</p>
+        <label>${S.vacation[S.user] ? 'תאריך חזרה חדש' : 'בחופשה עד (כולל)'}<input type="date" id="vac-until" min="${isoIn(0)}" value="${S.vacation[S.user] || isoIn(14)}"></label>
+        <button class="btn" data-act="vacation">${S.vacation[S.user] ? 'עדכון התאריך' : 'הפעלת מצב חופשה'}</button>
+        ${S.vacation[S.user] ? '<button class="btn secondary" data-act="vacationEnd">חזרתי מהחופשה</button>' : ''}</section>
       <button class="sw" role="switch" aria-checked="${S.push[S.user]}" data-act="push"><span>התראות בדפדפן<br><span class="muted">בכל מכשיר בנפרד, בלי תוכן רגיש</span></span><i></i></button>
-      <h2>העדפות</h2>
-      <p class="muted">קטגוריה אהובה: מטלות ממנה יופיעו ראשונות.</p>
-      <div class="row wrap" role="group" aria-label="קטגוריה אהובה">${Object.keys(CAT).map((k) => `<button class="pill" data-act="pref" data-k="${k}" aria-pressed="${S.prefs[S.user] === k}">${CAT[k].name}</button>`).join('')}</div>
+      <h2><button class="drop" data-act="togglePrefs" aria-expanded="${S.prefsOpen}" aria-controls="prefs">העדפות מטלות<span aria-hidden="true">${S.prefsOpen ? '<svg class="ico a-bounce" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M12 4 3 20h18z"/></svg>' : '▼'}</span></button></h2>
+      <div id="prefs" ${S.prefsOpen ? '' : 'hidden'}>
+      <p class="muted">הבחירה היא אישית. מטלות מועדפות יופיעו ראשונות, ובקטגוריה שאתם לא משתתפים בה לא תקבלו הצעות והתראות. ההוספה והמחיקה של קטגוריות משותפות לכל הדירה.</p>
+      ${Object.keys(CAT).map((g) => {
+        const list = S.kinds.filter((k) => k.group === g);
+        return `<section class="card" aria-label="${CAT[g].name}"><div class="row"><span class="tile ${g}" aria-hidden="true">${CAT[g].icon}</span><strong class="grow">${CAT[g].name}</strong><span class="muted">${CAT[g].pts.join(' / ')} נק׳</span></div>
+          ${list.length ? list.map((k) => {
+            const out = IDS.filter((u) => prefOf(u, k.id) === 'skip');
+            return `<div class="kind"><div class="row between"><strong>${esc(k.name)}</strong><button class="btn small secondary" data-act="askKind" data-id="${k.id}" aria-label="מחיקת הקטגוריה ${esc(k.name)}">מחיקה</button></div>
+              ${S.delKind === k.id
+                ? `<p role="alert" style="margin-top:8px">למחוק את "${esc(k.name)}" לכל הדירה? מטלות קיימות והנקודות נשארות.</p><div class="row"><button class="btn small" data-act="delKind" data-id="${k.id}">כן, למחוק</button><button class="btn small secondary" data-act="cancelKind">ביטול</button></div>`
+                : `<div class="seg" role="group" aria-label="ההעדפה שלי: ${esc(k.name)}">${PREFS.map(([v, l]) => `<button class="pill" data-act="pref" data-k="${k.id}" data-v="${v}" aria-pressed="${prefOf(S.user, k.id) === v}">${l}</button>`).join('')}</div>`}
+              ${out.length ? `<p class="muted" style="margin:6px 0 0">${out.length === IDS.length ? 'אף אחד בדירה לא משתתף כרגע' : 'לא משתתפים: ' + out.map((u) => NAMES[u]).join(', ')}</p>` : ''}</div>`;
+          }).join('') : '<p class="muted" style="margin:8px 0 0">אין קטגוריות בקבוצה הזו.</p>'}</section>`;
+      }).join('')}
+      ${S.kindForm ? `<div class="card"><label for="kn">שם הקטגוריה</label><input id="kn" type="text" maxlength="30" placeholder="למשל: טיפול בחיות מחמד">
+        <label for="kg">לפי איזו טבלת ניקוד</label><select id="kg">${Object.keys(CAT).map((g) => `<option value="${g}">${CAT[g].name} (${CAT[g].pts.join(' / ')})</option>`).join('')}</select>
+        <button class="btn" data-act="saveKind">הוספה</button><button class="btn secondary" data-act="kindForm">ביטול</button></div>`
+        : '<button class="btn" data-act="kindForm">הוספת קטגוריה</button>'}
+      </div>
       <h2>הזמנת שותפים</h2>
       <div class="card"><div class="muted">קוד הזמנה</div><strong>HERTZL12</strong>
         <button class="btn secondary" data-act="invite">שליחת קישור לבית</button></div>
@@ -681,7 +1141,6 @@ const screens = {
   guide() {
     const ideas = ['איפה ארון החשמל', 'קוד לדלת הכניסה לבניין'].filter((i) => !S.tips.some((x) => x.title === i));
     return `
-      <button class="pill" data-act="go" data-to="profile" style="margin-bottom:8px">→ חזרה לפרופיל</button>
       <h1 data-focus tabindex="-1">מדריך הבית</h1>
       <p class="muted">מקום אחד לכל מה שטוב לדעת על הדירה. טיפ שמשויך לחדר מופיע גם בתוך מטלות של אותו חדר.</p>
       <p class="banner" role="note">לא שומרים כאן סיסמאות וקודי כניסה, כי כל השותפים רואים את המדריך.</p>
@@ -700,7 +1159,6 @@ const screens = {
   admin() {
     const done = S.tasks.filter((t) => t.status === 'done').length, appeals = S.tasks.filter((t) => t.appealed).length;
     return `
-      <button class="pill" data-act="go" data-to="profile" style="margin-bottom:8px">→ חזרה לפרופיל</button>
       <h1 data-focus tabindex="-1">מסך ניהול</h1>
       <p class="banner" role="note">נתוני דוגמה להדגמה בלבד. באפליקציה האמיתית המסך פתוח רק למזהים שהוגדרו כמפתחים.</p>
       <h2 style="margin-top:6px">מדדים</h2>
@@ -718,7 +1176,7 @@ const screens = {
   },
 };
 
-function canDecide(t) { return t.status === 'needs_review' && !parts(t).includes(S.user) && (t.reviewer ? t.reviewer === S.user : true) && !S.vacation[S.user]; }
+function canDecide(t) { return t.status === 'needs_review' && !parts(t).includes(S.user) && t.disputedBy !== S.user && (t.reviewer ? t.reviewer === S.user : true) && !S.vacation[S.user]; }
 function deniedHtml(kind) {
   return `
     <h1 data-focus tabindex="-1">אין הרשאה למצלמה</h1>
@@ -737,19 +1195,57 @@ function cameraHtml(kind) {
 }
 
 /* ---------- rendering ---------- */
+const CAMERA = '<svg class="ico a-wiggle" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13.500" r="3.500"/></svg>';
+const PAGE = { board: 'לוח מטלות', task: 'פרטי מטלה', new: 'מטלה חדשה', complete: 'אימות ביצוע', review: 'בדיקות', notes: 'התראות', points: 'נקודות', profile: 'פרופיל', mate: 'פרופיל שותף', admin: 'ניהול', guide: 'מדריך הבית', game: 'הכרעה במשחק' };
+const BACK = { task: 'board', complete: 'board', review: 'home', notes: 'home', admin: 'profile', guide: 'profile', game: 'board', mate: 'home' };
+function renderBar() {
+  const s = S.screen, me = S.user, unread = S.notes.filter((n) => n.to === me && !n.read).length;
+  $('#appbar').hidden = s === 'welcome' || s === 'join' || s === 'created';
+  $('#appbar').innerHTML = `
+    ${s !== 'home' ? '<button class="iconbtn" data-act="back" style="display:flex;align-items:center;width:auto;padding:0 12px;white-space:nowrap;font-weight:700"><span aria-hidden="true">→</span>&nbsp;חזרה</button>' : ''}
+    <div class="brand grow"><strong><span lang="en" dir="ltr">Domus</span></strong><span>${PAGE[s] || 'דירת הרצל 12'}</span></div>
+    <button class="ptspill" data-act="go" data-to="points" aria-label="הניקוד שלך: ${S.pts[me]} נקודות">${num(S.pts[me])} נק׳</button>
+    <button class="bell" data-act="go" data-to="notes" aria-label="התראות${unread ? ', ' + unread + ' חדשות' : ''}"><span aria-hidden="true"><svg class="ico a-swing" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M6 16V10a6 6 0 0 1 12 0v6l2 2H4z"/><path d="M10 21h4"/></svg></span>${unread ? `<b aria-hidden="true">${unread}</b>` : ''}</button>
+    <button class="iconbtn avatar" data-act="go" data-to="profile" aria-label="הפרופיל של ${NAMES[me]}">${face(me)}</button>`;
+}
+// Screens visited (kept in S, so a demo reset clears them): "back" returns to the previous one.
+function track() {
+  const s = { screen: S.screen, param: ['task', 'complete', 'game', 'mate'].includes(S.screen) ? String(S.param) : null };
+  if (S.here && !S.goingBack && (S.here.screen !== s.screen || S.here.param !== s.param)) (S.trail || (S.trail = [])).push(S.here);
+  S.here = s; S.goingBack = false;
+}
+function goBack() {
+  if (S.screen === 'new' && S.flow && S.flow.step !== 'start') { stopCamera(); S.flow = { step: 'start' }; S.toast = ''; return render(); }
+  const out = (x) => x === 'welcome' || x === 'join' || x === 'created';
+  const usable = (p) => {
+    if (out(p.screen) && !out(S.screen)) return false;
+    if (!p.param) return true;
+    if (p.screen === 'mate') return p.param !== S.user;
+    const t = task(p.param);
+    if (p.screen === 'game') return !!t && PLAYABLE.includes(t.status);
+    return !!t && (p.screen !== 'complete' || t.status === 'claimed' || t.status === 'rejected');
+  };
+  let p;
+  while ((p = (S.trail || []).pop()) && !usable(p));
+  if (!p) p = { screen: out(S.screen) ? 'welcome' : BACK[S.screen] || 'home', param: null };
+  S.goingBack = true;
+  go(p.screen, p.param);
+}
 let barsIntro = 0; // outside S, so a demo reset doesn't replay the dance
 function render(focus = true) {
+  track();
   $('#main').innerHTML = screens[S.screen]() + (S.toast ? `<div class="toast" role="status">${esc(S.toast)}</div>` : '');
   const bare = S.screen === 'welcome' || S.screen === 'join' || S.screen === 'created';
-  const cur = { home: 'home', board: 'board', task: 'board', new: 'new', complete: 'board', review: 'home', notes: 'home', points: 'points', profile: 'profile', admin: 'profile', guide: 'profile', mate: 'points' }[S.screen];
+  const cur = { home: 'home', board: 'board', task: 'board', new: 'new', complete: 'board', review: 'home', notes: 'home', points: 'points', profile: 'profile', admin: 'profile', guide: 'profile', game: 'board', mate: 'home' }[S.screen];
   $('#tabbar').hidden = bare;
-  $('#tabbar').innerHTML = [['home', '<svg class="ico a-bounce" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M5 10v10h14V10l-7-6z"/><path d="M3 11l9-8 9 8M10 20v-6h4v6"/></svg>', 'בית'], ['board', '<svg class="ico a-wiggle" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect class="fill" x="5" y="5" width="14" height="16" rx="3"/><path d="M9 3h6v4H9zM9 12h6M9 16h4"/></svg>', 'לוח מטלות'], ['new', '<svg class="ico a-spin" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>', 'מטלה חדשה', 'plus'], ['points', '<svg class="ico a-pulse" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="m12 3 2.700 5.600 6.100.8-4.500 4.200 1.100 6.100L12 16.800l-5.400 2.900 1.100-6.100-4.500-4.200 6.100-.8z"/></svg>', 'נקודות'], ['profile', '<svg class="ico a-bounce" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle class="fill" cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>', 'פרופיל']]
+  $('#tabbar').innerHTML = [['home', '<svg class="ico a-bounce" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M5 10v10h14V10l-7-6z"/><path d="M3 11l9-8 9 8M10 20v-6h4v6"/></svg>', 'בית'], ['board', '<svg class="ico a-wiggle" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect class="fill" x="5" y="5" width="14" height="16" rx="3"/><path d="M9 3h6v4H9zM9 12h6M9 16h4"/></svg>', 'לוח מטלות'], ['new', CAMERA, 'מטלה חדשה', 'plus'], ['points', '<svg class="ico a-pulse" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="m12 3 2.700 5.600 6.100.8-4.500 4.200 1.100 6.100L12 16.800l-5.400 2.900 1.100-6.100-4.500-4.200 6.100-.8z"/></svg>', 'נקודות'], ['profile', '<svg class="ico a-bounce" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle class="fill" cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>', 'פרופיל']]
     .map(([k, ic, l, c]) => `<button class="tab ${c || ''}" data-act="go" data-to="${k}" ${cur === k ? 'aria-current="page"' : ''}><span class="ic" aria-hidden="true">${ic}</span><span>${l}</span></button>`).join('');
-  // Starts when the tab bar first appears; the timeout matches the 1.4s icon animation.
+  renderBar();
+  // Starts when the bars first appear; the timeout matches the 1.4s icon animation.
   if (!bare && !barsIntro) barsIntro = setTimeout(() => document.body.classList.add('bars-still'), 1400);
   renderGuide();
   if (focus) { const h = $('[data-focus]'); if (h) h.focus({ preventScroll: true }); $('#main').scrollTop = 0; }
-  const c = $('#count'); if (c && S.after && S.after.animate) { S.after.animate = false; countUp(c, S.after.from, S.after.to); }
+  const c = $('#count'); if (c && S.after && S.after.animate) { S.after.animate = false; countUp(c, S.after.ring.from, S.after.ring.to); }
 }
 function go(to, param = null) {
   stopCamera();
@@ -757,10 +1253,24 @@ function go(to, param = null) {
   if (to !== 'complete') S.after = null;
   S.screen = to; S.param = param; S.toast = ''; render();
 }
+// The number and the ring are drawn from the same value on every frame, so they rise together.
 function countUp(el, from, to) {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = to; return; }
-  const t0 = performance.now();
-  const tick = (n) => { const p = Math.min(1, (n - t0) / 1100); el.textContent = Math.round(from + (to - from) * p); if (p < 1) requestAnimationFrame(tick); };
+  const start = ringState(from).i;
+  const draw = (v) => {
+    const s = ringState(v);
+    el.textContent = v;
+    $('#ringArc').setAttribute('stroke-dasharray', `${s.pct} 100`);
+    $('#ringGoal').textContent = s.goal; $('#ringNext').textContent = s.text;
+    if (s.i > start) $('#levelUp').hidden = false;
+  };
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return draw(to);
+  const t0 = performance.now() + 350;
+  const tick = (n) => {
+    if (!el.isConnected) return;
+    const p = Math.max(0, Math.min(1, (n - t0) / 1800)), eased = 1 - (1 - p) ** 3;
+    draw(Math.round(from + (to - from) * eased));
+    if (p < 1) requestAnimationFrame(tick);
+  };
   requestAnimationFrame(tick);
 }
 const SCENARIOS = [
@@ -773,7 +1283,9 @@ const SCENARIOS = [
   ['7. מצב חופשה והתראות', 'מאיה יוצאת לחופשה', 'g7'],
   ['8. מסך ניהול', 'מדדים, תקלות, בונוס ותקציב AI', 'g8'],
   ['9. מדריך הבית והערות', 'טיפ שמשויך לחדר מופיע במטלה, והערה קצרה על מטלה', 'g9'],
-  ['10. הישגים אישיים', 'איתי משלים מטלה ורואה את ההישג הראשון', 'g10'],
+  ['10. הכרעה במשחק', 'אבן, נייר ומספריים בין נועה לאיתי', 'g10'],
+  ['11. אבני דרך אישיות', 'איתי משלים מטלה ורואה את אבן הדרך הראשונה', 'g11'],
+  ['12. תחרות חודשית', 'טבלת החודש, סוף חודש, בונוס, גרעון וחודשים קודמים', 'g12'],
 ];
 function renderGuide() {
   $('#steps').innerHTML = SCENARIOS.map(([t, d, k]) => `<li><strong>${t}</strong><div class="muted">${d}</div>
@@ -782,12 +1294,16 @@ function renderGuide() {
 function say(msg) { S.toast = msg; }
 function say2(m) { S.toast = m; render(false); setTimeout(() => { S.toast = ''; render(false); }, 2200); }
 
+// On a phone the demo guide sits below the app, so picking a scenario scrolls back up to it.
+document.addEventListener('click', (e) => { if (e.target.closest('.guide [data-act]') && matchMedia('(max-width:600px)').matches) $('#phone').scrollIntoView(); });
+
 /* ---------- actions ---------- */
 document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-act]'); if (!el) return;
   const d = el.dataset, me = S.user;
   switch (d.act) {
     case 'go': return go(d.to);
+    case 'back': return goBack();
     case 'mate': return d.u === me ? go('profile') : go('mate', d.u);
     case 'step': S.flow = { step: d.to }; return render();
     case 'open': return go('task', d.id);
@@ -801,58 +1317,108 @@ document.addEventListener('click', (e) => {
     case 'cancelCam': stopCamera(); if (d.kind === 'after') S.after = { step: 'photo' }; else S.flow = { step: 'photo' }; return render();
     case 'level': if (el.getAttribute('aria-disabled') === 'true') return; S.flow.level = Number(d.l); return render(false);
     case 'template': {
-      const tp = TEMPLATES[d.i], t = createTask({ id: S.nextId, title: tp.title, cat: tp.cat, level: tp.level, by: me, human: true });
+      const tp = TEMPLATES[d.i], t = createTask({ id: S.nextId, title: tp.title, kind: tp.kind, cat: tp.cat, level: tp.level, by: me, human: true });
       S.flow = null; S.screen = 'task'; S.param = t.id; say('המטלה פורסמה מתבנית'); return render();
     }
     case 'publish': {
       const f = S.flow, sug = f.sug, title = (f.title || '').trim() || sug.title;
-      const t = createTask({ id: S.nextId, title, cat: sug.cat, level: f.level, by: me, recur: f.recur, dueDays: f.due, photo: f.photo && f.photo.url, flagship: !flagship() && title === FLAGSHIP, area: !flagship() && title === FLAGSHIP ? 'אמבטיה' : '' });
+      const t = createTask({ id: S.nextId, title, kind: sug.kind, cat: sug.cat, level: f.level, by: me, recur: f.recur, dueDays: f.due, photo: f.photo && f.photo.url, flagship: !flagship() && title === FLAGSHIP, area: !flagship() && title === FLAGSHIP ? 'אמבטיה' : '' });
       S.flow = null; S.screen = 'task'; S.param = t.id; say('המטלה פורסמה בלוח'); return render();
     }
-    case 'vote': { const t = task(S.param); t.votes[me] = Number(d.v); notify([t.by], `${NAMES[me]} הצביע/ה על הניקוד של "${t.title}"`); say('ההצבעה נשמרה'); return render(false); }
+    case 'vote': { const t = task(S.param); t.votes[me] = Number(d.v); notify([t.by], `${NAMES[me]} הצביע/ה על הניקוד של "${t.title}"`, t.id); say('ההצבעה נשמרה'); return render(false); }
     case 'wait': { const t = task(S.param); t.waitDays += 3; say('עברו עוד 3 ימים בלי לקיחה'); return render(false); }
     case 'claim': {
       const t = task(d.id); t.pts = offerParts(t).pts; t.status = 'claimed'; t.claimer = me;
-      S.activity.unshift(`${NAMES[me]} לקח/ה את "${t.title}"`); notify([t.by], `${NAMES[me]} לקח/ה את "${t.title}"`);
+      S.activity.unshift(`${NAMES[me]} לקח/ה את "${t.title}"`); if (t.by !== me) notify([t.by], `${NAMES[me]} לקח/ה את המטלה שפרסמת: "${t.title}"`, t.id);
       say(`המטלה ננעלה על ${t.pts} נק׳`); return render(false);
     }
-    case 'release': { const t = task(d.id); Object.assign(t, { status: 'open', claimer: null, helpers: [], votes: {}, waitDays: 0 }); say('המטלה חזרה ללוח'); return render(false); }
-    case 'helper': { const t = task(S.param); t.helpers.push(d.u); notify([d.u], `${NAMES[me]} הוסיף/ה אותך לביצוע "${t.title}"`); return render(false); }
+    case 'release': { const t = task(d.id); Object.assign(t, { status: 'open', claimer: null, helpers: [], votes: {}, waitDays: 0, played: false, match: null, appellant: null }); say('המטלה חזרה ללוח'); return render(false); }
+    case 'helper': { const t = task(S.param); t.helpers.push(d.u); notify([d.u], `${NAMES[me]} הוסיף/ה אותך לביצוע "${t.title}"`, t.id); return render(false); }
     case 'unhelper': { const t = task(S.param); t.helpers = t.helpers.filter((u) => u !== d.u); return render(false); }
-    case 'swap': { const t = task(d.id); notify([t.claimer], `${NAMES[me]} הציע/ה החלפה במטלה "${t.title}"`); say('הצעת ההחלפה נשלחה. שני הצדדים צריכים להסכים'); return render(false); }
+    case 'swap': { const t = task(d.id); notify([t.claimer], `${NAMES[me]} הציע/ה החלפה במטלה "${t.title}"`, t.id); say('הצעת ההחלפה נשלחה. שני הצדדים צריכים להסכים'); return render(false); }
     case 'after': return go('complete', d.id);
     case 'forceReject': S.forceReject = !S.forceReject; return render(false);
     case 'submitAfter': return verifyAfter(null);
     case 'appeal': {
-      const t = task(d.id || S.param); t.appealed = true; t.status = 'needs_review'; t.reviewer = pickReviewer(t, true);
+      const t = task(d.id || S.param); t.appealed = true; t.match = null; t.status = 'needs_review'; t.reviewer = pickReviewer(t, true);
       const who = t.reviewer || 'null';
-      if (t.reviewer) notify([t.reviewer], `בדיקה נוספת של "${t.title}" ממתינה להחלטה שלך`);
+      if (t.reviewer) notify([t.reviewer], `בדיקה נוספת של "${t.title}" ממתינה להחלטה שלך`, t.id);
       S.activity.unshift(`התבקשה בדיקה נוספת של "${t.title}"`);
       S.screen = 'task'; S.param = t.id; S.after = null; say(t.reviewer ? `ביקשתם בדיקה נוספת. ${NAMES[t.reviewer]} תכריע` : 'ביקשתם בדיקה נוספת. שותף אחר יכריע'); return render();
     }
+    case 'dispute': {
+      const t = task(d.id), why = $('#dp' + t.id).value.trim();
+      if (!why) return $('#dp' + t.id).focus();
+      if (!canDispute(t)) return;
+      t.reviewer = disputeDecider(t); t.disputedBy = me; t.appellant = me; t.match = null; t.disputedAt = true; t.disputeNote = why.slice(0, 200); t.appealed = true; t.note = ''; t.status = 'needs_review';
+      notify([t.reviewer], `בדיקה נוספת של "${t.title}" ממתינה להחלטה שלך`, t.id);
+      notify(parts(t), `${NAMES[me]} ערער/ה על הביצוע שלך במטלה "${t.title}"`, t.id);
+      S.activity.unshift(`התבקשה בדיקה נוספת של "${t.title}"`);
+      go('task', t.id); say(`נשלח לבדיקה. ההחלטה אצל ${NAMES[t.reviewer]}`); return render(false);
+    }
+    case 'game': { const t = task(d.id); if (!t.match) t.match = newMatch(t); return go('game', t.id); }
+    case 'consent': { const m = task(S.param).match; m.ok[d.u] = !m.ok[d.u]; return render(false); }
+    case 'startMatch': task(S.param).match.step = 'pick'; return render();
+    case 'move': return void pickMove(task(S.param), d.m);
+    case 'passPhone': { const t = task(S.param); t.match.turn = t.claimer; t.match.step = 'pick'; return render(); }
+    case 'nextRound': { const t = task(S.param), m = t.match; if (t.played) m.step = 'result'; else { m.turn = rivalOf(t); m.step = 'pick'; } return render(); }
+    case 'g10': { S = fresh(); const f = ensureFlagship('claimed'); f.status = 'rejected'; S.user = 'itai'; return go('task', f.id); }
     case 'decide': {
       const t = task(S.param); t.note = ($('#rn') ? $('#rn').value : '').trim();
-      if (d.ok === '1') { award(t); say('ההחלטה נשמרה והנקודות הועברו'); } else { t.status = 'declined'; say('ההחלטה נשמרה'); }
-      notify(parts(t), `ההחלטה על "${t.title}" נשמרה`); S.rnote = ''; return render(false);
+      if (t.disputedBy) {
+        // The points were credited at completion: approving keeps them, rejecting takes them back.
+        t.disputedBy = null;
+        if (d.ok === '1') { t.status = 'done'; say('ההחלטה נשמרה. הנקודות נשארות'); }
+        else {
+          reversePoints(t); t.status = 'declined'; say('ההחלטה נשמרה. הנקודות הוחזרו');
+        }
+      }
+      else if (d.ok === '1') { award(t); say('ההחלטה נשמרה והנקודות הועברו'); } else { t.status = 'declined'; say('ההחלטה נשמרה'); }
+      notify(parts(t), `ההחלטה על "${t.title}" נשמרה`, t.id); S.rnote = ''; return render(false);
     }
+    case 'delPhoto': { task(S.param).photo = null; say('התמונה נמחקה'); return render(false); }
+    case 'endMonth': closeMonth(); say(`התחיל חודש ${monthName(S.month)}`); return render();
+    case 'openNote': { const n = S.notes.find((x) => x.id === Number(d.id) && x.to === me); if (!n) return; n.read = true; return task(n.tid) ? go('task', n.tid) : render(false); }
     case 'readAll': S.notes.forEach((n) => { if (n.to === me) n.read = true; }); return render(false);
-    case 'vacation': S.vacation[me] = !S.vacation[me]; return render(false);
+    case 'vacation': {
+      const until = $('#vac-until').value;
+      if (!until || until < isoIn(0)) { say('יש לבחור תאריך מהיום והלאה'); return render(false); }
+      startVacation(me, until); say('מצב חופשה הופעל. מטלות שלקחתם חזרו ללוח'); return render(false);
+    }
+    case 'vacationEnd': endVacation(me); say('ברוכים השבים!'); return render(false);
     case 'push': S.push[me] = !S.push[me]; say(S.push[me] ? 'התראות בדפדפן הופעלו במכשיר הזה' : 'התראות בדפדפן כבויות'); return render(false);
-    case 'pref': S.prefs[me] = S.prefs[me] === d.k ? null : d.k; return render(false);
+    case 'pref': S.prefs[me][d.k] = d.v; render(false); return $(`[data-act="pref"][data-k="${d.k}"][data-v="${d.v}"]`).focus({ preventScroll: true });
+    case 'askKind': S.delKind = d.id; return render(false);
+    case 'cancelKind': S.delKind = null; return render(false);
+    case 'delKind': {
+      const k = kindById(d.id); S.tasks.forEach((t) => { if (t.kind === k.id) t.kindName = k.name; });
+      S.kinds = S.kinds.filter((x) => x !== k); IDS.forEach((u) => delete S.prefs[u][k.id]); S.delKind = null;
+      S.activity.unshift(`${NAMES[me]} מחק/ה את הקטגוריה "${k.name}"`); say('הקטגוריה נמחקה'); return render(false);
+    }
+    case 'togglePrefs': S.prefsOpen = !S.prefsOpen; render(false); return $('.drop').focus({ preventScroll: true });
+    case 'kindForm': S.kindForm = !S.kindForm; return render(false);
+    case 'saveKind': {
+      const name = $('#kn').value.trim();
+      if (!name || S.kinds.some((k) => k.name === name)) { const g = $('#kg').value; say(name ? 'קטגוריה בשם הזה כבר קיימת' : 'צריך שם לקטגוריה'); render(false); $('#kn').value = name; $('#kg').value = g; return $('#kn').focus(); }
+      S.kinds.push({ id: 'custom' + S.nextKind++, name, group: $('#kg').value }); S.kindForm = false;
+      S.activity.unshift(`${NAMES[me]} הוסיף/ה את הקטגוריה "${name}"`); say('הקטגוריה נוספה'); return render(false);
+    }
     case 'invite': say('קישור ההצטרפות לדירת הרצל 12 מוכן לשליחה (הדגמה)'); return render(false);
     case 'bonus': S.admin.bonus = !S.admin.bonus; return render(false);
     case 'incident': S.admin.incidents.find((i) => i.id === Number(d.id)).open = false; return render(false);
-    case 'reset': S = fresh(); return render();
+    case 'reset': S = fresh(); IDS.concat('home').forEach((k) => delete PHOTOS[k]); return render();
+    case 'removePhoto': delete PHOTOS[d.k]; say2('התמונה הוסרה'); return $(`[data-avatar="${d.k}"]`)?.focus({ preventScroll: true });
     case 'g1': S = fresh(); return render();
     case 'g2': S.user = 'noa'; S.flow = { step: 'start' }; return go('new');
     case 'g3': { const f = ensureFlagship('open'); S.user = 'itai'; return go('task', f.id); }
     case 'g4': { const f = ensureFlagship('claimed'); S.user = 'itai'; if (!f.helpers.length) f.helpers.push('maya'); return go('task', f.id); }
     case 'g5': { const f = ensureFlagship('claimed'); f.helpers = []; S.user = 'itai'; S.forceReject = true; return go('complete', f.id); }
     case 'g6': S.user = 'noa'; S.flow = { step: 'denied' }; S.screen = 'new'; S.param = null; return render();
-    case 'g7': S.user = 'maya'; S.vacation.maya = true; return go('profile');
+    case 'g7': S.user = 'maya'; startVacation('maya', isoIn(14)); return go('profile');
     case 'g8': S.user = 'noa'; return go('admin');
-    case 'g10': { const f = ensureFlagship('claimed'); S.user = 'itai'; S.ledger = S.ledger.filter((l) => l.who !== 'itai'); return go('complete', f.id); }
+    case 'g11': { const f = ensureFlagship('claimed'); S.user = 'itai'; S.ledger = S.ledger.filter((l) => l.who !== 'itai'); return go('complete', f.id); }
     case 'g9': { const f = ensureFlagship('open'); S.user = 'itai'; return go('task', f.id); }
+    case 'g12': S = fresh(); return go('points');
     case 'addNote': {
       const t = task(S.param), v = ($('#cn') ? $('#cn').value : '').trim();
       if (!v) { say('הערה ריקה לא נשמרת'); return render(false); }
@@ -874,11 +1440,28 @@ document.addEventListener('input', (e) => { if (e.target.id === 'ttl' && S.flow)
 document.addEventListener('change', (e) => {
   if (e.target.id === 'rec' && S.flow) S.flow.recur = Number(e.target.value);
   if (e.target.id === 'due' && S.flow) S.flow.due = Number(e.target.value);
+  if (e.target.id === 'kind' && S.flow) { S.flow.kind = e.target.value; render(false); $('#kind').focus({ preventScroll: true }); }
+  const avatar = e.target.dataset && e.target.dataset.avatar;
+  if (avatar) { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) setPhoto(avatar, f); return; }
   const kind = e.target.dataset && e.target.dataset.file;
   if (!kind) return;
   const file = e.target.files && e.target.files[0]; e.target.value = '';
   if (file) chosen(file, kind);
 });
+
+/* ---------- profile pictures ---------- */
+// Cropped to a centred square and shrunk, so a large gallery photo stays light.
+async function setPhoto(k, file) {
+  const bmp = await createImageBitmap(file).catch(() => null);
+  if (!bmp) return say2('אי אפשר לקרוא את הקובץ. נסו תמונה מסוג JPG או PNG.');
+  const side = Math.min(bmp.width, bmp.height), c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 256, 256);
+  x.drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, 256, 256);
+  PHOTOS[k] = c.toDataURL('image/jpeg', 0.85);
+  say2('התמונה נשמרה');
+  $(`[data-avatar="${k}"]`)?.focus({ preventScroll: true });
+}
 
 /* ---------- photos: camera, gallery, demo "AI" ---------- */
 let stream = null;
@@ -928,14 +1511,15 @@ function verifyAfter(url) {
   setTimeout(() => {
     if (S.screen !== 'complete' || !S.after) return;
     const t = task(S.param);
+    tellDone(t);
     if (t.human) {
       t.status = 'needs_review'; t.reviewer = pickReviewer(t, false);
-      if (t.reviewer) notify([t.reviewer], `"${t.title}" ממתינה לבדיקה שלך`);
+      if (t.reviewer) notify([t.reviewer], `"${t.title}" ממתינה לבדיקה שלך`, t.id);
       S.after = { step: 'review', who: t.reviewer ? NAMES[t.reviewer] : 'שותף אחר' }; return render();
     }
     if (S.forceReject) { t.status = 'rejected'; S.forceReject = false; S.after = { step: 'rejected' }; return render(); }
     const from = S.pts[t.claimer], again = award(t);
-    S.after = { step: 'success', from, to: S.pts[t.claimer], gain: S.pts[t.claimer] - from, again, animate: true }; render();
+    S.after = { step: 'success', url, from, to: S.pts[t.claimer], gain: S.pts[t.claimer] - from, again, animate: true }; render();
   }, 1800);
 }
 render();
