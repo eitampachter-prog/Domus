@@ -3,6 +3,8 @@ import { Empty, TaskCard } from '../../components.js';
 
 export const dynamic = 'force-dynamic';
 
+export const metadata = { title: 'בדיקות ממתינות' };
+
 export default async function Review() {
   const { data } = await api('/review');
   const appeals = data.tasks.filter(t => t.appealed);

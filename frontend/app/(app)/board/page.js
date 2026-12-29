@@ -9,6 +9,8 @@ import { Art } from '../../brand.js';
 
 export const dynamic = 'force-dynamic';
 
+export const metadata = { title: 'לוח מטלות' };
+
 export default async function Board({ searchParams }) {
   const params = await searchParams;
   const [{ data: profile }, pilot, all, { data }] = await Promise.all([api('/me'), api('/pilot'), api('/tasks?status=claimed'), api('/tasks')]);
@@ -48,6 +50,7 @@ export default async function Board({ searchParams }) {
       {narrowed && (
         <p>{shown.length === 1 ? 'נמצאה מטלה אחת · ' : shown.length > 1 ? `נמצאו ${shown.length} מטלות · ` : ''}<Link href={boardHref({ status })}>ניקוי הסינון</Link></p>
       )}
+      {shown.length > 0 && <h2 className="sr">המטלות בלוח</h2>}
       {shown.length ? <ul className="cards">{shown.map((t) => <TaskCard key={t.id} task={t} />)}</ul> : narrowed ? (
         <Empty title="אין מטלות שמתאימות לסינון">
           <p>אפשר לבחור סוג או אזור אחר, או לנקות את הסינון.</p>

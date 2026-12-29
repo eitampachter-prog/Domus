@@ -10,6 +10,8 @@ import { features } from '../../../lib/features.js';
 
 export const dynamic = 'force-dynamic';
 
+export const metadata = { title: 'פרופיל והגדרות הבית' };
+
 export default async function Settings({ searchParams }) {
   const pilot=await api('/pilot');
   const me = await requireMe();
@@ -50,7 +52,13 @@ export default async function Settings({ searchParams }) {
         </ul>
         <p>קוד הזמנה לשותפים חדשים: <strong className="code" dir="ltr">{data.household.invite_code}</strong></p>
         {invites && <InviteLink code={data.household.invite_code} />}
-        {me.is_admin && <form action={rotateCode}><button className="soft">החלפת קוד ההזמנה</button></form>}
+        {me.is_admin && <details className="confirm">
+          <summary>החלפת קוד ההזמנה</summary>
+          <form action={rotateCode}>
+            <p>הקוד הנוכחי והקישורים שכבר שלחתם יפסיקו לעבוד.</p>
+            <button className="soft">כן, להחליף את הקוד</button>
+          </form>
+        </details>}
       </section>
       <section aria-labelledby="pts" className="box row amber">
         <div><h2 id="pts">יתרת הנקודות שלי</h2><p className="total">{balance} נק׳</p></div>

@@ -18,7 +18,7 @@ export default function InviteLink({code}){
   }
   return <div>
     <button type="button" className="wide" onClick={send}>שליחת קישור לבית</button>
-    <p><a className="touch-link" target="_blank" rel="noreferrer" href="#" onClick={e=>{e.currentTarget.href='https://wa.me/?text='+encodeURIComponent(text+' '+location.origin+'/invite/'+code);}}>שליחה בוואטסאפ</a></p>
+    <p><a className="touch-link" target="_blank" rel="noreferrer" href="#" onClick={e=>{e.currentTarget.href='https://wa.me/?text='+encodeURIComponent(text+' '+location.origin+'/invite/'+code);}}>שליחה בוואטסאפ (נפתח בלשונית חדשה)</a></p>
     <p role="status">{msg}</p>
     {link&&<p className="code" dir="ltr">{link}</p>}
   </div>;

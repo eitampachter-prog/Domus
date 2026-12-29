@@ -10,6 +10,10 @@ export const dynamic = 'force-dynamic';
 
 const MINE = ['claimed', 'rejected', 'pending_verification', 'needs_review'];
 
+const names = (list) => list.map((m) => m.name).join(', ');
+
+export const metadata = { title: 'בית' };
+
 export default async function Dashboard({ searchParams }) {
   const me = await requireMe();
   const { msg } = await searchParams;
@@ -21,7 +25,7 @@ export default async function Dashboard({ searchParams }) {
   const house = tasks.filter((t) => !mine.includes(t) && !['completed', 'cancelled'].includes(t.status))
     .sort((a,b)=>(data.preferences?.[b.category]??0)-(data.preferences?.[a.category]??0)).slice(0,5);
   const total = data.members.reduce((sum, m) => sum + m.balance, 0);
-  const share = total > 0 ? Math.max(0, Math.round((balance / total) * 100)) : 0;
+  const share = total > 0 ? Math.min(100, Math.max(0, Math.round((balance / total) * 100))) : 0;
   const count = (status) => tasks.filter((t) => t.status === status).length;
 
   return (
@@ -49,8 +53,8 @@ export default async function Dashboard({ searchParams }) {
       </details>}
       <section aria-labelledby="bal" className="box tint-butter">
         <div className="row">
-          <h2 id="bal">הנקודות שלי</h2>
-          <p className="total">{balance} נק׳</p>
+          <h2 id="bal">הנקודות שלי החודש</h2>
+          <p className="total"><bdi dir="ltr">{balance}</bdi> נק׳</p>
         </div>
         <div className="share" aria-hidden="true"><span style={{ width: `${share}%` }} /></div>
         <div className="row">
@@ -59,16 +63,19 @@ export default async function Dashboard({ searchParams }) {
         </div>
       </section>
       <section aria-labelledby="mates" className="box">
-        <h2 id="mates">השותפים בדירה</h2>
-        <ul className="mates">
+        <h2 id="mates">טבלת החודש</h2>
+        <ol className="mates">
           {data.members.map((m) => (
             <li key={m.id} className={m.id === me.id ? 'me' : undefined}>
               <span className="av" aria-hidden="true">{m.name.slice(0, 1)}</span>
               <span>{m.name}{m.id === me.id ? ' (אני)' : ''}</span>
-              <span className="points">{m.balance} נק׳</span>
+              <span className="points"><bdi dir="ltr">{m.balance}</bdi> נק׳</span>
+              <small>{m.rank === 1 && <Icon name="medal" />} מקום {m.rank}</small>
             </li>
           ))}
-        </ul>
+        </ol>
+        <p className="hint">בסוף החודש הנקודות מתאפסות. המקום הראשון מתחיל את החודש הבא עם {data.stakes.bonus} נקודות בונוס, והמקום האחרון בגרעון של {data.stakes.penalty} נקודות.</p>
+        {data.lastMonth && <p className="notice">בחודש שעבר: מקום ראשון ל{names(data.lastMonth.winners)} (+{data.stakes.bonus}){data.lastMonth.losers.length > 0 && <>, מקום אחרון ל{names(data.lastMonth.losers)} (<bdi dir="ltr">−{data.stakes.penalty}</bdi>)</>}.</p>}
       </section>
       {data.toReview > 0 && (
         <p className="notice"><Icon name="search" /> {data.toReview} מטלות מחכות לבדיקה שלך. <Link href="/review">לבדיקה</Link></p>

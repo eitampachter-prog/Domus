@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { ONBOARDING } from '../art.js';
 import { Art, Brand } from '../brand.js';
 
+export const metadata = { title: 'ברוכים הבאים' };
+
 export default function Welcome() {
   return (
     <main id="main" className="center">

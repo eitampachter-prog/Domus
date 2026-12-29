@@ -102,6 +102,26 @@ test('publishing: points come from the table; the suggestion can move one level 
   assert.equal((await call('ann', 'POST', '/api/tasks', { title: 'x', category: 'cleaning', complexity: 'low' })).status, 400);
 });
 
+test('photo descriptions reach the household and never stand in for the AI estimate', async () => {
+  const id = await newTask('ann', { photoAlt: '  כיור מלא בכלים ' + 'א'.repeat(300) });
+  let t = (await call('cal', 'GET', `/api/tasks/${id}`)).body.task;
+  assert.match(t.before_alt, /^כיור מלא בכלים/);
+  assert.equal(t.before_alt.length, 200);
+  assert.equal(t.after_alt, null);
+  assert.equal(t.status, 'open');
+  await call('ben', 'POST', `/api/tasks/${id}/claim`);
+  // A blurry photo is described too, but goes back to its uploader unattached.
+  const blurry = await photoFor('ben', jpeg(100));
+  assert.equal((await call('ben', 'POST', `/api/tasks/${id}/submit`, { photoId: blurry, photoAlt: 'מטושטש' })).body.verdict, 'retake');
+  const publish = await call('ben', 'POST', '/api/tasks', { title: 'x', category: 'cleaning', complexity: 'low', photoId: blurry });
+  assert.equal(publish.body.error, 'analysis_required');
+  const done = await call('ben', 'POST', `/api/tasks/${id}/submit`, { photoId: await photoFor('ben'), photoAlt: 'כיור ריק' });
+  assert.equal(done.body.task.after_alt, 'כיור ריק');
+  // The description is optional.
+  t = (await call('ann', 'GET', `/api/tasks/${await newTask('ann')}`)).body.task;
+  assert.equal(t.before_alt, null);
+});
+
 test('a photo that skipped the AI estimate cannot be published, so points cannot be inflated', async () => {
   const photoId = await photoFor('ann');
   const r = await call('ann', 'POST', '/api/tasks', { title: 'x', category: 'maintenance', complexity: 'high', photoId });
@@ -332,7 +352,7 @@ test('dashboard, ledger, and activity reflect what happened', async () => {
   assert.ok(act.members.find((m) => m.completed >= 1));
   const ledger = (await call('ben', 'GET', '/api/ledger')).body;
   assert.ok(ledger.entries.length >= 2);
-  assert.equal(ledger.balance, ledger.opening + ledger.entries.reduce((s, e) => s + e.points, 0));
+  assert.equal(ledger.balance, ledger.opening + ledger.carry + ledger.entries.reduce((s, e) => s + e.points, 0));
   const ach = (await call('ben', 'GET', '/api/achievements')).body;
   assert.ok(Number.isInteger(ach.count) && ach.count >= 0);
   assert.ok(Array.isArray(ach.earned));
@@ -664,4 +684,52 @@ test('concurrent submissions cannot assign the same after photo to two tasks', a
   const results = await Promise.all(ids.map((id) => call('ben', 'POST', `/api/tasks/${id}/submit`, { photoId })));
   assert.deepEqual(results.map(({ status }) => status).sort(), [200, 400]);
   assert.equal(results.find(({ status }) => status === 400).body.error, 'photo_used');
+});
+
+test('a chore can be published without a photo and is checked by a person', async () => {
+  const publish = (who, body) => call(who, 'POST', '/api/tasks', body);
+  assert.equal((await publish('ann', { title: '', category: 'shopping', complexity: 'medium', noPhoto: true })).status, 400);
+  assert.equal((await publish('ann', { title: 'קניות', category: 'nope', complexity: 'medium', noPhoto: true })).status, 400);
+  assert.equal((await publish('lonely', { title: 'קניות', category: 'shopping', complexity: 'medium', noPhoto: true })).status, 403);
+
+  const title = `קניות ללא תמונה ${run}`;
+  const made = await publish('ann', { title, category: 'shopping', complexity: 'high', noPhoto: true });
+  assert.equal(made.status, 201);
+  const path = `/api/tasks/${made.body.id}`;
+  const task = (await call('ben', 'GET', path)).body.task;
+  assert.equal(task.before_photo_id, null);
+  assert.equal(task.points, 25);
+  // The same title is flagged unless the member confirms it, and a second no-photo chore does not collide on photos.
+  assert.equal((await publish('ann', { title, category: 'shopping', complexity: 'high', noPhoto: true })).status, 409);
+  assert.equal((await publish('ann', { title, category: 'shopping', complexity: 'high', noPhoto: true, confirmDuplicate: made.body.id })).status, 201);
+
+  assert.equal((await call('ben', 'POST', path + '/claim')).status, 200);
+  const submitted = await call('ben', 'POST', path + '/submit', { photoId: await photoFor('ben') });
+  assert.equal(submitted.status, 200);
+  assert.equal(submitted.body.verdict, 'uncertain');
+  assert.equal(submitted.body.task.status, 'needs_review');
+  const before = await balanceOf('ben');
+  assert.equal((await call('ben', 'POST', path + '/review', { decision: 'approve' })).status, 409);
+  assert.equal((await call('ann', 'POST', path + '/review', { decision: 'approve' })).status, 200);
+  assert.equal(await balanceOf('ben'), before + 25);
+});
+
+test('last month decides who starts this month ahead and who starts in deficit', async () => {
+  assert.equal((await call('mo', 'POST', '/api/households', { name: 'חודשי', memberName: 'מו' })).status, 201);
+  const invite = (await call('mo', 'GET', '/api/household')).body.household.invite_code;
+  assert.equal((await call('li', 'POST', '/api/households/join', { code: invite, member: 'new', name: 'לי' })).status, 200);
+  const id = await newTask('mo');
+  assert.equal((await call('li', 'POST', `/api/tasks/${id}/claim`)).status, 200);
+  const [{ household_id: home, claimed_by: li, points }] = await sql`SELECT household_id, claimed_by, points FROM tasks WHERE id = ${id}`;
+  // The chore was credited last month, and both members were already there.
+  await sql`UPDATE members SET created_at = now() - interval '70 days' WHERE household_id = ${home}`;
+  await sql`UPDATE tasks SET status = 'completed' WHERE id = ${id}`;
+  await sql`INSERT INTO points_ledger (task_id, member_id, points, created_at)
+    VALUES (${id}, ${li}, ${points}, date_trunc('month', now() AT TIME ZONE 'Asia/Jerusalem') AT TIME ZONE 'Asia/Jerusalem' - interval '1 day')`;
+  const home_ = (await call('li', 'GET', '/api/dashboard')).body;
+  assert.deepEqual(home_.members.map(m => [m.name, m.balance, m.rank]), [['לי', 10, 1], ['מו', -10, 2]]);
+  assert.equal(home_.lastMonth.winners[0].name, 'לי');
+  assert.equal(home_.lastMonth.losers[0].name, 'מו');
+  const ledger = (await call('mo', 'GET', '/api/ledger')).body;
+  assert.deepEqual([ledger.balance, ledger.carry, ledger.entries.length, ledger.count], [-10, -10, 0, 0]);
 });

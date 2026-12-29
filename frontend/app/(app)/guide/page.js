@@ -19,6 +19,8 @@ function TipForm({ tip = {}, children }) {
   );
 }
 
+export const metadata = { title: 'מדריך הבית' };
+
 export default async function Guide({ searchParams }) {
   const { msg, idea } = await searchParams;
   const { ok, data } = await api('/guide');

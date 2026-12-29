@@ -1,19 +1,44 @@
 import Providers from '../Providers.js';
+import Perks from '../Perks.js';
 import {features} from '../../../lib/features.js';
 export const dynamic='force-dynamic';
 import Link from 'next/link';
-import { Brand } from '../../brand.js';
+import { ONBOARDING } from '../../art.js';
+import { Art, Brand } from '../../brand.js';
 import { signIn } from '../actions.js';
 import AuthForm from '../AuthForm.js';
 
-export default async function SignInPage() {
+// What the provider flow reports when it sends the person back here.
+const PROVIDER_ERRORS = {
+  account_not_linked: "כבר יש חשבון עם כתובת המייל הזאת שנפתח עם סיסמה. אפשר להתחבר עם אימייל וסיסמה, או להיכנס עם Google דרך חשבון אחר.",
+};
+
+export const metadata = { title: 'התחברות' };
+
+export default async function SignInPage({ searchParams }) {
+  const { error, verified } = await searchParams;
+  const message = PROVIDER_ERRORS[error] ?? (error ? "הכניסה דרך הספק לא הושלמה. אפשר לנסות שוב או להתחבר עם סיסמה." : "");
+  const flags = await features();
   return (
-    <main id="main">
+    <main id="main" className="auth">
       <Brand />
-      <h1>התחברות ל־Domus</h1>
-      <Providers flags={await features()} />
-      <div className="box"><AuthForm action={signIn} /></div>
-      <p className="center">אין לכם חשבון? <Link className="touch-link" href="/auth/sign-up">הרשמה עם אימייל</Link></p>
+      <div className="auth-hero">
+        <Art svg={ONBOARDING} width={240} />
+        <h1>שמחים לראות אתכם</h1>
+        <p>נכנסים, רואים מה מחכה בדירה, ואוספים נקודות על כל מה שעשיתם.</p>
+      </div>
+      {verified && <p role="status" className="notice">המייל אומת. אפשר להתחבר.</p>}
+      {message && <p role="alert" className="error">{message}</p>}
+      <div className="auth-card">
+        <Providers flags={flags} />
+        {(flags.google || flags.apple) && <p className="divider"><span>או עם אימייל</span></p>}
+        <AuthForm action={signIn} />
+      </div>
+      <Perks />
+      <div className="auth-switch">
+        <p>עוד אין לכם חשבון?</p>
+        <Link className="button secondary wide" href="/auth/sign-up">יוצרים חשבון בכמה שניות</Link>
+      </div>
       <p className="center"><Link className="touch-link" href="/welcome">מה זה Domus?</Link></p>
     </main>
   );

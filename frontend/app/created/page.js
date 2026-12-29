@@ -8,6 +8,8 @@ import { features } from '../../lib/features.js';
 
 export const dynamic = 'force-dynamic';
 
+export const metadata = { title: 'הדירה נוצרה' };
+
 export default async function Created() {
   const me = await requireMe();
   const { data } = await api('/household');

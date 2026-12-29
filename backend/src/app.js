@@ -6,6 +6,7 @@ import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { CATEGORIES, COMPLEXITIES, pointsFor, withinOneLevel } from './points.js';
 import { achievementsFor } from './achievements.js';
+import { LOSER_PENALTY, WINNER_BONUS, standings } from './monthly.js';
 import { MAX_PHOTO_BYTES, fromBytea, sniffMime, toHex } from './photo.js';
 
 const MAX_UNRELATED_PER_HOUR = 5;
@@ -60,6 +61,8 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
       ARRAY(SELECT name FROM members WHERE id = ANY(t.helpers) ORDER BY array_position(t.helpers,id)) AS helper_names,
       (SELECT count(*)::int FROM jsonb_object_keys(t.votes)) AS vote_count, t.status, t.area, t.appealed,
       t.verdict_note, t.published_by, t.claimed_by, t.before_photo_id, t.after_photo_id, t.created_at,
+      (SELECT analysis->>'alt' FROM photos WHERE id = t.before_photo_id) AS before_alt,
+      (SELECT analysis->>'alt' FROM photos WHERE id = t.after_photo_id) AS after_alt,
       t.arbiter_id, t.arbiter_note, pm.name AS published_by_name, cm.name AS claimed_by_name, am.name AS arbiter_name
     FROM tasks t JOIN members pm ON pm.id = t.published_by
       LEFT JOIN members cm ON cm.id = t.claimed_by LEFT JOIN members am ON am.id = t.arbiter_id
@@ -163,10 +166,17 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
   });
 
   // ---- dashboard, board, ledger, activity -------------------------------------------
-  const balances = (hid) => sql`
-    SELECT m.id, m.name, m.is_admin, (m.opening_balance + COALESCE(SUM(l.points), 0))::int AS balance
-    FROM members m LEFT JOIN points_ledger l ON l.member_id = m.id
-    WHERE m.household_id = ${hid} GROUP BY m.id ORDER BY balance DESC, m.name`;
+  // A member's balance is this month's score (see monthly.js).
+  const leaderboard = async (hid) => {
+    const [members, earned, [now]] = await Promise.all([
+      sql`SELECT id, name, is_admin, opening_balance,
+        to_char(created_at AT TIME ZONE 'Asia/Jerusalem', 'YYYY-MM') AS joined FROM members WHERE household_id = ${hid}`,
+      sql`SELECT l.member_id, to_char(l.created_at AT TIME ZONE 'Asia/Jerusalem', 'YYYY-MM') AS month, sum(l.points)::int AS points
+        FROM points_ledger l JOIN members m ON m.id = l.member_id WHERE m.household_id = ${hid} GROUP BY 1, 2`,
+      sql`SELECT to_char(now() AT TIME ZONE 'Asia/Jerusalem', 'YYYY-MM') AS month`,
+    ]);
+    return standings(members, earned, now.month);
+  };
   const activity = (hid, limit) => sql`
     SELECT e.id, e.type, e.note, e.created_at, e.task_id, m.name AS member_name, t.title AS task_title
     FROM events e LEFT JOIN members m ON m.id = e.member_id LEFT JOIN tasks t ON t.id = e.task_id
@@ -174,8 +184,8 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
 
   api.get('/dashboard', member, async (c) => {
     const me = c.get('me');
-    const [members, open, events, [review], alerts, scheduled] = await Promise.all([
-      balances(me.household_id),
+    const [{ members, month, last }, open, events, [review], alerts, scheduled] = await Promise.all([
+      leaderboard(me.household_id),
       tasksOf(me.household_id, { status: 'open', limit: 5 }),
       activity(me.household_id, 5),
       sql`SELECT count(*)::int AS n FROM tasks WHERE household_id = ${me.household_id} AND status = 'needs_review' AND claimed_by <> ${me.id}
@@ -190,7 +200,7 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
     ]);
     const flags=await experiments.features();
     const [person]=await sql`SELECT preferences,vacation_until >= (now() AT TIME ZONE 'Asia/Jerusalem')::date AS away FROM members WHERE id=${me.id}`;
-    return c.json({ me, members, open, events, flags, preferences:flags.preferences?person.preferences:{}, alerts:flags.alerts&&!(flags.vacation&&person.away)?alerts:[], scheduled, developer: platformAdmins.has(c.get('userId')), toReview: review.n });
+    return c.json({ me, members, month, lastMonth: last, stakes: { bonus: WINNER_BONUS, penalty: LOSER_PENALTY }, open, events, flags, preferences:flags.preferences?person.preferences:{}, alerts:flags.alerts&&!(flags.vacation&&person.away)?alerts:[], scheduled, developer: platformAdmins.has(c.get('userId')), toReview: review.n });
   });
 
   api.get('/tasks', member, async (c) => {
@@ -213,7 +223,8 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
     if (!task) return fail(c, 404, 'not_found');
     const events = await sql`SELECT e.type, e.note, e.created_at, m.name AS member_name FROM events e
       LEFT JOIN members m ON m.id = e.member_id WHERE e.task_id = ${id} ORDER BY e.id`;
-    const submissions = await sql`SELECT s.photo_id,s.outcome,s.note,s.created_at,m.name
+    const submissions = await sql`SELECT s.photo_id,s.outcome,s.note,s.created_at,m.name,
+        (SELECT analysis->>'alt' FROM photos WHERE id=s.photo_id) AS alt
       FROM submissions s JOIN members m ON m.id=s.member_id WHERE task_id=${id} ORDER BY s.id DESC`;
     const flags=await experiments.features();
     // Which of this task's Before/After photos this member uploaded, so the page can offer deleting them.
@@ -225,23 +236,25 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
 
   api.get('/ledger', member, async (c) => {
     const me = c.get('me');
-    // The balance includes the entire ledger, even when only the latest 100 entries are visible.
-    const [summary, entries] = await sql.transaction([
-      sql`SELECT m.opening_balance AS opening, count(l.id)::int AS count,
-          m.opening_balance + coalesce(sum(l.points), 0) AS balance
-        FROM members m LEFT JOIN points_ledger l ON l.member_id = m.id
-        WHERE m.id = ${me.id} GROUP BY m.id`,
+    // The balance includes every entry of the month, even when only the latest 100 are visible.
+    const [board, [counts], entries] = await Promise.all([
+      leaderboard(me.household_id),
+      sql`SELECT count(*)::int AS count, count(*) FILTER (WHERE created_at >=
+          date_trunc('month', now() AT TIME ZONE 'Asia/Jerusalem') AT TIME ZONE 'Asia/Jerusalem')::int AS "monthCount"
+        FROM points_ledger WHERE member_id = ${me.id}`,
       sql`SELECT l.id, l.points, l.created_at, t.id AS task_id, t.title FROM points_ledger l
-        JOIN tasks t ON t.id = l.task_id WHERE l.member_id = ${me.id} ORDER BY l.id DESC LIMIT 100`,
-    ], { readOnly: true, isolationLevel: 'RepeatableRead' });
-    const { opening, count, balance } = summary[0];
-    return c.json({ opening, count, balance: Number(balance), entries });
+        JOIN tasks t ON t.id = l.task_id WHERE l.member_id = ${me.id} AND l.created_at >=
+          date_trunc('month', now() AT TIME ZONE 'Asia/Jerusalem') AT TIME ZONE 'Asia/Jerusalem'
+        ORDER BY l.id DESC LIMIT 100`,
+    ]);
+    const { opening, carry, balance, rank } = board.members.find((m) => m.id === me.id);
+    return c.json({ month: board.month, opening, carry, balance, rank, ...counts, entries });
   });
 
   api.get('/activity', member, async (c) => {
     const hid = c.get('me').household_id;
     const [members, events, done] = await Promise.all([
-      balances(hid),
+      leaderboard(hid).then(board => board.members),
       activity(hid, 50),
       sql`SELECT person AS member_id, count(DISTINCT tasks.id)::int AS n FROM tasks
           CROSS JOIN LATERAL unnest(array_prepend(claimed_by,helpers)) AS person
@@ -334,6 +347,13 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
     return c.json({ ok: true });
   });
 
+  // What the uploader says is in the photo, for people who cannot see it. Kept with the photo, so
+  // deleting the photo deletes it too.
+  const describePhoto = async (photoId, text) => {
+    const alt = clean(text, 200);
+    if (alt) await sql`UPDATE photos SET analysis = coalesce(analysis, '{}'::jsonb) || jsonb_build_object('alt', ${alt}::text) WHERE id = ${photoId}`;
+  };
+
   // ---- publishing -------------------------------------------------------------------
   api.post('/ai/analyze', member, async (c) => {
     const me = c.get('me');
@@ -355,17 +375,23 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
     const body = await c.req.json().catch(() => ({}));
     const title = clean(body.title, 120);
     if (!title || !CATEGORIES.includes(body.category) || !COMPLEXITIES.includes(body.complexity)) return fail(c, 400, 'invalid');
-    const photo = await loadPhoto(me.household_id, body.photoId);
-    if (!photo || photo.uploaded_by !== me.id) return fail(c, 400, 'photo_required');
-    const [used] = await sql`SELECT 1 FROM tasks WHERE before_photo_id = ${photo.id} OR after_photo_id = ${photo.id}`;
-    if (used) return fail(c, 400, 'photo_used');
-    // Points come from the AI estimate the user may move one level, so the photo must have been analysed.
-    if (!photo.analysis) return fail(c, 400, 'analysis_required');
-    if (photo.analysis?.unrelated) return fail(c, 400, 'not_a_chore');
-    // A photo the AI could not read must be retaken, so the client cannot publish around that screen.
-    if (photo.analysis?.retake) return fail(c, 400, 'retake_required');
-    // The AI suggestion was stored with the photo, so the client cannot invent one.
-    if (photo.analysis && !withinOneLevel(photo.analysis.complexity, body.complexity)) return fail(c, 400, 'too_far_from_suggestion');
+    // A chore with no before photo (shopping, bills, a small errand). There is no AI estimate, so the
+    // member picks the level, and the finished chore always goes to a human reviewer (see /submit).
+    const noPhoto = body.noPhoto === true;
+    const photo = noPhoto ? null : await loadPhoto(me.household_id, body.photoId);
+    if (!noPhoto) {
+      if (!photo || photo.uploaded_by !== me.id) return fail(c, 400, 'photo_required');
+      const [used] = await sql`SELECT 1 FROM tasks WHERE before_photo_id = ${photo.id} OR after_photo_id = ${photo.id}`;
+      if (used) return fail(c, 400, 'photo_used');
+      // Points come from the AI estimate the user may move one level, so the photo must have been analysed.
+      // A photo that only has a description (an old After photo) was not analysed either.
+      if (!photo.analysis?.complexity && !photo.analysis?.retake) return fail(c, 400, 'analysis_required');
+      if (photo.analysis?.unrelated) return fail(c, 400, 'not_a_chore');
+      // A photo the AI could not read must be retaken, so the client cannot publish around that screen.
+      if (photo.analysis?.retake) return fail(c, 400, 'retake_required');
+      // The AI suggestion was stored with the photo, so the client cannot invent one.
+      if (photo.analysis && !withinOneLevel(photo.analysis.complexity, body.complexity)) return fail(c, 400, 'too_far_from_suggestion');
+    }
     const points = pointsFor(body.category, body.complexity);
     const flags=await experiments.features();
     if((body.repeatDays&&!flags.recurrence)||(body.dueOn&&!flags.deadlines))return fail(c,403,'disabled');
@@ -375,17 +401,19 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
         (due && (!/^\d{4}-\d{2}-\d{2}$/.test(due) || !Number.isFinite(Date.parse(due)) ||
           new Date(due).toISOString().slice(0,10) !== due || due < new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Jerusalem'}).format())))
       return fail(c, 400, 'invalid_schedule');
+    const photoId = photo?.id ?? null;
     const [duplicate] = await sql`SELECT t.id,t.before_photo_id FROM tasks t
       WHERE t.household_id=${me.household_id} AND t.status NOT IN ('completed','cancelled')
-        AND (lower(trim(t.title))=lower(${title}) OR t.before_photo_id IN (
+        AND (lower(trim(t.title))=lower(${title}) OR (${photoId}::uuid IS NOT NULL AND t.before_photo_id IN (
           SELECT p.id FROM photos p WHERE p.household_id=${me.household_id}
-            AND p.fingerprint=(SELECT fingerprint FROM photos WHERE id=${photo.id})))
+            AND p.fingerprint=(SELECT fingerprint FROM photos WHERE id=${photoId}))))
       ORDER BY t.id DESC LIMIT 1`;
-    if (duplicate?.before_photo_id === photo.id) return fail(c,409,'photo_used');
+    if (photo && duplicate?.before_photo_id === photo.id) return fail(c,409,'photo_used');
     if (flags.duplicates && duplicate && duplicate.id !== body.confirmDuplicate) return c.json({error:'duplicate', duplicate:duplicate.id},409);
     const [task] = await sql`INSERT INTO tasks (title, category, complexity, points, published_by, household_id, area, before_photo_id, repeat_days, due_on, demand_bonus)
-      VALUES (${title}, ${body.category}, ${body.complexity}, ${points}, ${me.id}, ${me.household_id}, ${clean(photo.analysis?.area ?? body.area, 40) || null}, ${photo.id}, ${repeat}, ${due}, (SELECT demand_bonus FROM offer_settings)) ON CONFLICT (before_photo_id) DO NOTHING RETURNING id`;
+      VALUES (${title}, ${body.category}, ${body.complexity}, ${points}, ${me.id}, ${me.household_id}, ${clean(photo?.analysis?.area ?? body.area, 40) || null}, ${photoId}, ${repeat}, ${due}, (SELECT demand_bonus FROM offer_settings)) ON CONFLICT (before_photo_id) DO NOTHING RETURNING id`;
     if (!task) return fail(c, 409, 'photo_used');
+    if (photo) await describePhoto(photo.id, body.photoAlt);
     await log(me.household_id, task.id, me.id, 'published');
     return c.json({ id: task.id }, 201);
   });
@@ -515,7 +543,8 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
     if (!id) return fail(c, 404, 'not_found');
     await recoverVerification(id, me.household_id, me.id);
     const token = randomUUID();
-    const photo = await loadPhoto(me.household_id, (await c.req.json().catch(() => ({}))).photoId);
+    const body = await c.req.json().catch(() => ({}));
+    const photo = await loadPhoto(me.household_id, body.photoId);
     if (!photo || photo.uploaded_by !== me.id) return fail(c, 400, 'photo_required');
     const [used] = await sql`SELECT 1 FROM tasks WHERE before_photo_id = ${photo.id} OR after_photo_id = ${photo.id}
       OR verification_prior_photo_id = ${photo.id}`;
@@ -565,6 +594,7 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
         FOR UPDATE RETURNING id`;
       if (!submission) return fail(c, 409, 'not_allowed');
       if (result.unrelated) await sql`UPDATE photos SET analysis = ${JSON.stringify({ retake: true, unrelated: true, reason: result.reason })}::jsonb WHERE id = ${photo.id}`;
+      await describePhoto(photo.id, body.photoAlt);
     } catch {
       await restore();
       return fail(c, 502, 'ai_unavailable');

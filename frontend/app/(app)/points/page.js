@@ -5,15 +5,17 @@ import { milestonesFor } from '../../../lib/milestones.js';
 
 export const dynamic = 'force-dynamic';
 
+export const metadata = { title: 'הנקודות שלי' };
+
 export default async function PointsPage() {
   const { data } = await api('/ledger');
   return (
     <>
       <h1>הנקודות שלי</h1>
       <section className="score-panel">
-        <h2>יתרה כוללת</h2>
-        <strong>{data.balance} נק׳</strong>
-        <p>יתרת פתיחה {data.opening} · נצברו {data.balance - data.opening} נק׳</p>
+        <h2>הנקודות החודש</h2>
+        <strong><bdi dir="ltr">{data.balance}</bdi> נק׳</strong>
+        <p>מקום {data.rank} בבית · הנקודות תקפות עד סוף החודש</p>
         <a href="/activity">להשוואת התרומה בבית</a>
       </section>
       <section className="box" aria-labelledby="milestones-title">
@@ -33,9 +35,9 @@ export default async function PointsPage() {
           );
         })()}
       </section>
-      <h2>היסטוריית ניקוד</h2>
-      {data.count > data.entries.length && <p>מוצגות {data.entries.length} הפעולות האחרונות מתוך {data.count}. היתרה כוללת את כולן.</p>}
-      {data.entries.length ? (
+      <h2>היסטוריית ניקוד החודש</h2>
+      {data.monthCount > data.entries.length && <p>מוצגות {data.entries.length} הפעולות האחרונות מתוך {data.monthCount}. היתרה כוללת את כולן.</p>}
+      {data.entries.length || data.carry || data.opening ? (
         <table className="ledger">
           <caption className="sr">נקודות שנזקפו</caption>
           <thead><tr><th scope="col">מטלה</th><th scope="col">נקודות</th><th scope="col">מתי</th></tr></thead>
@@ -43,10 +45,11 @@ export default async function PointsPage() {
             {data.entries.map((e) => (
               <tr key={e.id}><th scope="row"><a href={`/tasks/${e.task_id}`}>{e.title}</a></th><td>+{e.points}</td><td><time dateTime={e.created_at}>{when(e.created_at)}</time></td></tr>
             ))}
-            <tr><th scope="row">יתרת פתיחה</th><td>{data.opening}</td><td /></tr>
+            {data.carry !== 0 && <tr><th scope="row">{data.carry > 0 ? 'בונוס מקום ראשון בחודש שעבר' : 'גרעון מקום אחרון בחודש שעבר'}</th><td><bdi dir="ltr">{data.carry > 0 ? `+${data.carry}` : `−${-data.carry}`}</bdi></td><td /></tr>}
+            {data.opening !== 0 && <tr><th scope="row">יתרת פתיחה</th><td>{data.opening}</td><td /></tr>}
           </tbody>
         </table>
-      ) : <Empty title="עוד לא נצברו נקודות"><p>נקודות נזקפות אחרי שמטלה מאומתת. <a href="/board">לבחירת מטלה מהלוח</a></p></Empty>}
+      ) : <Empty title="עוד לא נצברו נקודות החודש"><p>נקודות נזקפות אחרי שמטלה מאומתת. <a href="/board">לבחירת מטלה מהלוח</a></p></Empty>}
     </>
   );
 }

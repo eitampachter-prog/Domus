@@ -1,9 +1,11 @@
+import Announce from './Announce.js';
 import Icon from './icons.js';
 import { CATEGORIES, COMPLEXITY, MESSAGES, STATUS, eventText, when } from '../lib/labels.js';
 import { claimTask } from './actions.js';
 
 export function Flash({ code }) {
-  return <p role="status" className="message">{MESSAGES[code] ?? ''}</p>;
+  const text = MESSAGES[code] ?? '';
+  return <><p className="message">{text}</p><Announce text={text} /></>;
 }
 
 export function StatusChip({ status }) {
@@ -42,7 +44,7 @@ export function TaskCard({ task, meId }) {
       <div className="task-foot">
         <span className="hint">{task.claimed_by_name ? `בביצוע של ${task.claimed_by_name}` : ''}</span>
         {meId && task.status === 'open' && task.published_by !== meId ? (
-          <form action={claimTask}><input type="hidden" name="id" value={task.id} /><button>לקחת</button></form>
+          <form action={claimTask}><input type="hidden" name="id" value={task.id} /><button aria-label={`לקחת: ${task.title}`}>לקחת</button></form>
         ) : (
           <a className="button secondary" href={`/tasks/${task.id}`} aria-label={`לפרטים: ${task.title}`}>לפרטים</a>
         )}
