@@ -6,6 +6,8 @@ import { requireUser } from '../../lib/session.js';
 import { signOut } from '../auth/actions.js';
 import { createHome, joinHome } from '../actions.js';
 import { Brand, Step } from '../brand.js';
+import DeleteAccount from '../DeleteAccount.js';
+import { MESSAGES } from '../../lib/labels.js';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,6 +16,12 @@ const ERRORS = {
   unavailable: 'לא אפשר להצטרף עם האפשרות הזאת. בחרו אפשרות אחרת.',
   already_member: 'כבר יש לכם בית.',
   invalid: 'חסרים פרטים.',
+  delete_failed: MESSAGES.delete_failed,
+};
+
+const LEFT = {
+  left: 'עזבתם את הבית. המטלות שלקחתם חזרו ללוח.',
+  closed: 'עזבתם את הבית, והוא נמחק כי לא נשאר בו אף אחד עם חשבון.',
 };
 
 export const metadata = { title: 'הצטרפות לדירה או יצירת דירה' };
@@ -21,8 +29,8 @@ export const metadata = { title: 'הצטרפות לדירה או יצירת די
 export default async function Join({ searchParams }) {
   const user = await requireUser();
   const me = (await api('/me')).data.me;
-  if (me) redirect('/');
-  const { code:explicit, error, mode } = await searchParams;
+  const { code:explicit, error, mode, left } = await searchParams;
+  if (me) redirect(error === 'delete_failed' ? '/settings?msg=delete_failed' : '/');
   const code=explicit||(!mode&&(await cookies()).get('domus-invite')?.value);
   const preview = code ? await api(`/households/preview?code=${encodeURIComponent(code)}`) : null;
   const view = code || mode === 'code' ? 'code' : mode === 'create' ? 'create' : 'choose';
@@ -36,6 +44,7 @@ export default async function Join({ searchParams }) {
 
       {view === 'choose' && (
         <>
+          {Object.hasOwn(LEFT, left ?? '') && <p role="status" className="notice">{LEFT[left]}</p>}
           <h1>איפה גרים?</h1>
           <p>שלום {user.name}. כדי לנהל מטלות ולצבור נקודות יחד עם השותפים, יוצרים דירה או מצטרפים לדירה קיימת.</p>
           <section className="box" aria-labelledby="create">
@@ -49,6 +58,7 @@ export default async function Join({ searchParams }) {
             <Link className="button wide" href="/join?mode=code">הצטרפות לדירה</Link>
           </section>
           <form action={signOut}><button className="secondary wide">התנתקות</button></form>
+          <DeleteAccount />
         </>
       )}
 

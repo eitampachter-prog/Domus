@@ -10,7 +10,7 @@ const nextMonth = (month) => {
 };
 
 /**
- * @param members [{ id, name, is_admin, opening_balance, avatar?, joined: 'YYYY-MM', away?: Set of 'YYYY-MM' on vacation }]
+ * @param members [{ id, name, is_admin, opening_balance, avatar?, joined: 'YYYY-MM', left?: 'YYYY-MM', away?: Set of 'YYYY-MM' on vacation }]
  * @param earned  [{ member_id, month: 'YYYY-MM', points }]
  * @param current 'YYYY-MM'
  */
@@ -24,7 +24,8 @@ export function standings(members, earned, current) {
   const placeIn = (rows, row) => 1 + rows.filter((o) => o.balance > row.balance).length;
   for (let month = first; ; month = nextMonth(month)) {
     const rows = members
-      .filter((m) => m.joined <= month || points.has(`${m.id} ${month}`))
+      // Someone who left still counts in the months they finished, so past results do not change.
+      .filter((m) => (m.joined <= month || points.has(`${m.id} ${month}`)) && !(m.left <= month))
       .map((m) => {
         const opening = m.joined === month ? m.opening_balance : 0;
         const extra = carry.get(m.id) ?? 0;

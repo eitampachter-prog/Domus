@@ -66,7 +66,7 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
       t.verdict_note, t.published_by, t.claimed_by, t.before_photo_id, t.after_photo_id, t.created_at,
       (SELECT analysis->>'alt' FROM photos WHERE id = t.before_photo_id) AS before_alt,
       (SELECT analysis->>'alt' FROM photos WHERE id = t.after_photo_id) AS after_alt,
-      t.arbiter_id, t.arbiter_note, pm.name AS published_by_name, cm.name AS claimed_by_name, am.name AS arbiter_name
+      t.arbiter_id, t.arbiter_note, pm.name AS published_by_name, pm.left_at IS NOT NULL AS publisher_left, cm.name AS claimed_by_name, am.name AS arbiter_name
     FROM tasks t JOIN members pm ON pm.id = t.published_by
       LEFT JOIN members cm ON cm.id = t.claimed_by LEFT JOIN members am ON am.id = t.arbiter_id
     WHERE t.household_id = ${hid}
@@ -109,6 +109,21 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
     await sql`UPDATE members SET name = ${name} WHERE id = ${c.get('me').id}`;
     return c.json({ ok: true });
   });
+
+  // ---- leaving a home and deleting an account -------------------------------------------
+  // Both run as one database function (see migration 014), so a failure in the middle changes nothing.
+  api.post('/household/leave', member, async (c) => {
+    const [{ outcome }] = await sql`SELECT leave_home(${c.get('userId')}) AS outcome`;
+    return outcome ? c.json({ outcome }) : fail(c, 409, 'not_allowed');
+  });
+
+  // Also for someone who signed up and never joined a home.
+  api.delete('/me', async (c) => {
+    const [{ outcome }] = await sql`SELECT erase_account(${c.get('userId')}) AS outcome`;
+    return c.json({ outcome });
+  });
+  // Someone who came back uses the login again, so the team must not remove it.
+  const keepLogin = (userId) => sql`DELETE FROM account_deletions WHERE uid = ${userId}`;
 
   // ---- profile pictures --------------------------------------------------------------
   // A replaced picture is deleted, unless a chore or another picture still uses it.
@@ -155,6 +170,7 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
         await sql.transaction([
           sql`INSERT INTO households (id, name, invite_code) VALUES (${id}, ${name}, ${newCode()})`,
           sql`INSERT INTO members (id, name, household_id, user_id, is_admin) VALUES (${randomUUID()}, ${myName}, ${id}, ${c.get('userId')}, true)`,
+          keepLogin(c.get('userId')),
         ]);
         return c.json({ ok: true }, 201);
       } catch (e) {
@@ -168,7 +184,7 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
   api.get('/households/preview', async (c) => {
     const [h] = await sql`SELECT id, name FROM households WHERE invite_code = ${clean(c.req.query('code'), 20).toUpperCase()}`;
     if (!h) return fail(c, 404, 'bad_code');
-    const free = await sql`SELECT id, name FROM members WHERE household_id = ${h.id} AND user_id IS NULL ORDER BY name`;
+    const free = await sql`SELECT id, name FROM members WHERE household_id = ${h.id} AND user_id IS NULL AND left_at IS NULL ORDER BY name`;
     return c.json({ household: h, free });
   });
 
@@ -180,7 +196,7 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
     let ok;
     if (body.member && body.member !== 'new') {
       ok = (await sql`UPDATE members SET user_id = ${userId}
-        WHERE id = ${String(body.member)} AND household_id = ${h.id} AND user_id IS NULL
+        WHERE id = ${String(body.member)} AND household_id = ${h.id} AND user_id IS NULL AND left_at IS NULL
           AND NOT EXISTS (SELECT 1 FROM members WHERE user_id = ${userId}) RETURNING id`).length === 1;
     } else {
       const name = clean(body.name, 40);
@@ -188,13 +204,15 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
       ok = (await sql`INSERT INTO members (id, name, household_id, user_id) VALUES (${randomUUID()}, ${name}, ${h.id}, ${userId})
         ON CONFLICT (user_id) DO NOTHING RETURNING id`).length === 1;
     }
-    return ok ? c.json({ ok: true }) : fail(c, 409, 'unavailable');
+    if (!ok) return fail(c, 409, 'unavailable');
+    await keepLogin(userId);
+    return c.json({ ok: true });
   });
 
   api.get('/household', member, async (c) => {
     const { household_id: hid } = c.get('me');
     const [h] = await sql`SELECT id, name, invite_code, photo_id AS photo FROM households WHERE id = ${hid}`;
-    const members = await sql`SELECT id, name, is_admin, avatar_photo_id AS avatar FROM members WHERE household_id = ${hid} ORDER BY created_at, name`;
+    const members = await sql`SELECT id, name, is_admin, avatar_photo_id AS avatar FROM members WHERE household_id = ${hid} AND left_at IS NULL ORDER BY created_at, name`;
     const away = (await experiments.features()).vacation ? await awayNow(sql, hid) : {};
     return c.json({ household: h, members, away });
   });
@@ -204,7 +222,7 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
   api.get('/members/:id', member, async (c) => {
     const { household_id: hid } = c.get('me');
     const id = clean(c.req.param('id'), 64);
-    const [person] = await sql`SELECT id, name, created_at FROM members WHERE id = ${id} AND household_id = ${hid}`;
+    const [person] = await sql`SELECT id, name, created_at FROM members WHERE id = ${id} AND household_id = ${hid} AND left_at IS NULL`;
     if (!person) return fail(c, 404, 'not_found');
     const events = await sql`
       SELECT e.id, e.type, CASE WHEN e.type = 'note' THEN e.note END AS note, e.created_at, e.task_id,
@@ -230,7 +248,8 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
   const leaderboard = async (hid) => {
     const [members, earned, [now], away] = await Promise.all([
       sql`SELECT id, name, is_admin, opening_balance, avatar_photo_id AS avatar,
-        to_char(created_at AT TIME ZONE 'Asia/Jerusalem', 'YYYY-MM') AS joined FROM members WHERE household_id = ${hid}`,
+        to_char(created_at AT TIME ZONE 'Asia/Jerusalem', 'YYYY-MM') AS joined,
+        to_char(left_at AT TIME ZONE 'Asia/Jerusalem', 'YYYY-MM') AS "left" FROM members WHERE household_id = ${hid}`,
       sql`SELECT l.member_id, to_char(l.created_at AT TIME ZONE 'Asia/Jerusalem', 'YYYY-MM') AS month, sum(l.points)::int AS points
         FROM points_ledger l JOIN members m ON m.id = l.member_id WHERE m.household_id = ${hid} GROUP BY 1, 2`,
       sql`SELECT to_char(now() AT TIME ZONE 'Asia/Jerusalem', 'YYYY-MM') AS month`,
@@ -564,9 +583,12 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
       points=coalesce(base_points,points), available_at=now(), claimed_at=NULL, votes='{}'
     WHERE id = ${id} AND household_id = ${me.household_id} AND status IN ('claimed', 'rejected') AND claimed_by = ${me.id} RETURNING id`).length === 1));
 
+  // When the publisher has left the home, anyone may take their unclaimed chore off the board.
   api.post('/tasks/:id/cancel', member, transition('cancelled', async (id, me) => (await sql`
     UPDATE tasks SET status = 'cancelled'
-    WHERE id = ${id} AND household_id = ${me.household_id} AND status IN ('open', 'claimed') AND published_by = ${me.id} RETURNING id`).length === 1));
+    WHERE id = ${id} AND household_id = ${me.household_id} AND status IN ('open', 'claimed')
+      AND (published_by = ${me.id} OR (status = 'open'
+        AND EXISTS (SELECT 1 FROM members m WHERE m.id = tasks.published_by AND m.left_at IS NOT NULL))) RETURNING id`).length === 1));
 
   // An appeal is a dispute with the publisher, so it goes to an arbiter: a member who is neither the
   // publisher nor the person who did the chore. The member who has arbitrated least goes first, so
@@ -776,6 +798,13 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
     return c.json({ tasks: await tasksOf(me.household_id, { status: 'needs_review', notClaimedBy: me.id, reviewer: me.id }) });
   });
 
+  // Rejected work of someone who left has nobody to fix it or appeal, so the chore returns to the board.
+  const reopenIfGone = (id, hid) => sql`UPDATE tasks SET status = 'open', claimed_by = NULL, after_photo_id = NULL,
+      verdict_note = NULL, appealed = false, arbiter_id = NULL, arbiter_note = NULL, helpers = '{}', sharing = false,
+      points = coalesce(base_points, points), available_at = now(), claimed_at = NULL, votes = '{}'
+    WHERE id = ${id} AND household_id = ${hid} AND status = 'rejected'
+      AND EXISTS (SELECT 1 FROM members m WHERE m.id = tasks.claimed_by AND m.left_at IS NOT NULL)`;
+
   // The arbiter decides a dispute. A chore with no arbiter (the AI was unsure, or the home has no
   // third member) can be decided by any member except the person who did it.
   api.post('/tasks/:id/review', member, async (c) => {
@@ -793,7 +822,7 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
       // The points were credited at completion: approving keeps them, rejecting takes them back.
       if (task.disputed_by === me.id) return fail(c, 409, 'not_allowed');
       const approve = decision === 'approve';
-      const rows = await sql`
+      const [rows] = await sql.transaction([sql`
         WITH decided AS (
           UPDATE tasks SET status = ${approve ? 'completed' : 'rejected'}, disputed_by = NULL, arbiter_note = ${note},
             verdict_note = CASE WHEN ${approve}::boolean THEN verdict_note ELSE ${note ?? 'לא אושר בבדיקה אנושית'} END
@@ -802,7 +831,7 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
           RETURNING id
         ), taken AS (
           DELETE FROM points_ledger WHERE NOT ${approve}::boolean AND task_id IN (SELECT id FROM decided)
-        ) SELECT id FROM decided`;
+        ) SELECT id FROM decided`, reopenIfGone(id, me.household_id)]);
       if (rows.length !== 1) return fail(c, 409, 'not_allowed');
       await log(me.household_id, id, me.id, approve ? 'review_approved' : 'review_rejected', approve ? note : null);
     } else if (decision === 'approve') {
@@ -810,9 +839,10 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
       await log(me.household_id, id, me.id, 'review_approved', note);
       await log(me.household_id, id, task.claimed_by, 'completed');
     } else {
-      const rows = await sql`UPDATE tasks SET status = 'rejected', verdict_note = ${note ?? 'לא אושר בבדיקה אנושית'}, arbiter_note = ${note}
+      const [rows] = await sql.transaction([sql`UPDATE tasks SET status = 'rejected', verdict_note = ${note ?? 'לא אושר בבדיקה אנושית'}, arbiter_note = ${note}
         WHERE id = ${id} AND status = 'needs_review' AND claimed_by <> ${me.id} AND ${me.id} <> ALL(helpers)
-          AND ${me.id} <> ALL(helpers) AND (arbiter_id IS NULL OR arbiter_id = ${me.id}) RETURNING id`;
+          AND ${me.id} <> ALL(helpers) AND (arbiter_id IS NULL OR arbiter_id = ${me.id}) RETURNING id`,
+      reopenIfGone(id, me.household_id)]);
       if (rows.length !== 1) return fail(c, 409, 'not_allowed');
       await log(me.household_id, id, me.id, 'review_rejected');
     }

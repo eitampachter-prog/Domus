@@ -16,7 +16,7 @@ const PROVIDER_ERRORS = {
 export const metadata = { title: 'התחברות' };
 
 export default async function SignInPage({ searchParams }) {
-  const { error, verified, reset } = await searchParams;
+  const { error, verified, reset, deleted } = await searchParams;
   const message = PROVIDER_ERRORS[error] ?? (error ? "הכניסה דרך הספק לא הושלמה. אפשר לנסות שוב או להתחבר עם סיסמה." : "");
   const flags = await features();
   return (
@@ -29,11 +29,13 @@ export default async function SignInPage({ searchParams }) {
       </div>
       {verified && <p role="status" className="notice">המייל אומת. אפשר להתחבר.</p>}
       {reset && <p role="status" className="notice">הסיסמה הוחלפה. אפשר להתחבר.</p>}
+      {deleted && <p role="status" className="notice">המידע שלכם נמחק מהאפליקציה. את פרטי ההתחברות, השם והמייל, הצוות ימחק בנפרד. אם תיכנסו שוב ותצטרפו לבית, החשבון יישאר.</p>}
       {message && <p role="alert" className="error">{message}</p>}
       <div className="auth-card">
         <Providers flags={flags} />
         {(flags.google || flags.apple) && <p className="divider"><span>או עם אימייל</span></p>}
         <AuthForm action={signIn} />
+        {(flags.google || flags.apple) && <p>כניסה ראשונה דרך ספק חיצוני פותחת חשבון. <Link href="/privacy">מה נשמר ומי רואה</Link></p>}
       </div>
       <Perks />
       <div className="auth-switch">

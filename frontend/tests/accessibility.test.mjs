@@ -62,6 +62,33 @@ test('a photo description from its uploader is added to the general one', () => 
     assert.match(read(f), /<label>מה (רואים|יראו) בתמונה\? \(לא חובה\)/, f);
 });
 
+test('the vacation notice shows only to a member who is on vacation', () => {
+  assert.match(read('app/(app)/page.js'), /\{data\.away\[me\.id\] && <AwayBanner /);
+});
+
+test('removing a profile picture needs a second step and keeps the keyboard focus', () => {
+  const s = read('app/PictureSetting.js');
+  assert.match(s, /<details className="confirm">[\s\S]*save\(null\)/);
+  assert.match(s, /if \(!file\) input\.current\?\.focus\(\)/);
+});
+
+test('leaving a home and deleting an account need a second step', () => {
+  assert.match(read('app/(app)/settings/page.js'), /<details className="confirm">\s*<summary>עזיבת הבית<\/summary>\s*<form action=\{leaveHome\}>/);
+  assert.match(read('app/DeleteAccount.js'), /<details className="confirm">\s*<summary>[^<]+<\/summary>\s*<form action=\{deleteAccount\}>/);
+  for (const f of ['app/(app)/settings/page.js', 'app/join/page.js']) assert.match(read(f), /<DeleteAccount/, f);
+});
+
+test('the privacy page is public and linked before an account is opened', () => {
+  assert.match(read('proxy.js'), /publicRoutes: \[[^\]]*'\/privacy'/);
+  for (const f of ['app/layout.js', 'app/auth/sign-up/page.js', 'app/auth/sign-in/page.js', 'app/(app)/settings/page.js'])
+    assert.match(read(f), /href="\/privacy"/, f);
+});
+
+test('the team can be reached by email from the public statements', () => {
+  for (const f of ['app/privacy/page.js', 'app/accessibility/page.js', 'app/suspended/page.js'])
+    assert.match(read(f), /mailto:\$\{CONTACT_EMAIL\}/, f);
+});
+
 test('deleting a photo needs a second step', () => {
   assert.match(read('app/(app)/tasks/[id]/page.js'), /<details className="confirm">[\s\S]*action=\{deletePhoto\}/);
 });

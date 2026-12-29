@@ -32,6 +32,8 @@ export const MESSAGES = {
   renamed: 'השם עודכן',
   rotated: 'קוד ההזמנה הוחלף',
   invalid: 'חסרים פרטים',
+  leave_failed: 'העזיבה לא הושלמה, ואתם עדיין בבית. נסו שוב.',
+  delete_failed: 'המחיקה לא הושלמה, ושום דבר לא נמחק. נסו שוב.',
   photo_deleted: 'התמונה נמחקה. הנקודות וההיסטוריה של המטלה נשארו',
   photo_in_use: 'אי אפשר למחוק עכשיו. התמונה עדיין משמשת מטלה פתוחה או בבדיקה',
   tip_saved: 'הטיפ נשמר במדריך',
@@ -47,6 +49,8 @@ export function eventText(e) {
   switch (e.type) {
     case 'away': return `${who} יצא/ה לחופשה`;
     case 'back': return `${who} חזר/ה מהחופשה`;
+    case 'left_home': return `${who} עזב/ה את הבית`;
+    case 'became_admin': return `${who} מנהל/ת את הבית מעכשיו`;
     case 'voted': return `${who} הצביע/ה על הניקוד${task}`;
     case 'shared': return `${who} עדכן/ה את אפשרות ההצטרפות${task}`;
     case 'joined_task': return `${who} הצטרף/ה לביצוע${task}`;

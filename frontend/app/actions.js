@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { api } from '../lib/api.js';
+import { auth } from '../lib/auth.js';
 import { requireUser } from '../lib/session.js';
 
 const text = (form, key) => String(form.get(key) ?? '').trim();
@@ -91,6 +92,20 @@ export async function rotateCode() {
   await requireUser();
   const r = await api('/household/rotate-code', { method: 'POST' });
   redirect(`/settings?msg=${r.ok ? 'rotated' : 'failed'}`);
+}
+
+export async function leaveHome() {
+  await requireUser();
+  const r = await api('/household/leave', { method: 'POST' });
+  redirect(r.ok ? `/join?mode=choose&left=${r.data.outcome}` : '/settings?msg=leave_failed');
+}
+
+export async function deleteAccount() {
+  await requireUser();
+  const r = await api('/me', { method: 'DELETE' });
+  if (!r.ok) redirect('/join?mode=choose&error=delete_failed');
+  await auth.signOut();
+  redirect('/auth/sign-in?deleted=1');
 }
 
 // "Not in the flat": a date starts or extends it, an empty one ends it.
