@@ -15,6 +15,9 @@ export const STATUS = {
 
 export const MESSAGES = {
   voted: 'ההצבעה נשמרה',
+  away_on: 'מצב חופשה הופעל. מטלות שלקחתם חזרו ללוח',
+  away_off: 'ברוכים השבים! הפעילות שלכם חזרה',
+  away_failed: 'לא הצלחנו לעדכן. בדקו שהתאריך הוא מהיום והלאה',
   updated: 'השותפות במטלה עודכנה',
   published: 'המטלה פורסמה',
   claimed: 'לקחתם את המטלה',
@@ -42,6 +45,8 @@ export function eventText(e) {
   const who = e.member_name ?? 'שותף';
   const task = e.task_title ? ` "${e.task_title}"` : '';
   switch (e.type) {
+    case 'away': return `${who} יצא/ה לחופשה`;
+    case 'back': return `${who} חזר/ה מהחופשה`;
     case 'voted': return `${who} הצביע/ה על הניקוד${task}`;
     case 'shared': return `${who} עדכן/ה את אפשרות ההצטרפות${task}`;
     case 'joined_task': return `${who} הצטרף/ה לביצוע${task}`;
@@ -63,6 +68,17 @@ export function eventText(e) {
     case 'completed': return `המטלה${task} הושלמה והנקודות נזקפו`;
     case 'note': return `${who} הוסיף/ה הערה${task}: ${e.note}`;
     default: return `${who}: ${e.type}`;
+  }
+}
+
+// An alert about something that happened to the reader: their chore was taken or done, or their work disputed.
+export function alertText(e) {
+  const who = e.name ?? 'שותף';
+  switch (e.personal) {
+    case 'claimed': return `${who} לקח/ה את המטלה שפרסמת: "${e.title}"`;
+    case 'performed': return `${who} ביצע/ה את המטלה שפרסמת: "${e.title}"`;
+    case 'disputed': return `${who} ערער/ה על הביצוע שלך במטלה "${e.title}"`;
+    default: return eventText({ type: e.type, member_name: e.name, task_title: e.title });
   }
 }
 

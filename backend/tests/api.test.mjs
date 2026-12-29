@@ -70,6 +70,17 @@ test('create a household, join it by code, and keep one account per member', asy
   assert.equal((await call('ann', 'GET', '/api/household')).body.members.length, 3);
 });
 
+test('a roommate profile shows name, join date and their own actions, to the same home only', async () => {
+  const { members } = (await call('ann', 'GET', '/api/household')).body;
+  const ben = members.find((m) => m.name === 'בן');
+  const r = await call('ann', 'GET', `/api/members/${ben.id}`);
+  assert.equal(r.status, 200);
+  assert.equal(r.body.member.name, 'בן');
+  assert.ok(Date.parse(r.body.member.created_at));
+  assert.deepEqual(r.body.events, []);
+  assert.equal((await call('zed', 'GET', `/api/members/${ben.id}`)).status, 404);
+});
+
 test('only an admin rotates the invite code', async () => {
   assert.equal((await call('ben', 'POST', '/api/household/rotate-code')).status, 403);
   assert.equal((await call('ann', 'POST', '/api/household/rotate-code')).status, 200);
@@ -739,4 +750,103 @@ test('last month decides who starts this month ahead and who starts in deficit',
   assert.deepEqual(past.members.map(m => [m.name, m.balance, m.rank]), [['לי', points, 1], ['מו', 0, 2]]);
   assert.deepEqual(past.winners, [li]);
   assert.deepEqual([ledger.balance, ledger.carry, ledger.entries.length, ledger.count], [-10, -10, 0, 0]);
+});
+
+test('a completed chore can be disputed once, and the points follow the decision', async () => {
+  const sure = createApp({ sql, verify, ai: { demo: false, verify: async () => ({ verdict: 'approved', reason: 'נקי' }) } });
+  const done = async () => {
+    const id = await newTask('ann', { repeatDays: 7 });
+    await call('ben', 'POST', `/api/tasks/${id}/claim`);
+    await call('ben', 'POST', `/api/tasks/${id}/submit`, { photoId: await photoFor('ben') }, sure);
+    return id;
+  };
+  const dispute = (who, id, note = 'נשאר אבק') => call(who, 'POST', `/api/tasks/${id}/dispute`, { note });
+  const start = await balanceOf('ben');
+  const id = await done();
+  const points = (await balanceOf('ben')) - start;
+  assert.ok(points > 0);
+
+  const listed = (await call('ann', 'GET', '/api/tasks/recent')).body.tasks.find((t) => t.id === id);
+  assert.equal(listed.can_dispute, true);
+  assert.equal((await call('ben', 'GET', `/api/tasks/${id}`)).body.canDispute, false);
+  assert.equal((await dispute('ben', id)).status, 409);
+  assert.equal((await dispute('zed', id)).status, 409);
+  assert.equal((await dispute('ann', id, '  ')).status, 400);
+  const asked = await dispute('ann', id);
+  assert.equal(asked.status, 200);
+  assert.equal(asked.body.task.status, 'needs_review');
+  assert.equal(asked.body.task.arbiter_name, 'קל');
+  assert.equal(await balanceOf('ben'), start + points);
+  assert.equal((await call('ann', 'POST', `/api/tasks/${id}/review`, { decision: 'reject' })).status, 403);
+  assert.equal((await call('cal', 'POST', `/api/tasks/${id}/review`, { decision: 'reject' })).status, 200);
+  assert.equal(await balanceOf('ben'), start);
+  assert.equal((await call('ben', 'GET', `/api/tasks/${id}`)).body.task.status, 'rejected');
+  assert.equal((await dispute('ann', id)).status, 409);
+
+  const kept = await done();
+  const after = await balanceOf('ben');
+  await dispute('cal', kept);
+  assert.equal((await call('cal', 'GET', '/api/review')).body.tasks.some((t) => t.id === kept), false);
+  assert.equal((await call('cal', 'POST', `/api/tasks/${kept}/review`, { decision: 'approve' })).status, 409);
+  assert.equal((await call('ann', 'POST', `/api/tasks/${kept}/review`, { decision: 'approve' })).status, 200);
+  assert.equal(await balanceOf('ben'), after);
+  assert.equal((await dispute('ann', kept)).status, 409);
+  const [{ n }] = await sql`SELECT count(*)::int AS n FROM tasks WHERE title = (SELECT title FROM tasks WHERE id = ${kept})`;
+  assert.equal(n, 2);
+});
+
+test('claim, completion and dispute each notify only the member they concern', async () => {
+  // A throwaway VAPID setup: the sender is replaced, so nothing leaves the test.
+  Object.assign(process.env, { VAPID_PUBLIC_KEY: 'test', VAPID_PRIVATE_KEY: 'test', VAPID_SUBJECT: 'mailto:test@example.com' });
+  const sent = [];
+  const pushing = createApp({ sql, verify, ai: { demo: false, analyze: createAi({}).analyze, verify: async () => ({ verdict: 'approved', reason: 'נקי' }) },
+    sendPush: async (sub, payload) => { sent.push([sub.endpoint.split('/').at(-1), JSON.parse(payload).type]); } });
+  const [offer] = await sql`SELECT switches FROM offer_settings`;
+  await sql`UPDATE offer_settings SET switches = switches || '{"push":true,"alerts":true,"vacation":false}'::jsonb`;
+  try {
+    for (const who of ['ann', 'ben', 'cal']) {
+      await sql`INSERT INTO subscriptions(endpoint,member_id,keys)
+        SELECT ${`https://fcm.googleapis.com/${run}/${who}`}, id, '{}'::jsonb FROM members WHERE user_id = ${`u:${who}-${run}`}`;
+    }
+    const heard = (type) => sent.filter(([, t]) => t === type).map(([who]) => who).sort();
+    const personal = async (who, id) => (await call(who, 'GET', '/api/dashboard')).body.alerts
+      .filter((a) => a.task_id === id && a.personal).map((a) => a.personal);
+    for (const who of ['ann', 'ben', 'cal']) {
+      const { alerts } = (await call(who, 'GET', '/api/dashboard')).body;
+      if (alerts.length) await sql`UPDATE members SET seen_event = (SELECT max(id) FROM events) WHERE user_id = ${`u:${who}-${run}`}`;
+    }
+
+    const id = await newTask('ann');
+    await call('ben', 'POST', `/api/tasks/${id}/claim`, undefined, pushing);
+    assert.deepEqual(heard('claimed'), ['ann']);
+    await call('ben', 'POST', `/api/tasks/${id}/submit`, { photoId: await photoFor('ben') }, pushing);
+    assert.deepEqual(heard('performed'), ['ann']);
+    assert.deepEqual(await personal('ann', id), ['claimed', 'performed']);
+    assert.deepEqual(await personal('cal', id), []);
+
+    sent.length = 0;
+    assert.equal((await call('cal', 'POST', `/api/tasks/${id}/dispute`, { note: 'נשאר אבק' }, pushing)).status, 200);
+    assert.deepEqual(heard('disputed'), ['ben']);
+    assert.deepEqual(heard('update'), ['ann']);
+    assert.deepEqual(await personal('ben', id), ['disputed']);
+  } finally {
+    await sql`DELETE FROM subscriptions WHERE endpoint LIKE ${`https://fcm.googleapis.com/${run}/%`}`;
+    await sql`UPDATE offer_settings SET switches = ${JSON.stringify(offer.switches)}::jsonb`;
+  }
+});
+
+test('a roommate profile dates each action, newest first, and leaves check verdicts out', async () => {
+  const { members } = (await call('ann', 'GET', '/api/household')).body;
+  let seen = 0;
+  for (const m of members) {
+    const { events } = (await call('ann', 'GET', `/api/members/${m.id}`)).body;
+    assert.ok(events.length <= 5);
+    for (const [i, e] of events.entries()) {
+      assert.ok(Date.parse(e.created_at));
+      assert.ok(!['rejected', 'retake', 'needs_review', 'review_rejected'].includes(e.type));
+      if (i) assert.ok(events[i - 1].id > e.id);
+    }
+    seen += events.length;
+  }
+  assert.ok(seen > 0);
 });

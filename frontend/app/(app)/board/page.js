@@ -4,6 +4,7 @@ import { api } from '../../../lib/api.js';
 import { STATUS_FILTERS, boardFilters, boardHref } from '../../../lib/board.js';
 import { CATEGORIES } from '../../../lib/labels.js';
 import { Empty, TaskCard } from '../../components.js';
+import RecentDone from '../../RecentDone.js';
 import { EMPTY_BOARD } from '../../art.js';
 import { Art } from '../../brand.js';
 
@@ -13,7 +14,7 @@ export const metadata = { title: 'לוח מטלות' };
 
 export default async function Board({ searchParams }) {
   const params = await searchParams;
-  const [{ data: profile }, pilot, all, { data }] = await Promise.all([api('/me'), api('/pilot'), api('/tasks?status=claimed'), api('/tasks')]);
+  const [{ data: profile }, pilot, all, { data }, recent] = await Promise.all([api('/me'), api('/pilot'), api('/tasks?status=claimed'), api('/tasks'), api('/tasks/recent')]);
   const { categories, areas, selected, shown } = boardFilters(data.tasks, params);
   const { status, category, area } = selected;
   const narrowed = Boolean(category || area);
@@ -62,6 +63,7 @@ export default async function Board({ searchParams }) {
           <p><Link href="/">חזרה למסך הבית</Link></p>
         </Empty>
       )}
+      {!status && !narrowed && <RecentDone tasks={recent.data.tasks} />}
     </>
   );
 }

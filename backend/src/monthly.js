@@ -10,7 +10,7 @@ const nextMonth = (month) => {
 };
 
 /**
- * @param members [{ id, name, is_admin, opening_balance, joined: 'YYYY-MM' }]
+ * @param members [{ id, name, is_admin, opening_balance, joined: 'YYYY-MM', away?: Set of 'YYYY-MM' on vacation }]
  * @param earned  [{ member_id, month: 'YYYY-MM', points }]
  * @param current 'YYYY-MM'
  */
@@ -29,11 +29,11 @@ export function standings(members, earned, current) {
         const opening = m.joined === month ? m.opening_balance : 0;
         const extra = carry.get(m.id) ?? 0;
         const own = points.get(`${m.id} ${month}`) ?? 0;
-        return { id: m.id, name: m.name, is_admin: m.is_admin, joined: m.joined, opening, carry: extra, balance: opening + extra + own };
+        return { id: m.id, name: m.name, is_admin: m.is_admin, joined: m.joined, away: m.away?.has(month), opening, carry: extra, balance: opening + extra + own };
       })
       .sort((a, b) => b.balance - a.balance || a.name.localeCompare(b.name, 'he'));
     if (month >= current) {
-      return { month, last, history, members: rows.map(({ joined, ...r }) => ({ ...r, rank: placeIn(rows, r) })) };
+      return { month, last, history, members: rows.map(({ joined, away, ...r }) => ({ ...r, rank: placeIn(rows, r) })) };
     }
     carry = new Map();
     last = null;
@@ -46,10 +46,12 @@ export function standings(members, earned, current) {
     // A month in which nobody had any points has nothing to show.
     if (rows.some((r) => r.balance !== 0)) history.unshift(finished);
     // No result when there is nobody to compare with, or when everyone finished level.
-    if (rows.length < 2 || rows[0].balance === rows.at(-1).balance) continue;
-    const winners = rows.filter((r) => r.balance === rows[0].balance);
+    // A member who was on vacation for the month neither wins nor loses it.
+    const playing = rows.filter((r) => !r.away);
+    if (playing.length < 2 || playing[0].balance === playing.at(-1).balance) continue;
+    const winners = playing.filter((r) => r.balance === playing[0].balance);
     // Someone who joined a running home mid-month did not have all of it, so they carry no deficit.
-    const losers = rows.filter((r) => r.balance === rows.at(-1).balance && (r.joined < month || r.joined === first));
+    const losers = playing.filter((r) => r.balance === playing.at(-1).balance && (r.joined < month || r.joined === first));
     for (const r of winners) carry.set(r.id, WINNER_BONUS);
     for (const r of losers) carry.set(r.id, -LOSER_PENALTY);
     const brief = ({ id, name }) => ({ id, name });
