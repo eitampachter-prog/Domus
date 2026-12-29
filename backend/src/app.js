@@ -6,10 +6,13 @@ import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { CATEGORIES, COMPLEXITIES, pointsFor, withinOneLevel } from './points.js';
 import { achievementsFor } from './achievements.js';
+import { LEVEL_STEP, TITLES, levelFor } from './levels.js';
 import { LOSER_PENALTY, WINNER_BONUS, standings } from './monthly.js';
+import { awayMonths, awayNow, freeze } from './away.js';
 import { MAX_PHOTO_BYTES, fromBytea, sniffMime, toHex } from './photo.js';
 
 const MAX_UNRELATED_PER_HOUR = 5;
+const DISPUTE_DAYS = 7;
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newCode = () => Array.from({ length: 6 }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join('');
 const clean = (value, max) => String(value ?? '').trim().slice(0, max);
@@ -19,7 +22,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  * @param {{ sql: any, verify: (token: string) => Promise<{id: string}>, ai: any }} deps
  */
 // allowSelfClaim is a test switch for dev environments only: it lets one person try the whole flow alone.
-export function createApp({ sql, verify, ai, platformAdmins = new Set((process.env.DOMUS_ADMIN_IDS || '').split(',').map(x => x.trim()).filter(Boolean)), allowSelfClaim = false }) {
+export function createApp({ sql, verify, ai, platformAdmins = new Set((process.env.DOMUS_ADMIN_IDS || '').split(',').map(x => x.trim()).filter(Boolean)), allowSelfClaim = false, sendPush }) {
   const app = new Hono();
   const ops = operations({sql,ai,platformAdmins});
   app.get('/health', (c) => c.json({ ok: true }));
@@ -59,7 +62,7 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
       coalesce(t.base_points,t.points) AS original_points, t.due_on::text, t.repeat_days,
       t.available_at, t.demand_bonus, t.prior_wait_days, domus_bonus(t) AS bonus_pct, t.available_at > now() AS scheduled, t.sharing, t.helpers,
       ARRAY(SELECT name FROM members WHERE id = ANY(t.helpers) ORDER BY array_position(t.helpers,id)) AS helper_names,
-      (SELECT count(*)::int FROM jsonb_object_keys(t.votes)) AS vote_count, t.status, t.area, t.appealed,
+      (SELECT count(*)::int FROM jsonb_object_keys(t.votes)) AS vote_count, t.status, t.area, t.appealed, t.disputed_by,
       t.verdict_note, t.published_by, t.claimed_by, t.before_photo_id, t.after_photo_id, t.created_at,
       (SELECT analysis->>'alt' FROM photos WHERE id = t.before_photo_id) AS before_alt,
       (SELECT analysis->>'alt' FROM photos WHERE id = t.after_photo_id) AS after_alt,
@@ -71,14 +74,17 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
       AND (${id}::int IS NULL OR t.id = ${id})
       AND (${status}::text IS NULL OR t.status = ${status})
       AND (${notClaimedBy}::text IS NULL OR (t.claimed_by <> ${notClaimedBy} AND ${notClaimedBy} <> ALL(t.helpers)))
-        AND (${reviewer}::text IS NULL OR t.arbiter_id IS NULL OR t.arbiter_id = ${reviewer})
+        AND (${reviewer}::text IS NULL OR ((t.arbiter_id IS NULL OR t.arbiter_id = ${reviewer})
+        AND t.disputed_by IS DISTINCT FROM ${reviewer}))
     ORDER BY t.id DESC LIMIT ${limit}::int`;
   const oneTask = async (hid, id) => (await tasksOf(hid, { id }))[0] ?? null;
   const log = async (hid, taskId, memberId, type, note = null) => {
     await sql`INSERT INTO events (household_id, task_id, member_id, type, note) VALUES (${hid}, ${taskId}, ${memberId}, ${type}, ${note})`;
-    await experiments.notify(hid,memberId,type).catch(()=>{});
+    await experiments.notify(hid,memberId,type,{task:taskId}).catch(()=>{});
   };
-  const experiments=pilot({sql,api,app,member,log});
+  const tell = (hid, who, type, to, task) => experiments.notify(hid,who,type,{to,task}).catch(()=>{});
+  const experiments=pilot({sql,api,app,member,log,sendPush});
+  api.use('*',freeze(sql,experiments.features));
   api.use('/tasks/*',async (c,next)=>{
     const flags=await experiments.features();
     c.set('flags',flags);
@@ -91,7 +97,8 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
   // ---- who am I -------------------------------------------------------------------
   api.get('/me', async (c) => {
     const [me] = await sql`
-      SELECT m.id, m.name, m.is_admin, h.id AS household_id, h.name AS household_name
+      SELECT m.id, m.name, m.is_admin, m.avatar_photo_id AS avatar, h.id AS household_id, h.name AS household_name,
+        h.photo_id AS household_photo
       FROM members m JOIN households h ON h.id = m.household_id WHERE m.user_id = ${c.get('userId')}`;
     return c.json({ me: me ?? null });
   });
@@ -102,6 +109,39 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
     await sql`UPDATE members SET name = ${name} WHERE id = ${c.get('me').id}`;
     return c.json({ ok: true });
   });
+
+  // ---- profile pictures --------------------------------------------------------------
+  // A replaced picture is deleted, unless a chore or another picture still uses it.
+  const dropPicture = async (hid, id) => {
+    if (!id) return;
+    await sql`DELETE FROM photos WHERE id = ${id} AND household_id = ${hid}
+      AND NOT EXISTS (SELECT 1 FROM tasks WHERE before_photo_id = ${id} OR after_photo_id = ${id} OR verification_prior_photo_id = ${id})
+      AND NOT EXISTS (SELECT 1 FROM submissions WHERE photo_id = ${id})
+      AND NOT EXISTS (SELECT 1 FROM members WHERE avatar_photo_id = ${id})
+      AND NOT EXISTS (SELECT 1 FROM households WHERE photo_id = ${id})`;
+  };
+  // `photoId: null` removes the picture. A new one must be a photo this member uploaded.
+  const picture = (current, save) => async (c) => {
+    const me = c.get('me');
+    const body = await c.req.json().catch(() => null);
+    const id = body?.photoId;
+    if (id !== null) {
+      if (!UUID.test(String(id))) return fail(c, 400, 'invalid');
+      const [mine] = await sql`SELECT 1 FROM photos WHERE id = ${id} AND household_id = ${me.household_id} AND uploaded_by = ${me.id}`;
+      if (!mine) return fail(c, 404, 'not_found');
+    }
+    const [before] = await current(me);
+    await save(me, id);
+    if (before?.id !== id) await dropPicture(me.household_id, before?.id);
+    return c.json({ ok: true });
+  };
+  // Each member sets their own picture. Any member can set the home's picture.
+  api.put('/me/picture', member, picture(
+    (me) => sql`SELECT avatar_photo_id AS id FROM members WHERE id = ${me.id}`,
+    (me, id) => sql`UPDATE members SET avatar_photo_id = ${id} WHERE id = ${me.id}`));
+  api.put('/household/picture', member, picture(
+    (me) => sql`SELECT photo_id AS id FROM households WHERE id = ${me.household_id}`,
+    (me, id) => sql`UPDATE households SET photo_id = ${id} WHERE id = ${me.household_id}`));
 
   // ---- households -----------------------------------------------------------------
   api.post('/households', async (c) => {
@@ -153,9 +193,29 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
 
   api.get('/household', member, async (c) => {
     const { household_id: hid } = c.get('me');
-    const [h] = await sql`SELECT id, name, invite_code FROM households WHERE id = ${hid}`;
-    const members = await sql`SELECT id, name, is_admin FROM members WHERE household_id = ${hid} ORDER BY created_at, name`;
-    return c.json({ household: h, members });
+    const [h] = await sql`SELECT id, name, invite_code, photo_id AS photo FROM households WHERE id = ${hid}`;
+    const members = await sql`SELECT id, name, is_admin, avatar_photo_id AS avatar FROM members WHERE household_id = ${hid} ORDER BY created_at, name`;
+    const away = (await experiments.features()).vacation ? await awayNow(sql, hid) : {};
+    return c.json({ household: h, members, away });
+  });
+
+  // A roommate's basic card: name, join date and their own latest actions. Verdicts of a check
+  // (rejected, retake) are left out, so the card never reads as a judgment of the person.
+  api.get('/members/:id', member, async (c) => {
+    const { household_id: hid } = c.get('me');
+    const id = clean(c.req.param('id'), 64);
+    const [person] = await sql`SELECT id, name, created_at FROM members WHERE id = ${id} AND household_id = ${hid}`;
+    if (!person) return fail(c, 404, 'not_found');
+    const events = await sql`
+      SELECT e.id, e.type, CASE WHEN e.type = 'note' THEN e.note END AS note, e.created_at, e.task_id,
+        ${person.name}::text AS member_name, t.title AS task_title
+      FROM events e LEFT JOIN tasks t ON t.id = e.task_id
+      WHERE e.household_id = ${hid}
+        AND (e.member_id = ${id} OR (e.type = 'completed' AND ${id} = ANY(t.helpers)))
+        AND e.type IN ('published', 'claimed', 'released', 'cancelled', 'submitted', 'completed',
+          'joined_task', 'left_task', 'swapped', 'review_approved', 'note')
+      ORDER BY e.id DESC LIMIT 5`;
+    return c.json({ member: person, events });
   });
 
   api.post('/household/rotate-code', member, async (c) => {
@@ -168,14 +228,19 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
   // ---- dashboard, board, ledger, activity -------------------------------------------
   // A member's balance is this month's score (see monthly.js).
   const leaderboard = async (hid) => {
-    const [members, earned, [now]] = await Promise.all([
-      sql`SELECT id, name, is_admin, opening_balance,
+    const [members, earned, [now], away] = await Promise.all([
+      sql`SELECT id, name, is_admin, opening_balance, avatar_photo_id AS avatar,
         to_char(created_at AT TIME ZONE 'Asia/Jerusalem', 'YYYY-MM') AS joined FROM members WHERE household_id = ${hid}`,
       sql`SELECT l.member_id, to_char(l.created_at AT TIME ZONE 'Asia/Jerusalem', 'YYYY-MM') AS month, sum(l.points)::int AS points
         FROM points_ledger l JOIN members m ON m.id = l.member_id WHERE m.household_id = ${hid} GROUP BY 1, 2`,
       sql`SELECT to_char(now() AT TIME ZONE 'Asia/Jerusalem', 'YYYY-MM') AS month`,
+      awayMonths(sql, hid),
     ]);
-    return standings(members, earned, now.month);
+    const board = standings(members.map(m => ({ ...m, away: away.get(m.id) })), earned, now.month);
+    // Levels count every month, so the title survives the monthly reset.
+    const lifetime = new Map(members.map((m) => [m.id, m.opening_balance]));
+    for (const e of earned) lifetime.set(e.member_id, lifetime.get(e.member_id) + e.points);
+    return { ...board, members: board.members.map((m) => ({ ...m, level: levelFor(lifetime.get(m.id)) })) };
   };
   const activity = (hid, limit) => sql`
     SELECT e.id, e.type, e.note, e.created_at, e.task_id, m.name AS member_name, t.title AS task_title
@@ -184,27 +249,57 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
 
   api.get('/dashboard', member, async (c) => {
     const me = c.get('me');
-    const [{ members, month, last }, open, events, [review], alerts, scheduled] = await Promise.all([
+    const [{ members, month, last }, [done], open, events, [review], alerts, scheduled] = await Promise.all([
       leaderboard(me.household_id),
+      sql`SELECT count(*)::int AS n FROM points_ledger WHERE member_id = ${me.id}`,
       tasksOf(me.household_id, { status: 'open', limit: 5 }),
       activity(me.household_id, 5),
       sql`SELECT count(*)::int AS n FROM tasks WHERE household_id = ${me.household_id} AND status = 'needs_review' AND claimed_by <> ${me.id}
-        AND ${me.id} <> ALL(helpers) AND (arbiter_id IS NULL OR arbiter_id = ${me.id})`,
-      sql`SELECT e.id,e.task_id,e.type,t.title,m.name FROM events e JOIN tasks t ON t.id=e.task_id
+        AND ${me.id} <> ALL(helpers) AND (arbiter_id IS NULL OR arbiter_id = ${me.id}) AND disputed_by IS DISTINCT FROM ${me.id}`,
+      // `personal` marks what happened to this member: their chore was taken or done, or their work disputed.
+      sql`SELECT e.id,e.task_id,e.type,t.title,m.name,
+          CASE WHEN e.type='claimed' AND t.published_by=${me.id} THEN 'claimed'
+               WHEN e.type='submitted' AND t.published_by=${me.id} THEN 'performed'
+               WHEN e.type='appealed' AND e.member_id<>t.claimed_by
+                 AND (t.claimed_by=${me.id} OR ${me.id}=ANY(t.helpers)) THEN 'disputed' END AS personal
+          FROM events e JOIN tasks t ON t.id=e.task_id
           LEFT JOIN members m ON m.id=e.member_id
           WHERE e.household_id=${me.household_id} AND e.id > (SELECT seen_event FROM members WHERE id=${me.id})
           AND (e.member_id IS DISTINCT FROM ${me.id} OR e.type='arbiter_assigned')
+          AND NOT (e.type='submitted' AND t.published_by=${me.id} AND t.status IN ('claimed','pending_verification'))
           ORDER BY e.id LIMIT 30`,
       sql`SELECT id,title,available_at FROM tasks WHERE household_id=${me.household_id}
           AND status='open' AND available_at>now() ORDER BY available_at`,
     ]);
     const flags=await experiments.features();
     const [person]=await sql`SELECT preferences,vacation_until >= (now() AT TIME ZONE 'Asia/Jerusalem')::date AS away FROM members WHERE id=${me.id}`;
-    return c.json({ me, members, month, lastMonth: last, stakes: { bonus: WINNER_BONUS, penalty: LOSER_PENALTY }, open, events, flags, preferences:flags.preferences?person.preferences:{}, alerts:flags.alerts&&!(flags.vacation&&person.away)?alerts:[], scheduled, developer: platformAdmins.has(c.get('userId')), toReview: review.n });
+    const away=flags.vacation?await awayNow(sql,me.household_id):{};
+    return c.json({ away, me, members, completed: done.n, month, lastMonth: last, stakes: { bonus: WINNER_BONUS, penalty: LOSER_PENALTY }, open, events, flags, preferences:flags.preferences?person.preferences:{}, alerts:flags.alerts&&!(flags.vacation&&person.away)?alerts:[], scheduled, developer: platformAdmins.has(c.get('userId')), toReview: review.n });
   });
 
   api.get('/tasks', member, async (c) => {
     return c.json({ tasks: await tasksOf(c.get('me').household_id, { status: c.req.query('status') ?? null }) });
+  });
+
+  // Chores completed in the last DISPUTE_DAYS days, including any whose completion is being disputed.
+  // can_dispute: a member who did not do the chore may ask for another look, once, and only when
+  // someone other than them and the doers has an account and can decide.
+  const recentlyDone = (hid, meId, { id = null, limit = 5 } = {}) => sql`
+    SELECT t.id, t.title, t.category, domus_offer(t) AS points, t.status, l.completed_at,
+      cm.name AS claimed_by_name,
+      (t.status = 'completed' AND t.disputed_at IS NULL AND t.claimed_by <> ${meId} AND ${meId} <> ALL(t.helpers)
+        AND EXISTS (SELECT 1 FROM members m WHERE m.household_id = t.household_id AND m.user_id IS NOT NULL
+          AND NOT m.suspended AND m.id <> ${meId} AND m.id <> t.claimed_by AND m.id <> ALL(t.helpers))) AS can_dispute
+    FROM tasks t JOIN members cm ON cm.id = t.claimed_by
+      JOIN (SELECT task_id, max(created_at) AS completed_at FROM points_ledger GROUP BY task_id) l ON l.task_id = t.id
+    WHERE t.household_id = ${hid} AND (${id}::int IS NULL OR t.id = ${id})
+      AND (t.status = 'completed' OR (t.status = 'needs_review' AND t.disputed_by IS NOT NULL))
+      AND l.completed_at > now() - make_interval(days => ${DISPUTE_DAYS}::int)
+    ORDER BY l.completed_at DESC, t.id DESC LIMIT ${limit}::int`;
+
+  api.get('/tasks/recent', member, async (c) => {
+    const me = c.get('me');
+    return c.json({ tasks: await recentlyDone(me.household_id, me.id), days: DISPUTE_DAYS });
   });
 
   const recoverVerification = (id, hid, claimant) => sql`UPDATE tasks
@@ -230,7 +325,9 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
     // Which of this task's Before/After photos this member uploaded, so the page can offer deleting them.
     const ownPhotos = await sql`SELECT id FROM photos WHERE uploaded_by = ${me.id} AND id IN (
       SELECT before_photo_id FROM tasks WHERE id = ${id} UNION SELECT after_photo_id FROM tasks WHERE id = ${id})`;
-    return c.json({ task, events, flags, submissions:flags.history?submissions:[], me, selfClaim: allowSelfClaim,
+    const [recent] = task.status === 'completed' ? await recentlyDone(me.household_id, me.id, { id }) : [];
+    const away = flags.vacation && Boolean((await awayNow(sql, me.household_id))[me.id]);
+    return c.json({ away, task, events, flags, canDispute: Boolean(recent?.can_dispute), submissions:flags.history?submissions:[], me, selfClaim: allowSelfClaim,
       ownPhotoIds: ownPhotos.map((p) => p.id) });
   });
 
@@ -261,7 +358,8 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
           WHERE household_id = ${hid} AND status = 'completed' GROUP BY GROUPING SETS ((person),())`,
     ]);
     const counts = new Map(done.map(d => [d.member_id, d.n]));
-    return c.json({ total: counts.get(null), members: members.map(m => ({ ...m, completed: counts.get(m.id) ?? 0 })), events });
+    const away = (await experiments.features()).vacation ? await awayNow(sql, hid) : {};
+    return c.json({ away, total: counts.get(null), members: members.map(m => ({ ...m, completed: counts.get(m.id) ?? 0 })), events });
   });
 
   // Chores completed per day over the last seven days, Israel time. Only the home's total is
@@ -427,6 +525,10 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
     const changed = await run(id, me, c);
     if (!changed) return fail(c, 409, 'not_allowed');
     await log(me.household_id, id, me.id, type);
+    if (type === 'claimed') {
+      const [{ published_by: publisher }] = await sql`SELECT published_by FROM tasks WHERE id = ${id}`;
+      await tell(me.household_id, me.id, 'claimed', [publisher], id);
+    }
     return c.json({ task: await oneTask(me.household_id, id) });
   };
 
@@ -510,6 +612,39 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
     return c.json({ task: await oneTask(me.household_id, id) });
   });
 
+  // A dispute about a completed chore. The points stay until someone decides. The person who asked
+  // cannot decide, so it goes to an arbiter when there is one, as an appeal does.
+  api.post('/tasks/:id/dispute', member, async (c) => {
+    const id = taskId(c);
+    const me = c.get('me');
+    if (!id) return fail(c, 404, 'not_found');
+    const note = clean((await c.req.json().catch(() => null))?.note, 200);
+    if (!note) return fail(c, 400, 'empty_note');
+    const [seen] = await recentlyDone(me.household_id, me.id, { id });
+    if (!seen?.can_dispute) return fail(c, 409, 'not_allowed');
+    const [task] = await sql`
+      WITH changed AS (
+        UPDATE tasks SET status = 'needs_review', appealed = true, disputed_by = ${me.id}, disputed_at = now(),
+          arbiter_note = NULL, arbiter_id = (
+          SELECT m.id FROM members m
+          WHERE m.household_id = tasks.household_id AND m.user_id IS NOT NULL AND NOT m.suspended
+            AND (NOT ${c.get('flags').vacation} OR m.vacation_until IS NULL OR m.vacation_until<(now() AT TIME ZONE 'Asia/Jerusalem')::date)
+            AND m.id <> ${me.id} AND m.id <> tasks.published_by AND m.id <> tasks.claimed_by AND m.id<>ALL(tasks.helpers)
+          ORDER BY (SELECT count(*) FROM tasks a WHERE a.arbiter_id = m.id), random() LIMIT 1)
+        WHERE id = ${id} AND household_id = ${me.household_id} AND status = 'completed' AND disputed_at IS NULL
+        RETURNING id, arbiter_id, household_id, claimed_by, helpers
+      ), recorded AS (
+        INSERT INTO events (household_id, task_id, member_id, type, note)
+        SELECT household_id, id, ${me.id}, 'appealed', ${note} FROM changed
+      ) SELECT id, arbiter_id, claimed_by, helpers FROM changed`;
+    if (!task) return fail(c, 409, 'not_allowed');
+    const doers = [task.claimed_by, ...task.helpers];
+    await experiments.notify(me.household_id,me.id,'appealed',{skip:doers,task:id}).catch(()=>{});
+    await tell(me.household_id, me.id, 'disputed', doers, id);
+    if (task.arbiter_id) await log(me.household_id, id, task.arbiter_id, 'arbiter_assigned');
+    return c.json({ task: await oneTask(me.household_id, id) });
+  });
+
   // Points are credited by this one statement, and task_id is UNIQUE in the ledger.
   const credit = async (id, hid, note, reviewer = null, reviewNote = null, token = null) => (await sql`
     WITH done AS (
@@ -530,7 +665,7 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
         CASE WHEN NOT demand_bonus OR claimed_at IS NULL THEN 0
              WHEN claimed_at-available_at < interval '24 hours' THEN greatest(0, prior_wait_days-7)
              ELSE least(56, prior_wait_days + least(7, floor(extract(epoch FROM (claimed_at-available_at))/86400)::int)) END
-      FROM done WHERE repeat_days IS NOT NULL),
+      FROM done WHERE repeat_days IS NOT NULL AND disputed_at IS NULL),
     shares AS (
       SELECT id, points, person, pos, cardinality(helpers)+1 AS n FROM done
       CROSS JOIN LATERAL unnest(array_prepend(claimed_by,helpers)) WITH ORDINALITY AS u(person,pos))
@@ -562,7 +697,7 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
           verification_prior_status = prior.status, verification_prior_photo_id = prior.after_photo_id,
           verification_prior_note = prior.verdict_note
       FROM prior WHERE t.id = prior.id
-      RETURNING t.id, t.title, t.before_photo_id, prior.status, prior.after_photo_id, prior.verdict_note`.catch((error) => {
+      RETURNING t.id, t.title, t.published_by, t.before_photo_id, prior.status, prior.after_photo_id, prior.verdict_note`.catch((error) => {
         if (error.code === '23505' && error.constraint === 'tasks_after_photo_once') return null;
         throw error;
       });
@@ -621,7 +756,18 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
       if (!(await finish('needs_review', photo.id))) return fail(c, 409, 'not_allowed');
       await log(me.household_id, id, me.id, 'needs_review', reason);
     }
-    return c.json({ verdict, reason, demo: result.demo ?? false, task: await oneTask(me.household_id, id) });
+    // The lifetime total before and after this chore, for the ring on the success screen.
+    let karma = null;
+    if (verdict === 'approved') {
+      const [earned] = await sql`SELECT m.opening_balance + coalesce(sum(l.points), 0)::int AS total,
+          coalesce(sum(l.points) FILTER (WHERE l.task_id = ${id}), 0)::int AS gain
+        FROM members m LEFT JOIN points_ledger l ON l.member_id = m.id WHERE m.id = ${me.id} GROUP BY m.id`;
+      karma = { from: earned.total - earned.gain, to: earned.total, step: LEVEL_STEP, last: TITLES.length,
+        titles: TITLES.slice(0, levelFor(earned.total).level) };
+    }
+    // A retake is not a finished chore yet, so the publisher hears only about the other outcomes.
+    if (verdict !== 'retake') await tell(me.household_id, me.id, 'performed', [task.published_by], id);
+    return c.json({ verdict, reason, karma, demo: result.demo ?? false, task: await oneTask(me.household_id, id) });
   });
 
   // ---- human review -----------------------------------------------------------------
@@ -639,11 +785,27 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
     const decision = body.decision;
     const note = clean(body.note, 200) || null;
     if (!id || !['approve', 'reject'].includes(decision)) return fail(c, 400, 'invalid');
-    const [task] = await sql`SELECT claimed_by, status, arbiter_id, helpers FROM tasks WHERE id = ${id} AND household_id = ${me.household_id}`;
+    const [task] = await sql`SELECT claimed_by, status, arbiter_id, helpers, disputed_by FROM tasks WHERE id = ${id} AND household_id = ${me.household_id}`;
     if (!task) return fail(c, 404, 'not_found');
     if (task.status !== 'needs_review' || task.claimed_by === me.id || task.helpers.includes(me.id)) return fail(c, 409, 'not_allowed');
     if (task.arbiter_id && task.arbiter_id !== me.id) return fail(c, 403, 'not_arbiter');
-    if (decision === 'approve') {
+    if (task.disputed_by) {
+      // The points were credited at completion: approving keeps them, rejecting takes them back.
+      if (task.disputed_by === me.id) return fail(c, 409, 'not_allowed');
+      const approve = decision === 'approve';
+      const rows = await sql`
+        WITH decided AS (
+          UPDATE tasks SET status = ${approve ? 'completed' : 'rejected'}, disputed_by = NULL, arbiter_note = ${note},
+            verdict_note = CASE WHEN ${approve}::boolean THEN verdict_note ELSE ${note ?? 'לא אושר בבדיקה אנושית'} END
+          WHERE id = ${id} AND household_id = ${me.household_id} AND status = 'needs_review' AND disputed_by <> ${me.id}
+            AND claimed_by <> ${me.id} AND ${me.id} <> ALL(helpers) AND (arbiter_id IS NULL OR arbiter_id = ${me.id})
+          RETURNING id
+        ), taken AS (
+          DELETE FROM points_ledger WHERE NOT ${approve}::boolean AND task_id IN (SELECT id FROM decided)
+        ) SELECT id FROM decided`;
+      if (rows.length !== 1) return fail(c, 409, 'not_allowed');
+      await log(me.household_id, id, me.id, approve ? 'review_approved' : 'review_rejected', approve ? note : null);
+    } else if (decision === 'approve') {
       if (!(await credit(id, me.household_id, note ?? 'אושר בבדיקה אנושית', me.id, note))) return fail(c, 409, 'not_allowed');
       await log(me.household_id, id, me.id, 'review_approved', note);
       await log(me.household_id, id, task.claimed_by, 'completed');

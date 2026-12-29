@@ -14,8 +14,24 @@ export async function shrink(file) {
   return blob;
 }
 
-export async function uploadPhoto(file) {
-  const blob = await shrink(file);
+// A profile picture: the centred square of the photo, 256px.
+export async function squared(file) {
+  const bitmap = await createImageBitmap(file).catch(() => null);
+  if (!bitmap) throw new Error('unreadable');
+  const side = Math.min(bitmap.width, bitmap.height);
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 256;
+  const context = canvas.getContext('2d');
+  context.fillStyle = '#fff';
+  context.fillRect(0, 0, 256, 256);
+  context.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, 256, 256);
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+  if (!blob) throw new Error('unreadable');
+  return blob;
+}
+
+export async function uploadPhoto(file, prepare = shrink) {
+  const blob = await prepare(file);
   const res = await fetch('/photos', { method: 'POST', body: blob });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error ?? 'failed');

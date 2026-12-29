@@ -4,9 +4,11 @@ import Link from 'next/link';
 import { loadTask, taskTitle } from '../../../../lib/task.js';
 import { when, photoAlt, CATEGORIES, COMPLEXITY } from '../../../../lib/labels.js';
 import Appeal from '../../../Appeal.js';
+import Dispute from '../../../Dispute.js';
 import { voteTask, shareTask, joinTask, leaveTask, cancelTask, claimTask, releaseTask, reviewTask, deletePhoto, addNote } from '../../../actions.js';
 import { CategoryTile, Events, Flash, Photo, Points, StatusChip } from '../../../components.js';
 import { RoomTips } from '../../../RoomTips.js';
+import { AwayBanner } from '../../../Away.js';
 
 export const dynamic = 'force-dynamic';
 
@@ -43,7 +45,7 @@ export default async function TaskPage({ params, searchParams }) {
   const r = await loadTask(id);
   if (r.status >= 500) throw new Error('backend unavailable');
   if (!r.ok) notFound();
-  const { task: t, events, me, selfClaim, ownPhotoIds = [] } = r.data;
+  const { task: t, events, me, selfClaim, away, ownPhotoIds = [] } = r.data;
   const notes = events.filter((e) => e.type === 'note');
   const mine = t.claimed_by === me.id;
   const publisher = t.published_by === me.id;
@@ -53,7 +55,7 @@ export default async function TaskPage({ params, searchParams }) {
   // The arbiter decides a dispute. With no arbiter, anyone but the person who did the chore may.
   const helping = t.helpers?.includes(me.id);
   const participants = [t.claimed_by_name, ...(t.helper_names ?? [])];
-  const canDecide = !mine && !helping && (t.arbiter_id ? t.arbiter_id === me.id : true);
+  const canDecide = !mine && !helping && t.disputed_by !== me.id && (t.arbiter_id ? t.arbiter_id === me.id : true);
 
   // Someone else claimed it between opening the task and pressing the button.
   if (msg === 'taken' && t.claimed_by && !mine) {
@@ -126,8 +128,11 @@ export default async function TaskPage({ params, searchParams }) {
       </div>}
       {closed && ownPhotoIds.length > 0 && <p>אפשר למחוק את התמונות שהעליתם. הנקודות וההיסטוריה של המטלה נשארות.</p>}
 
+      {r.data.canDispute && <Dispute id={t.id} title={t.title} />}
+
       <div className="actions">
-        {t.status === 'open' && !t.scheduled && (!publisher || selfClaim) && <div className="sticky"><Act id={t.id} action={claimTask}>לקחת משימה</Act></div>}
+        {away && t.status === 'open' && <AwayBanner />}
+        {!away && t.status === 'open' && !t.scheduled && (!publisher || selfClaim) && <div className="sticky"><Act id={t.id} action={claimTask}>לקחת משימה</Act></div>}
         {t.status === 'open' && !t.scheduled && publisher && selfClaim && <p className="notice">מצב בדיקה (סביבת dev): אפשר לקחת מטלה שפרסמתם בעצמכם. בגרסה האמיתית שותף אחר לוקח אותה.</p>}
         {t.status === 'open' && !t.scheduled && publisher && !selfClaim && <p>שותף אחר בבית צריך לקחת את המטלה. אפשר להזמין אותו עם קוד ההזמנה במסך ההגדרות.</p>}
         {['open', 'claimed'].includes(t.status) && publisher && <Act id={t.id} action={cancelTask} secondary>ביטול המטלה</Act>}

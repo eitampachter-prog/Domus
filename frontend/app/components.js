@@ -66,6 +66,11 @@ export function Events({ events }) {
   );
 }
 
+// A member's or the home's picture, or the first letter of the name. Decorative: the name is next to it.
+export function Avatar({ name, photo, className = 'av' }) {
+  return <span className={className} aria-hidden="true">{photo ? <img src={`/photos/${photo}`} alt="" /> : name.slice(0, 1)}</span>;
+}
+
 export function Photo({ id, alt }) {
   if (!id) return null;
   return <img className="photo" src={`/photos/${id}`} alt={alt} loading="lazy" />;
