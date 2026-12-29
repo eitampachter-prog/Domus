@@ -117,6 +117,13 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
     return outcome ? c.json({ outcome }) : fail(c, 409, 'not_allowed');
   });
 
+  // Deletes the home for everyone in it, so only its admin may (see migration 015).
+  api.delete('/household', member, async (c) => {
+    if (!c.get('me').is_admin) return fail(c, 403, 'admin_only');
+    const [{ outcome }] = await sql`SELECT delete_home(${c.get('userId')}) AS outcome`;
+    return outcome ? c.json({ outcome }) : fail(c, 409, 'not_allowed');
+  });
+
   // Also for someone who signed up and never joined a home.
   api.delete('/me', async (c) => {
     const [{ outcome }] = await sql`SELECT erase_account(${c.get('userId')}) AS outcome`;
