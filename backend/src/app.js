@@ -21,7 +21,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  * @param {{ sql: any, verify: (token: string) => Promise<{id: string}>, ai: any }} deps
  */
 // allowSelfClaim is a test switch for dev environments only: it lets one person try the whole flow alone.
-export function createApp({ sql, verify, ai, platformAdmins = new Set((process.env.DOMUS_ADMIN_IDS || '').split(',').map(x => x.trim()).filter(Boolean)), allowSelfClaim = false }) {
+export function createApp({ sql, verify, ai, platformAdmins = new Set((process.env.DOMUS_ADMIN_IDS || '').split(',').map(x => x.trim()).filter(Boolean)), allowSelfClaim = false, sendPush }) {
   const app = new Hono();
   const ops = operations({sql,ai,platformAdmins});
   app.get('/health', (c) => c.json({ ok: true }));
@@ -79,9 +79,10 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
   const oneTask = async (hid, id) => (await tasksOf(hid, { id }))[0] ?? null;
   const log = async (hid, taskId, memberId, type, note = null) => {
     await sql`INSERT INTO events (household_id, task_id, member_id, type, note) VALUES (${hid}, ${taskId}, ${memberId}, ${type}, ${note})`;
-    await experiments.notify(hid,memberId,type).catch(()=>{});
+    await experiments.notify(hid,memberId,type,{task:taskId}).catch(()=>{});
   };
-  const experiments=pilot({sql,api,app,member,log});
+  const tell = (hid, who, type, to, task) => experiments.notify(hid,who,type,{to,task}).catch(()=>{});
+  const experiments=pilot({sql,api,app,member,log,sendPush});
   api.use('*',freeze(sql,experiments.features));
   api.use('/tasks/*',async (c,next)=>{
     const flags=await experiments.features();
@@ -215,10 +216,17 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
       activity(me.household_id, 5),
       sql`SELECT count(*)::int AS n FROM tasks WHERE household_id = ${me.household_id} AND status = 'needs_review' AND claimed_by <> ${me.id}
         AND ${me.id} <> ALL(helpers) AND (arbiter_id IS NULL OR arbiter_id = ${me.id}) AND disputed_by IS DISTINCT FROM ${me.id}`,
-      sql`SELECT e.id,e.task_id,e.type,t.title,m.name FROM events e JOIN tasks t ON t.id=e.task_id
+      // `personal` marks what happened to this member: their chore was taken or done, or their work disputed.
+      sql`SELECT e.id,e.task_id,e.type,t.title,m.name,
+          CASE WHEN e.type='claimed' AND t.published_by=${me.id} THEN 'claimed'
+               WHEN e.type='submitted' AND t.published_by=${me.id} THEN 'performed'
+               WHEN e.type='appealed' AND e.member_id<>t.claimed_by
+                 AND (t.claimed_by=${me.id} OR ${me.id}=ANY(t.helpers)) THEN 'disputed' END AS personal
+          FROM events e JOIN tasks t ON t.id=e.task_id
           LEFT JOIN members m ON m.id=e.member_id
           WHERE e.household_id=${me.household_id} AND e.id > (SELECT seen_event FROM members WHERE id=${me.id})
           AND (e.member_id IS DISTINCT FROM ${me.id} OR e.type='arbiter_assigned')
+          AND NOT (e.type='submitted' AND t.published_by=${me.id} AND t.status IN ('claimed','pending_verification'))
           ORDER BY e.id LIMIT 30`,
       sql`SELECT id,title,available_at FROM tasks WHERE household_id=${me.household_id}
           AND status='open' AND available_at>now() ORDER BY available_at`,
@@ -477,6 +485,10 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
     const changed = await run(id, me, c);
     if (!changed) return fail(c, 409, 'not_allowed');
     await log(me.household_id, id, me.id, type);
+    if (type === 'claimed') {
+      const [{ published_by: publisher }] = await sql`SELECT published_by FROM tasks WHERE id = ${id}`;
+      await tell(me.household_id, me.id, 'claimed', [publisher], id);
+    }
     return c.json({ task: await oneTask(me.household_id, id) });
   };
 
@@ -580,13 +592,15 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
             AND m.id <> ${me.id} AND m.id <> tasks.published_by AND m.id <> tasks.claimed_by AND m.id<>ALL(tasks.helpers)
           ORDER BY (SELECT count(*) FROM tasks a WHERE a.arbiter_id = m.id), random() LIMIT 1)
         WHERE id = ${id} AND household_id = ${me.household_id} AND status = 'completed' AND disputed_at IS NULL
-        RETURNING id, arbiter_id, household_id
+        RETURNING id, arbiter_id, household_id, claimed_by, helpers
       ), recorded AS (
         INSERT INTO events (household_id, task_id, member_id, type, note)
         SELECT household_id, id, ${me.id}, 'appealed', ${note} FROM changed
-      ) SELECT id, arbiter_id FROM changed`;
+      ) SELECT id, arbiter_id, claimed_by, helpers FROM changed`;
     if (!task) return fail(c, 409, 'not_allowed');
-    await experiments.notify(me.household_id,me.id,'appealed').catch(()=>{});
+    const doers = [task.claimed_by, ...task.helpers];
+    await experiments.notify(me.household_id,me.id,'appealed',{skip:doers,task:id}).catch(()=>{});
+    await tell(me.household_id, me.id, 'disputed', doers, id);
     if (task.arbiter_id) await log(me.household_id, id, task.arbiter_id, 'arbiter_assigned');
     return c.json({ task: await oneTask(me.household_id, id) });
   });
@@ -643,7 +657,7 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
           verification_prior_status = prior.status, verification_prior_photo_id = prior.after_photo_id,
           verification_prior_note = prior.verdict_note
       FROM prior WHERE t.id = prior.id
-      RETURNING t.id, t.title, t.before_photo_id, prior.status, prior.after_photo_id, prior.verdict_note`.catch((error) => {
+      RETURNING t.id, t.title, t.published_by, t.before_photo_id, prior.status, prior.after_photo_id, prior.verdict_note`.catch((error) => {
         if (error.code === '23505' && error.constraint === 'tasks_after_photo_once') return null;
         throw error;
       });
@@ -702,6 +716,8 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
       if (!(await finish('needs_review', photo.id))) return fail(c, 409, 'not_allowed');
       await log(me.household_id, id, me.id, 'needs_review', reason);
     }
+    // A retake is not a finished chore yet, so the publisher hears only about the other outcomes.
+    if (verdict !== 'retake') await tell(me.household_id, me.id, 'performed', [task.published_by], id);
     return c.json({ verdict, reason, demo: result.demo ?? false, task: await oneTask(me.household_id, id) });
   });
 

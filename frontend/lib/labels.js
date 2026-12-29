@@ -71,6 +71,17 @@ export function eventText(e) {
   }
 }
 
+// An alert about something that happened to the reader: their chore was taken or done, or their work disputed.
+export function alertText(e) {
+  const who = e.name ?? 'שותף';
+  switch (e.personal) {
+    case 'claimed': return `${who} לקח/ה את המטלה שפרסמת: "${e.title}"`;
+    case 'performed': return `${who} ביצע/ה את המטלה שפרסמת: "${e.title}"`;
+    case 'disputed': return `${who} ערער/ה על הביצוע שלך במטלה "${e.title}"`;
+    default: return eventText({ type: e.type, member_name: e.name, task_title: e.title });
+  }
+}
+
 // What a screen reader says for a photo: which photo it is, and what its uploader wrote about it.
 export const photoAlt = (which, description) => (description ? `${which}: ${description}` : which);
 

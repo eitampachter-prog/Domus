@@ -8,7 +8,7 @@ const catalog = [
   ['תשלום חשבונות','bills','low'],['תיקון קטן בבית','maintenance','medium'],['הוצאת אשפה','other','low']
 ].map(([title,category,complexity])=>({title,category,complexity,points:pointsFor(category,complexity)}));
 
-export function pilot({sql,api,app,member,log}) {
+export function pilot({sql,api,app,member,log,sendPush=push.sendNotification}) {
   const {VAPID_PUBLIC_KEY:publicKey,VAPID_PRIVATE_KEY:privateKey,VAPID_SUBJECT:subject}=process.env;
   const ready=!!(publicKey && privateKey && subject);
   const features=async()=> {
@@ -16,15 +16,19 @@ export function pilot({sql,api,app,member,log}) {
     return Object.fromEntries(flags.map(k=>[k,row.switches[k]??!['apple','magic','push'].includes(k)]));
   };
   app.get('/features',async c=>c.json(await features()));
-  async function notify(hid,who,type) {
-    if (!ready || !['published','appealed','needs_review','review_approved','review_rejected','swap_offer','swapped'].includes(type)) return;
+  // Without `to`, the whole household except the actor hears a generic update. With `to`, only those
+  // members hear about something that happened to them. `skip` leaves them out of the generic one.
+  async function notify(hid,who,type,{to=null,skip=[],task=null}={}) {
+    const allowed=to?['claimed','performed','disputed']:['published','appealed','needs_review','review_approved','review_rejected','swap_offer','swapped'];
+    if (!ready || !allowed.includes(type)) return;
     const options=await features();
     if(!options.push)return;
     const subs=await sql`SELECT endpoint,keys FROM subscriptions s JOIN members m ON m.id=s.member_id
       WHERE household_id=${hid} AND m.id<>${who} AND NOT suspended
+      AND (${to}::text[] IS NULL OR m.id=ANY(${to}::text[])) AND m.id<>ALL(${skip}::text[])
       AND (NOT ${options.vacation} OR vacation_until IS NULL OR vacation_until<(now() AT TIME ZONE 'Asia/Jerusalem')::date)`;
     await Promise.allSettled(subs.map(async sub=>{
-      try { await push.sendNotification(sub,JSON.stringify({type}),{TTL:3600,timeout:4000,vapidDetails:{subject,publicKey,privateKey}}); }
+      try { await sendPush(sub,JSON.stringify({type:to?type:'update',task}),{TTL:3600,timeout:4000,vapidDetails:{subject,publicKey,privateKey}}); }
       catch(e){ if([404,410].includes(e.statusCode))await sql`DELETE FROM subscriptions WHERE endpoint=${sub.endpoint}`; }
     }));
   }
