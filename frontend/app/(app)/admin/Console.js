@@ -4,7 +4,7 @@ import { useState } from 'react';
 
 const tabs = ['סקירה','משתמשים','שימוש ב־AI','תקלות','הגדרות ויומן'];
 const features={google:'Google',apple:'Apple',magic:'קישור במייל',invites:'הזמנות בוואטסאפ',templates:'תבניות',push:'התראות Push',pwa:'התקנה',swaps:'החלפות',vacation:'חופשה',preferences:'המלצות',feedback:'משוב',votes:'הצבעות',sharing:'הצטרפות לביצוע',recurrence:'יצירת חזרות',deadlines:'תאריכי יעד',alerts:'התראות בבית',duplicates:'התראת כפילויות',history:'היסטוריית הגשות'};
-const names = {switch:'מתג',budget:'תקציב',close:'סגירת פנייה',suspend:'השהיית גישה',restore:'שחזור גישה',demand:'תוספת ביקוש',resolve:'סגירת תקלה'};
+const names = {switch:'מתג',budget:'תקציב',close:'סגירת פנייה',suspend:'השהיית גישה',restore:'שחזור גישה',demand:'תוספת ביקוש',resolve:'סגירת תקלה','login-removed':'מחיקת התחברות'};
 const areas = {submit:'אימות ביצוע',analyze:'ניתוח תמונה',admin:'ניהול',api:'שרת האפליקציה'};
 const when = date => new Date(date).toLocaleString('he-IL',{timeZone:'Asia/Jerusalem',dateStyle:'short',timeStyle:'short'});
 const num = value => value == null ? '—' : Number(value).toLocaleString('he-IL');
@@ -73,6 +73,10 @@ export default function Console({initial,request,demo=false}) {
           <small>{d.published} פורסמו · {d.done} הושלמו</small>
         </div>)}</div></section>
     </>}
+    {tab===1 && data.deletions?.length>0 && <section><h2>חשבונות שממתינים למחיקה · {data.deletions.length}</h2>
+      <p>המידע באפליקציה כבר נמחק. נשאר למחוק את השם והמייל ממערכת ההתחברות: מחפשים את המזהה ב־Neon Auth, מוחקים שם את המשתמש, ורק אז מסמנים כאן.</p>
+      {data.deletions.map(d=><article key={d.uid}><strong><bdi>{d.uid}</bdi></strong> <small>התבקש {when(d.requested_at)}</small>
+        <button aria-disabled={busy} onClick={()=>update(days,{action:'login-removed',id:d.uid},'המשתמש כבר נמחק ב־Neon Auth? אחרי הסימון המזהה יוסר מהרשימה.')} aria-label={'נמחק ב־Neon Auth: '+d.uid}>נמחק ב־Neon Auth</button></article>)}</section>}
     {tab===1 && <section><h2>חברי הבתים · {visible.length}</h2>
       <input type="search" aria-label="חיפוש משתמש" placeholder="שם, בית או מזהה חבר" value={query} onChange={e=>{search(e.target.value);show(20);}} />
       <select aria-label="סינון משתמשים" value={filter} onChange={e=>select(e.target.value)}>
@@ -120,7 +124,7 @@ export default function Console({initial,request,demo=false}) {
         })}</section>}
       <section><h2>יומן ניהול · 50 פעולות אחרונות</h2>
         {!data.audit.length&&<p>אין פעולות ניהול</p>}
-        {data.audit.map((a,i)=><article key={i}><strong>{names[a.action]} · {a.person||(a.action==='demand'?(a.target==='true'?'הפעלה':'כיבוי'):a.target)}</strong>
+        {data.audit.map((a,i)=><article key={i}><strong>{names[a.action]} · {a.person||(a.action==='login-removed'?'חשבון שנמחק':a.action==='demand'?(a.target==='true'?'הפעלה':'כיבוי'):a.target)}</strong>
           <small>{a.actor} · {when(a.created_at)}</small></article>)}</section></>}
   </div>;
 }
