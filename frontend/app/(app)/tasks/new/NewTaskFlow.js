@@ -31,6 +31,7 @@ export default function NewTaskFlow({flags}) {
   const [step, setStep] = useState('photo');
   const [error, setError] = useState('');
   const [failure, setFailure] = useState(''); // message shown on the upload_failed screen
+  const [repicked, setRepicked] = useState(false); // another photo is waiting on the upload_failed screen
   const [retakeReason, setRetakeReason] = useState('');
   const [unrelated, setUnrelated] = useState(false);
   const [retakeDemo, setRetakeDemo] = useState(false);
@@ -50,6 +51,7 @@ export default function NewTaskFlow({flags}) {
   // Uploads the file (unless it is already uploaded), then asks the AI about it.
   async function scan(uploaded) {
     setError('');
+    setRepicked(false);
     setStep('analyzing');
     let up = uploaded;
     try {
@@ -81,7 +83,7 @@ export default function NewTaskFlow({flags}) {
     scan(null);
   }
 
-  const picker = label => <PhotoPicker label={label} onChoose={onFile} />;
+  const picker = (label, onPreview) => <PhotoPicker label={label} onChoose={onFile} onPreview={onPreview} />;
 
   const options = ai ? LEVELS.filter((l) => Math.abs(LEVELS.indexOf(l) - LEVELS.indexOf(ai.complexity)) <= 1) : LEVELS;
   const points = POINTS[category][LEVELS.indexOf(complexity)];
@@ -147,12 +149,12 @@ export default function NewTaskFlow({flags}) {
       )}
       {step === 'upload_failed' && (
         <section aria-labelledby="s3">
-          <h2 id="s3" ref={heading} tabIndex={-1}><Icon name="warning" /> התמונה לא הגיעה לסריקה</h2>
-          <p role="alert">{failure}</p>
-          <p>התמונה שבחרת נשמרה כאן, ואפשר לנסות שוב בלי לצלם מחדש.</p>
+          <h2 id="s3" ref={heading} tabIndex={-1}>{repicked ? 'נבחרה תמונה חדשה' : <><Icon name="warning" /> התמונה לא הגיעה לסריקה</>}</h2>
+          {!repicked && <p role="alert">{failure}</p>}
+          {!repicked && <p>התמונה שבחרת נשמרה כאן, ואפשר לנסות שוב בלי לצלם מחדש.</p>}
           <div className="actions">
-            <button type="button" onClick={() => scan(photo)}>ניסיון נוסף</button>
-            {picker('צילום תמונה אחרת')}
+            {!repicked && <button type="button" onClick={() => scan(photo)}>ניסיון נוסף</button>}
+            {picker('צילום תמונה אחרת', setRepicked)}
           </div>
         </section>
       )}

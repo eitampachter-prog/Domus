@@ -50,7 +50,7 @@ export default function CompleteFlow({ task }) {
           {task.beforePhotoId && <figure><img className="photo" src={`/photos/${task.beforePhotoId}`} alt={photoAlt('המצב לפני ביצוע המטלה', task.beforeAlt)} /><figcaption>לפני הביצוע · כדאי לצלם מאותה זווית</figcaption></figure>}
           <label>מה יראו בתמונה? (לא חובה)<input value={alt} onChange={(e) => setAlt(e.target.value)} maxLength={200} aria-describedby="alt-hint" placeholder="למשל: כיור ריק ונקי" /></label>
           <p id="alt-hint" className="hint">התיאור יוקרא לשותפים שמשתמשים בקורא מסך.</p>
-          <PhotoPicker onChoose={onFile} label={proof.button} />
+          <PhotoPicker onChoose={onFile} label={proof.button} onPreview={(picked) => { if (picked) setError(''); }} />
         </section>
       )}
       {error && <a href={`/tasks/${task.id}`}>חזרה לפרטי המטלה</a>}
