@@ -12,7 +12,7 @@ async function transition(form, action, success, failure = 'failed') {
   await requireUser();
   const id = idOf(form);
   if (!id) redirect('/board');
-  const body = ['review', 'appeal', 'vote'].includes(action) ? { note: text(form, 'note') } : undefined;
+  const body = ['review', 'appeal', 'dispute', 'vote'].includes(action) ? { note: text(form, 'note') } : undefined;
   if (action === 'vote') body.vote = Number(text(form,'vote'));
   if (action === 'review') body.decision = text(form, 'decision');
   const r = await api(`/tasks/${id}/${action}`, { method: 'POST', body });
@@ -23,6 +23,7 @@ export async function claimTask(form) { await transition(form, 'claim', 'claimed
 export async function releaseTask(form) { await transition(form, 'release', 'released'); }
 export async function cancelTask(form) { await transition(form, 'cancel', 'cancelled'); }
 export async function appealTask(form) { await transition(form, 'appeal', 'appealed'); }
+export async function disputeTask(form) { await transition(form, 'dispute', 'appealed'); }
 export async function reviewTask(form) { await transition(form, 'review', 'reviewed'); }
 
 export async function analyzePhoto(photoId) {

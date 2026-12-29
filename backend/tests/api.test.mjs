@@ -748,6 +748,49 @@ test('last month decides who starts this month ahead and who starts in deficit',
   assert.deepEqual([ledger.balance, ledger.carry, ledger.entries.length, ledger.count], [-10, -10, 0, 0]);
 });
 
+test('a completed chore can be disputed once, and the points follow the decision', async () => {
+  const sure = createApp({ sql, verify, ai: { demo: false, verify: async () => ({ verdict: 'approved', reason: 'נקי' }) } });
+  const done = async () => {
+    const id = await newTask('ann', { repeatDays: 7 });
+    await call('ben', 'POST', `/api/tasks/${id}/claim`);
+    await call('ben', 'POST', `/api/tasks/${id}/submit`, { photoId: await photoFor('ben') }, sure);
+    return id;
+  };
+  const dispute = (who, id, note = 'נשאר אבק') => call(who, 'POST', `/api/tasks/${id}/dispute`, { note });
+  const start = await balanceOf('ben');
+  const id = await done();
+  const points = (await balanceOf('ben')) - start;
+  assert.ok(points > 0);
+
+  const listed = (await call('ann', 'GET', '/api/tasks/recent')).body.tasks.find((t) => t.id === id);
+  assert.equal(listed.can_dispute, true);
+  assert.equal((await call('ben', 'GET', `/api/tasks/${id}`)).body.canDispute, false);
+  assert.equal((await dispute('ben', id)).status, 409);
+  assert.equal((await dispute('zed', id)).status, 409);
+  assert.equal((await dispute('ann', id, '  ')).status, 400);
+  const asked = await dispute('ann', id);
+  assert.equal(asked.status, 200);
+  assert.equal(asked.body.task.status, 'needs_review');
+  assert.equal(asked.body.task.arbiter_name, 'קל');
+  assert.equal(await balanceOf('ben'), start + points);
+  assert.equal((await call('ann', 'POST', `/api/tasks/${id}/review`, { decision: 'reject' })).status, 403);
+  assert.equal((await call('cal', 'POST', `/api/tasks/${id}/review`, { decision: 'reject' })).status, 200);
+  assert.equal(await balanceOf('ben'), start);
+  assert.equal((await call('ben', 'GET', `/api/tasks/${id}`)).body.task.status, 'rejected');
+  assert.equal((await dispute('ann', id)).status, 409);
+
+  const kept = await done();
+  const after = await balanceOf('ben');
+  await dispute('cal', kept);
+  assert.equal((await call('cal', 'GET', '/api/review')).body.tasks.some((t) => t.id === kept), false);
+  assert.equal((await call('cal', 'POST', `/api/tasks/${kept}/review`, { decision: 'approve' })).status, 409);
+  assert.equal((await call('ann', 'POST', `/api/tasks/${kept}/review`, { decision: 'approve' })).status, 200);
+  assert.equal(await balanceOf('ben'), after);
+  assert.equal((await dispute('ann', kept)).status, 409);
+  const [{ n }] = await sql`SELECT count(*)::int AS n FROM tasks WHERE title = (SELECT title FROM tasks WHERE id = ${kept})`;
+  assert.equal(n, 2);
+});
+
 test('a roommate profile dates each action, newest first, and leaves check verdicts out', async () => {
   const { members } = (await call('ann', 'GET', '/api/household')).body;
   let seen = 0;

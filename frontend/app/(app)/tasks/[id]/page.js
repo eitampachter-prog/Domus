@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { loadTask, taskTitle } from '../../../../lib/task.js';
 import { when, photoAlt, CATEGORIES, COMPLEXITY } from '../../../../lib/labels.js';
 import Appeal from '../../../Appeal.js';
+import Dispute from '../../../Dispute.js';
 import { voteTask, shareTask, joinTask, leaveTask, cancelTask, claimTask, releaseTask, reviewTask, deletePhoto, addNote } from '../../../actions.js';
 import { CategoryTile, Events, Flash, Photo, Points, StatusChip } from '../../../components.js';
 import { RoomTips } from '../../../RoomTips.js';
@@ -54,7 +55,7 @@ export default async function TaskPage({ params, searchParams }) {
   // The arbiter decides a dispute. With no arbiter, anyone but the person who did the chore may.
   const helping = t.helpers?.includes(me.id);
   const participants = [t.claimed_by_name, ...(t.helper_names ?? [])];
-  const canDecide = !mine && !helping && (t.arbiter_id ? t.arbiter_id === me.id : true);
+  const canDecide = !mine && !helping && t.disputed_by !== me.id && (t.arbiter_id ? t.arbiter_id === me.id : true);
 
   // Someone else claimed it between opening the task and pressing the button.
   if (msg === 'taken' && t.claimed_by && !mine) {
@@ -126,6 +127,8 @@ export default async function TaskPage({ params, searchParams }) {
           {canDelete(t.after_photo_id) && <DeletePhoto taskId={t.id} photoId={t.after_photo_id} what="תמונת אחרי" />}</figure>
       </div>}
       {closed && ownPhotoIds.length > 0 && <p>אפשר למחוק את התמונות שהעליתם. הנקודות וההיסטוריה של המטלה נשארות.</p>}
+
+      {r.data.canDispute && <Dispute id={t.id} title={t.title} />}
 
       <div className="actions">
         {away && t.status === 'open' && <AwayBanner />}
