@@ -404,6 +404,15 @@ button[aria-disabled=true] { opacity: .7; cursor: wait; }
   .points-card { flex-wrap: wrap; padding-inline: 8px; }
 }
 
+/* Profile pictures of members and of the home */
+.av, .appbar-av, .tile { overflow: hidden; }
+.av img, .appbar-av img, .tile img { width: 100%; height: 100%; object-fit: cover; }
+.appbar-face { display: grid; place-items: center; width: 100%; height: 100%; }
+.named { display: inline-flex; align-items: center; gap: 8px; }
+.picture-setting { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+.picture-setting p { flex-basis: 100%; margin: 0; }
+.picture-setting p:empty { min-height: 0; }
+
 /* כרטיס הקארמה, זירת הקארמה ומסלול הדרגות, בסגנון העיצוב מ־Stitch */
 .karma .total { color: #8a5a00; white-space: nowrap; }
 .level { background: linear-gradient(270deg, #e6ecfa, #f4f5fd 55%, #e9edfb); border: 1px solid #d5ddf3; border-radius: 20px; padding: 10px 12px; }

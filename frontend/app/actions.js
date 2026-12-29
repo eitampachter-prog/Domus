@@ -1,5 +1,6 @@
 'use server';
 
+import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { api } from '../lib/api.js';
 import { requireUser } from '../lib/session.js';
@@ -75,6 +76,15 @@ export async function deleteTip(form) {
   await requireUser();
   const r = await api(`/guide/${idOf(form) ?? 0}`, { method: 'DELETE' });
   redirect(`/guide?msg=${r.ok ? 'tip_deleted' : 'tip_failed'}`);
+}
+
+export async function setPicture(target, photoId) {
+  await requireUser();
+  if (!['me', 'household'].includes(target)) return { ok: false };
+  const r = await api(`/${target}/picture`, { method: 'PUT', body: { photoId } });
+  // The picture also shows in the header and on the home page.
+  if (r.ok) revalidatePath('/', 'layout');
+  return { ok: r.ok };
 }
 
 export async function rotateCode() {

@@ -752,6 +752,33 @@ test('last month decides who starts this month ahead and who starts in deficit',
   assert.deepEqual([ledger.balance, ledger.carry, ledger.entries.length, ledger.count], [-10, -10, 0, 0]);
 });
 
+test('profile pictures: own picture per member, one for the home, private and replaced cleanly', async () => {
+  const mine = await photoFor('ann');
+  assert.equal((await call('ben', 'PUT', '/api/me/picture', { photoId: mine })).status, 404);
+  assert.equal((await call('zed', 'PUT', '/api/household/picture', { photoId: mine })).status, 404);
+  assert.equal((await call('ann', 'PUT', '/api/me/picture', {})).status, 400);
+  assert.equal((await call('ann', 'PUT', '/api/me/picture', { photoId: mine })).status, 200);
+  const rows = (await call('ben', 'GET', '/api/dashboard')).body.members;
+  assert.equal(rows.filter((m) => m.avatar === mine).length, 1);
+  assert.equal((await call('ben', 'GET', `/api/photos/${mine}`)).status, 200);
+  assert.equal((await call('zed', 'GET', `/api/photos/${mine}`)).status, 404);
+
+  const next = await photoFor('ann');
+  assert.equal((await call('ann', 'PUT', '/api/me/picture', { photoId: next })).status, 200);
+  assert.equal((await call('ann', 'GET', `/api/photos/${mine}`)).status, 404);
+  assert.equal((await call('ann', 'GET', '/api/me')).body.me.avatar, next);
+
+  const home = await photoFor('ben');
+  assert.equal((await call('ben', 'PUT', '/api/household/picture', { photoId: home })).status, 200);
+  assert.equal((await call('ann', 'GET', '/api/household')).body.household.photo, home);
+  assert.equal((await call('ann', 'PUT', '/api/household/picture', { photoId: null })).status, 200);
+  assert.equal((await call('ann', 'GET', '/api/me')).body.me.household_photo, null);
+  assert.equal((await call('ann', 'GET', `/api/photos/${home}`)).status, 404);
+
+  assert.equal((await call('ann', 'DELETE', `/api/photos/${next}`)).status, 200);
+  assert.equal((await call('ann', 'GET', '/api/me')).body.me.avatar, null);
+});
+
 test('a completed chore can be disputed once, and the points follow the decision', async () => {
   const sure = createApp({ sql, verify, ai: { demo: false, verify: async () => ({ verdict: 'approved', reason: 'נקי' }) } });
   const done = async () => {

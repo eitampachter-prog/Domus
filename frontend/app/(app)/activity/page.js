@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { api } from '../../../lib/api.js';
-import { Events, Points } from '../../components.js';
+import { Avatar, Events, Points } from '../../components.js';
 import { WeekGraph } from './week.js';
 import { AwayChip } from '../../Away.js';
 
@@ -24,7 +24,7 @@ export default async function Activity() {
       <ul className="balances contributions">
         {data.members.map(m => (
           <li key={m.id}>
-            <div className="row"><strong><Link className="touch-link" href={`/members/${m.id}`}>{m.name}</Link></strong><AwayChip until={data.away[m.id]} /><Points value={m.balance} /></div>
+            <div className="row"><span className="named"><Avatar className="av soft" name={m.name} photo={m.avatar} /><strong><Link className="touch-link" href={`/members/${m.id}`}>{m.name}</Link></strong></span><AwayChip until={data.away[m.id]} /><Points value={m.balance} /></div>
             {m.level && <small>{m.level.title}</small>}
             <div className="row">
               <span>{m.completed} מתוך {total}</span>

@@ -5,7 +5,7 @@ import { alertText, when } from '../../lib/labels.js';
 import Link from 'next/link';
 import { api } from '../../lib/api.js';
 import { requireMe } from '../../lib/session.js';
-import { CategoryTile, Events, Flash, TaskCard } from '../components.js';
+import { Avatar, CategoryTile, Events, Flash, TaskCard } from '../components.js';
 import RecentDone from '../RecentDone.js';
 
 export const dynamic = 'force-dynamic';
@@ -41,7 +41,7 @@ export default async function Dashboard({ searchParams }) {
           <h1>היי {me.name}, איזה כיף שחזרת!</h1>
           <p className="hint">{count('open') === 1 ? 'מטלה פתוחה אחת' : `${count('open')} מטלות פתוחות`} בדירה</p>
         </div>
-        <CategoryTile category="cleaning" />
+        {me.household_photo ? <Avatar className="tile" name={me.household_name} photo={me.household_photo} /> : <CategoryTile category="cleaning" />}
       </div>
       <Flash code={msg} />
       <AwayBanner until={data.away[me.id]} />
@@ -93,7 +93,7 @@ export default async function Dashboard({ searchParams }) {
             <li key={m.id} className={[m.id === me.id && 'me', m.rank === 1 && 'first'].filter(Boolean).join(' ') || undefined}>
               {m.rank === 1 && <span className="crown" aria-hidden="true">👑</span>}
               <Link href={m.id === me.id ? '/settings' : `/members/${m.id}`}>
-                <span className="av" aria-hidden="true">{m.name.slice(0, 1)}</span>
+                <Avatar name={m.name} photo={m.avatar} />
                 <span>{m.name}{m.id === me.id ? ' (אני)' : ''}</span>
                 {m.level && <small className="title">{m.level.title}</small>}
                 <span className="points"><bdi dir="ltr">{m.balance}</bdi> נק׳</span>
