@@ -57,3 +57,37 @@ test('a month on vacation brings neither the bonus nor the deficit', () => {
   assert.deepEqual(last.losers.map((m) => m.id), ['b']);
   assert.equal(members.find((m) => m.id === 'c').carry, 0);
 });
+
+test('with every other member away, a chore waiting for review is approved by itself', async () => {
+  assert.equal((await call('dan', 'POST', '/api/households', { name: 'דירה', memberName: 'דן' })).status, 201);
+  const { invite_code: code } = (await call('dan', 'GET', '/api/household')).body.household;
+  assert.equal((await call('eve', 'POST', '/api/households/join', { code, member: 'new', name: 'עדי' })).status, 200);
+
+  // A chore with no before photo always goes to a reviewer.
+  const submit = async (title) => {
+    const id = (await publish('dan', title)).body.id;
+    assert.equal((await call('eve', 'POST', `/api/tasks/${id}/claim`)).status, 200);
+    const res = await app.request('/api/photos', { method: 'POST', headers: { authorization: `Bearer away-eve-${run}` },
+      body: Buffer.from([0xff, 0xd8, 0xff, ...Buffer.from(`${title}-${run}`)]) });
+    const { id: photoId } = await res.json();
+    return { id, result: (await call('eve', 'POST', `/api/tasks/${id}/submit`, { photoId })).body };
+  };
+
+  const waiting = await submit('ממתינה');
+  assert.equal(waiting.result.verdict, 'uncertain');
+  assert.equal((await call('eve', 'GET', `/api/tasks/${waiting.id}`)).body.task.status, 'needs_review');
+
+  // The reviewer leaves on vacation: the waiting chore is approved, and so is the next one at once.
+  assert.equal((await vacation('dan', '2099-12-31')).status, 200);
+  assert.equal((await call('eve', 'GET', '/api/dashboard')).status, 200);
+  assert.equal((await call('eve', 'GET', `/api/tasks/${waiting.id}`)).body.task.status, 'completed');
+  assert.equal((await vacation('dan', null)).status, 200);
+  const second = (await publish('dan', 'שנייה')).body.id;
+  assert.equal((await call('eve', 'POST', `/api/tasks/${second}/claim`)).status, 200);
+  assert.equal((await vacation('dan', '2099-12-31')).status, 200);
+  const res = await app.request('/api/photos', { method: 'POST', headers: { authorization: `Bearer away-eve-${run}` },
+    body: Buffer.from([0xff, 0xd8, 0xff, ...Buffer.from(`second-${run}`)]) });
+  const { id: photoId } = await res.json();
+  assert.equal((await call('eve', 'POST', `/api/tasks/${second}/submit`, { photoId })).body.verdict, 'approved');
+  assert.equal((await call('eve', 'GET', '/api/ledger')).body.entries.length, 2);
+});
