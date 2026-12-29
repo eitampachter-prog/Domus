@@ -62,6 +62,16 @@ test('a photo description from its uploader is added to the general one', () => 
     assert.match(read(f), /<label>מה (רואים|יראו) בתמונה\? \(לא חובה\)/, f);
 });
 
+test('the vacation notice shows only to a member who is on vacation', () => {
+  assert.match(read('app/(app)/page.js'), /\{data\.away\[me\.id\] && <AwayBanner /);
+});
+
+test('removing a profile picture needs a second step and keeps the keyboard focus', () => {
+  const s = read('app/PictureSetting.js');
+  assert.match(s, /<details className="confirm">[\s\S]*save\(null\)/);
+  assert.match(s, /if \(!file\) input\.current\?\.focus\(\)/);
+});
+
 test('deleting a photo needs a second step', () => {
   assert.match(read('app/(app)/tasks/[id]/page.js'), /<details className="confirm">[\s\S]*action=\{deletePhoto\}/);
 });

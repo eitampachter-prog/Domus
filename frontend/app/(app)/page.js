@@ -44,7 +44,7 @@ export default async function Dashboard({ searchParams }) {
         {me.household_photo ? <Avatar className="tile" name={me.household_name} photo={me.household_photo} /> : <CategoryTile category="cleaning" />}
       </div>
       <Flash code={msg} />
-      <AwayBanner until={data.away[me.id]} />
+      {data.away[me.id] && <AwayBanner until={data.away[me.id]} />}
       {!!suggested.length&&<section className="box"><h2>לפי ההעדפות שלך</h2>
         {suggested.map(t=><p key={t.id}><Link href={`/tasks/${t.id}`}>{t.title} · {t.points} נק׳</Link></p>)}</section>}
       {data.developer && <Link href="/admin">ניהול המערכת</Link>}
