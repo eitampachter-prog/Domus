@@ -799,7 +799,10 @@ const screens = {
   },
   home() {
     const me = S.user;
-    const mine = S.tasks.filter((t) => parts(t).includes(me) && t.status === 'claimed');
+    const myGroups = [['rejected', 'לא אושרו'], ['claimed', 'בביצוע'], ['needs_review', 'ממתינות לבדיקה']]
+      .map(([status, label]) => ({ label, list: S.tasks.filter((t) => parts(t).includes(me) && t.status === status) }))
+      .filter((g) => g.list.length);
+    const mineCount = myGroups.reduce((n, g) => n + g.list.length, 0);
     let open = S.tasks.filter((t) => t.status === 'open' && t.by !== me);
     const rank = (t) => (prefOf(me, t.kind) === 'love' ? 0 : 1);
     open = open.filter((t) => prefOf(me, t.kind) !== 'skip').sort((a, b) => rank(a) - rank(b));
@@ -823,8 +826,8 @@ const screens = {
         <p class="muted" style="margin:10px 0 0">בסוף החודש הנקודות מתאפסות: מקום ראשון מתחיל את החודש הבא עם ${STAKE} נקודות בונוס, ומקום אחרון בגרעון של ${STAKE}. מי שבחופשה לא משתתף בבונוס ובגרעון. לחיצה על שותף פותחת את הפרופיל שלו.</p>
       </section>
       ${toReview ? `<button class="btn secondary" data-act="go" data-to="review"><svg class="ico a-swing" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle class="fill" cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/></svg> בדיקות שממתינות לכם (${toReview})</button>` : ''}
-      <div class="sectionhead"><h2>המטלות שלי</h2><span class="chip info">${mine.length}</span></div>
-      ${mine.length ? mine.map(taskCard).join('') : '<p class="muted">אין מטלות בביצוע כרגע.</p>'}
+      <div class="sectionhead"><h2>המטלות שלי</h2><span class="chip info">${mineCount}</span></div>
+      ${mineCount ? myGroups.map((g) => `<div class="sectionhead"><h3 style="margin:0;font-size:1rem">${g.label}</h3><span class="chip info">${g.list.length}</span></div>${g.list.map(taskCard).join('')}`).join('') : '<p class="muted">אין מטלות בטיפול כרגע.</p>'}
       <div class="sectionhead"><h2>מחכות בלוח</h2><span class="chip info">${open.length}</span></div>
       ${open.length ? open.map(taskCard).join('') : `<p class="muted">${S.vacation[me] ? 'במצב חופשה לא מוצגות הצעות חדשות.' : 'אין כרגע מטלות פתוחות בקטגוריות שלכם. בלוח המטלות אפשר לראות את הכול.'}</p>`}
       ${recentBox()}
