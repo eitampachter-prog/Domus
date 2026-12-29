@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { api } from '../../../lib/api.js';
 import { Events, Points } from '../../components.js';
 import { WeekGraph } from './week.js';
+import { AwayChip } from '../../Away.js';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,7 +24,7 @@ export default async function Activity() {
       <ul className="balances contributions">
         {data.members.map(m => (
           <li key={m.id}>
-            <div className="row"><strong><Link className="touch-link" href={`/members/${m.id}`}>{m.name}</Link></strong><Points value={m.balance} /></div>
+            <div className="row"><strong><Link className="touch-link" href={`/members/${m.id}`}>{m.name}</Link></strong><AwayChip until={data.away[m.id]} /><Points value={m.balance} /></div>
             <div className="row">
               <span>{m.completed} מתוך {total}</span>
               <span>{total ? Math.round(100 * m.completed / total) : 0}%</span>
