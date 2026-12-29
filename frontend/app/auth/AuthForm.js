@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useActionState, useState } from 'react';
 
 export default function AuthForm({ action, isSignUp = false }) {
@@ -25,6 +26,7 @@ export default function AuthForm({ action, isSignUp = false }) {
       </label>
       {password('password', `סיסמה${isSignUp ? ' (לפחות 8 תווים)' : ''}`, isSignUp ? 'new-password' : 'current-password')}
       {isSignUp && password('confirm', 'אימות סיסמה', 'new-password')}
+      {!isSignUp && <Link className="touch-link" href="/auth/forgot-password">שכחתי סיסמה</Link>}
       <label className="choice"><input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} /> הצגת הסיסמה</label>
       <p id="auth-error" role="alert" className="error">{state.error ?? ''}</p>
       <button aria-disabled={pending}>{pending ? 'רגע…' : isSignUp ? 'יצירת חשבון' : 'התחברות'}</button>

@@ -1,4 +1,5 @@
 import Icon from '../icons.js';
+import { AwayBanner, AwayChip } from '../Away.js';
 import { readAlerts } from '../actions.js';
 import { eventText, when } from '../../lib/labels.js';
 import Link from 'next/link';
@@ -39,6 +40,7 @@ export default async function Dashboard({ searchParams }) {
         <CategoryTile category="cleaning" />
       </div>
       <Flash code={msg} />
+      <AwayBanner until={data.away[me.id]} />
       {!!suggested.length&&<section className="box"><h2>לפי ההעדפות שלך</h2>
         {suggested.map(t=><p key={t.id}><Link href={`/tasks/${t.id}`}>{t.title} · {t.points} נק׳</Link></p>)}</section>}
       {data.developer && <Link href="/admin">ניהול המערכת</Link>}
@@ -68,14 +70,16 @@ export default async function Dashboard({ searchParams }) {
         <ol className="mates">
           {data.members.map((m) => (
             <li key={m.id} className={m.id === me.id ? 'me' : undefined}>
-              <span className="av" aria-hidden="true">{m.name.slice(0, 1)}</span>
-              <span>{m.name}{m.id === me.id ? ' (אני)' : ''}</span>
-              <span className="points"><bdi dir="ltr">{m.balance}</bdi> נק׳</span>
-              <small>{m.rank === 1 && <Icon name="medal" />} מקום {m.rank}</small>
+              <Link href={m.id === me.id ? '/settings' : `/members/${m.id}`}>
+                <span className="av" aria-hidden="true">{m.name.slice(0, 1)}</span>
+                <span>{m.name}{m.id === me.id ? ' (אני)' : ''}</span>
+                <span className="points"><bdi dir="ltr">{m.balance}</bdi> נק׳</span>
+                {data.away[m.id] ? <AwayChip until={data.away[m.id]} /> : <small>{m.rank === 1 && <Icon name="medal" />} מקום {m.rank}</small>}
+              </Link>
             </li>
           ))}
         </ol>
-        <p className="hint">בסוף החודש הנקודות מתאפסות. המקום הראשון מתחיל את החודש הבא עם {data.stakes.bonus} נקודות בונוס, והמקום האחרון בגרעון של {data.stakes.penalty} נקודות.</p>
+        <p className="hint">בסוף החודש הנקודות מתאפסות. המקום הראשון מתחיל את החודש הבא עם {data.stakes.bonus} נקודות בונוס, והמקום האחרון בגרעון של {data.stakes.penalty} נקודות. מי שבחופשה שבועיים או יותר באותו חודש לא משתתף בבונוס ובגרעון.</p>
         {data.lastMonth && <p className="notice">בחודש שעבר: מקום ראשון ל{names(data.lastMonth.winners)} (+{data.stakes.bonus}){data.lastMonth.losers.length > 0 && <>, מקום אחרון ל{names(data.lastMonth.losers)} (<bdi dir="ltr">−{data.stakes.penalty}</bdi>)</>}.</p>}
       </section>
       {data.toReview > 0 && (

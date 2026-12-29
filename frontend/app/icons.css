@@ -20,3 +20,5 @@ a:hover .ico, a:focus-visible .ico, button:hover .ico, button:focus-visible .ico
 .tabs .ico { width: 24px; height: 24px; margin: 0; }
 .empty-icon .ico, .circle .ico { width: 1.3em; height: 1.3em; margin: 0; }
 @media (prefers-reduced-motion: reduce) { .ico, .ico * { animation: none !important; } }
+/* אייקוני הסרגלים רוקדים פעם אחת בכל כניסה ואז נשארים במקום, גם בריחוף, בפוקוס ובמעבר בין מסכים. */
+nav.tabs .ico, header.appbar .ico { animation-iteration-count: 1; }
