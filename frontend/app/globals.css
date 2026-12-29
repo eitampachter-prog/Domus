@@ -322,8 +322,11 @@ th, td { border-bottom-color: var(--line); padding: 12px; }
 .share { height: 12px; border-radius: 99px; background: #fff; overflow: hidden; }
 .share span { display: block; height: 100%; background: var(--ink); }
 .mates { list-style: none; padding: 0; margin: 8px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); gap: 8px; align-items: end; }
-.mates li { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px; border-radius: 24px; background: var(--bg); font-weight: 700; text-align: center; overflow-wrap: anywhere; }
-.mates li.me { background: var(--peri); padding-block: 16px; }
+.mates li { display: flex; border-radius: 24px; background: var(--bg); font-weight: 700; text-align: center; overflow-wrap: anywhere; }
+.mates li a { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px; border-radius: inherit; color: inherit; text-decoration: none; }
+.mates li a:hover { box-shadow: inset 0 0 0 2px var(--ink); }
+.mates li.me { background: var(--peri); }
+.mates li.me a { padding-block: 16px; }
 .mates .av { width: 48px; height: 48px; background: var(--pink); color: var(--ink); border: 3px solid #fff; }
 
 .scan-card { display: flex; align-items: center; gap: 12px; margin: 16px 0; padding: 18px; border-radius: 28px; background: var(--pink); text-decoration: none; }
