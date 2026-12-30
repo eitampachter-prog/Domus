@@ -2,6 +2,7 @@
 
 import Icon from '../../../icons.js';
 import { useEffect, useRef, useState } from 'react';
+import HouseLoader from '../../../HouseLoader.js';
 import PhotoPicker from '../../../PhotoPicker.js';
 import { analyzePhoto, publishTask } from '../../../actions.js';
 import { uploadError, uploadPhoto } from '../../../upload.js';
@@ -172,7 +173,10 @@ export default function NewTaskFlow({flags}) {
       {step === 'analyzing' && (
         <section aria-labelledby="s2" aria-busy="true">
           <h2 id="s2" ref={heading} tabIndex={-1}>סורקים את התמונה…</h2>
-          <p className="scan" role="status">הבינה המלאכותית בודקת מה צריך לעשות</p>
+          <div className="scan">
+            <HouseLoader />
+            <p role="status">הבינה המלאכותית בודקת מה צריך לעשות</p>
+          </div>
         </section>
       )}
       {step === 'confirm' && (

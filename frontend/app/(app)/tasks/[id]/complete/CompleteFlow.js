@@ -3,6 +3,7 @@
 import Icon from '../../../../icons.js';
 import { useEffect, useRef, useState } from 'react';
 import Appeal from '../../../../Appeal.js';
+import HouseLoader from '../../../../HouseLoader.js';
 import KarmaRing from './KarmaRing.js';
 import PhotoPicker from '../../../../PhotoPicker.js';
 import { submitAfter } from '../../../../actions.js';
@@ -57,7 +58,10 @@ export default function CompleteFlow({ task }) {
       {step === 'checking' && (
         <section aria-busy="true">
           <h2 ref={heading} tabIndex={-1}>בודקים…</h2>
-          <p className="scan" role="status">מעלים את התמונה ובודקים אותה</p>
+          <div className="scan">
+            <HouseLoader />
+            <p role="status">מעלים את התמונה ובודקים אותה</p>
+          </div>
         </section>
       )}
       {step === 'result' && (
