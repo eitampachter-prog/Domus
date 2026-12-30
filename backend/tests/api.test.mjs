@@ -877,3 +877,15 @@ test('a roommate profile dates each action, newest first, and leaves check verdi
   }
   assert.ok(seen > 0);
 });
+
+test('only the admin can delete a home, and it is gone for everyone in it', async () => {
+  const made = await call('owner', 'POST', '/api/households', { name: 'למחיקה', memberName: 'דנה' });
+  assert.equal(made.status, 201);
+  const { household } = (await call('owner', 'GET', '/api/household')).body;
+  assert.equal((await call('mate', 'POST', '/api/households/join', { code: household.invite_code, member: 'new', name: 'גל' })).status, 200);
+  await newTask('owner');
+  assert.equal((await call('mate', 'DELETE', '/api/household')).status, 403);
+  assert.deepEqual((await call('owner', 'DELETE', '/api/household')).body, { outcome: 'closed' });
+  for (const who of ['owner', 'mate']) assert.deepEqual((await call(who, 'GET', '/api/me')).body, { me: null });
+  assert.equal((await sql`SELECT 1 FROM households WHERE id = ${household.id}`).length, 0);
+});

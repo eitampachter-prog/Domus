@@ -15,7 +15,7 @@ export function AwayBanner({ until }) {
   return (
     <form action={setAway} className="notice">
       <input type="hidden" name="back" value="home" />
-      <p><Icon name="plane" /> מצב חופשה פעיל{until ? ` עד ${show(until)}` : ''}. בזמן הזה אי אפשר לקחת או לפרסם מטלות, והנקודות שלכם נשמרות.</p>
+      <p><Icon name="plane" /> מצב חופשה פעיל{until ? ` עד ${show(until)}` : ''}. בזמן הזה אי אפשר לקחת או לפרסם מטלות, והנקודות שלך נשמרות.</p>
       <button className="secondary">חזרתי מהחופשה</button>
     </form>
   );
@@ -26,8 +26,8 @@ export function AwaySettings({ until }) {
     <section aria-labelledby="away" className="box">
       <h2 id="away"><Icon name="plane" /> מצב חופשה</h2>
       <p>{until
-        ? <>אתם בחופשה עד {show(until)}. שאר השותפים רואים את זה.</>
-        : 'נוסעים לתקופה ארוכה? הפעילו מצב חופשה. מטלות שלקחתם יחזרו ללוח, לא תקבלו התראות או בוררויות, והנקודות יישמרו.'}</p>
+        ? <>מצב החופשה פעיל עד {show(until)}. שאר השותפים רואים את זה.</>
+        : 'נוסעים לתקופה ארוכה? אפשר להפעיל מצב חופשה. מטלות שלקחת יחזרו ללוח, לא יגיעו התראות או בוררויות, והנקודות יישמרו.'}</p>
       <form action={setAway} className="new" key={until ?? ''}>
         <label>{until ? 'תאריך חזרה חדש' : 'בחופשה עד (כולל)'} <input type="date" name="until" required min={today()} defaultValue={until ?? ''} /></label>
         <button>{until ? 'עדכון התאריך' : 'הפעלת מצב חופשה'}</button>

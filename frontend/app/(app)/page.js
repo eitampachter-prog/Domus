@@ -10,7 +10,8 @@ import RecentDone from '../RecentDone.js';
 
 export const dynamic = 'force-dynamic';
 
-const MINE = ['claimed', 'rejected', 'pending_verification', 'needs_review'];
+const MINE_GROUPS = [['לא אושרו', ['rejected']], ['בביצוע', ['claimed']], ['ממתינות לבדיקה', ['pending_verification', 'needs_review']]];
+const MINE = MINE_GROUPS.flatMap(([, statuses]) => statuses);
 const ICONS = ['🛋️', '🛡️', '👑', '✨', '🏆'];
 const MEDALS = ['🥇', '🥈', '🥉'];
 
@@ -115,7 +116,15 @@ export default async function Dashboard({ searchParams }) {
       </ul>
       <section aria-labelledby="mine">
         <h2 id="mine">המטלות שלי</h2>
-        {mine.length ? <ul className="cards">{mine.map((t) => <TaskCard key={t.id} task={t} />)}</ul> : (
+        {mine.length ? MINE_GROUPS.map(([label, statuses]) => {
+          const list = mine.filter((t) => statuses.includes(t.status));
+          return list.length > 0 && (
+            <div key={label}>
+              <h3>{label} ({list.length})</h3>
+              <ul className="cards">{list.map((t) => <TaskCard key={t.id} task={t} />)}</ul>
+            </div>
+          );
+        }) : (
           <div className="box center">
             <p>אין לך כרגע מטלות. אפשר לבחור אחת מהלוח.</p>
             <Link className="button" href="/board">ללוח המטלות</Link>

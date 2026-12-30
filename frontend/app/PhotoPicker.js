@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from 'react';
 
 const PANELS = { idle: 'הוספת תמונה', camera: 'המצלמה פתוחה', unavailable: 'הוספת תמונה', preview: 'התמונה מוכנה, תצוגה מקדימה לפני שליחה' };
 
-export default function PhotoPicker({ onChoose, label = 'צילום במצלמה' }) {
+// onPreview tells the screen that a new photo is waiting, so it can hide what it said about the previous one.
+export default function PhotoPicker({ onChoose, onPreview, label = 'צילום במצלמה' }) {
   const video = useRef(null);
   const panel = useRef(null);
   const shown = useRef('idle');
@@ -61,6 +62,7 @@ export default function PhotoPicker({ onChoose, label = 'צילום במצלמה
   function preview(file) {
     setMode('idle');
     setSelection({ file, url: URL.createObjectURL(file) });
+    onPreview?.(true);
   }
 
   function capture() {
@@ -81,9 +83,9 @@ export default function PhotoPicker({ onChoose, label = 'צילום במצלמה
     return (
       <div key="preview" ref={panel} role="group" aria-label={PANELS.preview} tabIndex={-1} className="capture-panel">
         <img className="photo" src={selection.url} alt="תצוגה מקדימה לפני שליחה" />
-        <p>ודאו שאין בתמונה פרטים אישיים שאינכם רוצים לשתף עם השותפים.</p>
+        <p>יש לוודא שאין בתמונה פרטים אישיים שלא מיועדים לשיתוף עם השותפים.</p>
         <button type="button" onClick={() => onChoose(selection.file)}>שליחה לבדיקה</button>
-        <button type="button" className="secondary" onClick={() => setSelection(null)}>בחירת תמונה אחרת</button>
+        <button type="button" className="secondary" onClick={() => { setSelection(null); onPreview?.(false); }}>בחירת תמונה אחרת</button>
       </div>
     );
   }
@@ -101,7 +103,7 @@ export default function PhotoPicker({ onChoose, label = 'צילום במצלמה
           {mode === 'denied' && (
             <CameraDenied onBack={() => setMode('idle')} onRetry={() => setMode('camera')} onChoose={preview} />
           )}
-          {mode === 'unavailable' && <p role="alert">המצלמה לא זמינה. סגרו יישומים שמשתמשים בה או בחרו תמונה.</p>}
+          {mode === 'unavailable' && <p role="alert">המצלמה לא זמינה. אפשר לסגור יישומים שמשתמשים בה או לבחור תמונה.</p>}
           <button type="button" onClick={() => { setReady(false); setMode('camera'); }}>{mode === 'idle' ? label : 'ניסיון נוסף לפתוח מצלמה'}</button>
           <label className="button file secondary">בחירה מהגלריה
             <input type="file" accept="image/*" onChange={e => {

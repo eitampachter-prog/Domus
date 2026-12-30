@@ -74,6 +74,7 @@ test('removing a profile picture needs a second step and keeps the keyboard focu
 
 test('leaving a home and deleting an account need a second step', () => {
   assert.match(read('app/(app)/settings/page.js'), /<details className="confirm">\s*<summary>עזיבת הבית<\/summary>\s*<form action=\{leaveHome\}>/);
+  assert.match(read('app/(app)/settings/page.js'), /<details className="confirm">\s*<summary>מחיקת הדירה<\/summary>\s*<form action=\{deleteHome\}>/);
   assert.match(read('app/DeleteAccount.js'), /<details className="confirm">\s*<summary>[^<]+<\/summary>\s*<form action=\{deleteAccount\}>/);
   for (const f of ['app/(app)/settings/page.js', 'app/join/page.js']) assert.match(read(f), /<DeleteAccount/, f);
 });

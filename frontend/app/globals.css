@@ -59,13 +59,13 @@ form.inline { display: inline; }
 .photos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .photos figure { margin: 0; }
 .photo { width: 100%; border-radius: 12px; background: #e4e2ee; display: block; }
-.scan { padding: 16px; border-radius: 12px; background: #fff; animation: pulse 1.2s ease-in-out infinite; }
+.scan { padding: 16px; border-radius: 12px; background: #fff; text-align: center; }
+.scan p { margin: 0; }
 .result { background: #fff; border-radius: 16px; padding: 8px 16px 16px; border: 3px solid var(--indigo); }
 .result.approved { border-color: var(--mint-text); }
 .confetti { display: inline-block; animation: pop .6s ease-out; }
-@keyframes pulse { 50% { opacity: .5; } }
 @keyframes pop { from { transform: scale(.3) rotate(-30deg); } to { transform: scale(1); } }
-@media (prefers-reduced-motion: reduce) { .scan, .confetti { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .confetti { animation: none; } }
 
 .filters { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 12px; }
 .filters a { white-space: nowrap; display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 2px solid var(--indigo); border-radius: 99px; background: #fff; text-decoration: none; }
@@ -445,3 +445,7 @@ button[aria-disabled=true] { opacity: .7; cursor: wait; }
 
 /* Vacation chip: icon and text, never color alone. */
 .away-chip { display: inline-flex; align-items: center; gap: 4px; background: var(--peri, #c6cbf4); color: var(--ink); border-radius: 999px; padding: 2px 8px; font-size: .75rem; font-weight: 700; }
+
+/* iOS gives date inputs their own minimum width, which spills out of the card */
+input[type='date'] { -webkit-appearance: none; appearance: none; display: block; min-width: 0; max-width: 100%; }
+input[type='date']::-webkit-date-and-time-value { margin: 0; text-align: right; }

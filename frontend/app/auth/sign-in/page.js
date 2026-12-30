@@ -24,12 +24,12 @@ export default async function SignInPage({ searchParams }) {
       <Brand />
       <div className="auth-hero">
         <Art svg={ONBOARDING} width={240} />
-        <h1>שמחים לראות אתכם</h1>
-        <p>נכנסים, רואים מה מחכה בדירה, ואוספים נקודות על כל מה שעשיתם.</p>
+        <h1>שמחים לראות אותך</h1>
+        <p>נכנסים, רואים מה מחכה בדירה, ואוספים נקודות על כל מה שעשית.</p>
       </div>
       {verified && <p role="status" className="notice">המייל אומת. אפשר להתחבר.</p>}
       {reset && <p role="status" className="notice">הסיסמה הוחלפה. אפשר להתחבר.</p>}
-      {deleted && <p role="status" className="notice">המידע שלכם נמחק מהאפליקציה. את פרטי ההתחברות, השם והמייל, הצוות ימחק בנפרד. אם תיכנסו שוב ותצטרפו לבית, החשבון יישאר.</p>}
+      {deleted && <p role="status" className="notice">המידע שלך נמחק מהאפליקציה. את פרטי ההתחברות, השם והמייל, הצוות ימחק בנפרד. אם תהיה כניסה חוזרת והצטרפות לבית, החשבון יישאר.</p>}
       {message && <p role="alert" className="error">{message}</p>}
       <div className="auth-card">
         <Providers flags={flags} />
@@ -39,7 +39,7 @@ export default async function SignInPage({ searchParams }) {
       </div>
       <Perks />
       <div className="auth-switch">
-        <p>עוד אין לכם חשבון?</p>
+        <p>עוד אין לך חשבון?</p>
         <Link className="button secondary wide" href="/auth/sign-up">יוצרים חשבון בכמה שניות</Link>
       </div>
       <p className="center"><Link className="touch-link" href="/welcome">מה זה Domus?</Link></p>
