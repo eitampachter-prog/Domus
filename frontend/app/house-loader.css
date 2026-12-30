@@ -1,0 +1,46 @@
+/* לוגו הטעינה. חוזר כל עוד מחכים, ונעלם כשהתוכן מגיע. הציור שבסיס הכללים הוא מה שרואים ב"הפחתת תנועה". */
+.house-loader { display: block; width: 150px; height: 150px; margin: 0 auto; overflow: visible; }
+.hl-line { fill: none; stroke: var(--ink); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+.hl-wall { fill: #fffdf6; }
+.hl-coral { fill: var(--coral); }
+.hl-pink { fill: var(--pink); }
+.hl-butter { fill: var(--butter); }
+.hl-roof { stroke-width: 12; }
+.hl-roof-in { stroke: var(--pink); stroke-width: 5.5; }
+.hl-stick { stroke-width: 8; }
+.hl-stick-in { stroke: var(--coral); stroke-width: 3; }
+.hl-smile { stroke-width: 2.6; }
+.hl-hair { stroke-width: 2; }
+.hl-dust { fill: #b3a98f; opacity: 0; }
+.hl-house { transform-origin: 60px 97px; }
+.hl-eyes { fill: var(--ink); transform-origin: 60px 68px; }
+.hl-move { transform: translate(4px, 70px); }
+.hl-tilt { transform: rotate(-12deg); transform-origin: 0 -30px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .hl-house { animation: hl-hop 3.2s ease-in-out infinite; }
+  .hl-eyes { animation: hl-blink 3.4s infinite; }
+  .hl-move { animation: hl-move 3.2s ease-in-out infinite; }
+  .hl-tilt { animation: hl-tilt .4s ease-in-out infinite alternate; }
+  .hl-dust { animation: 3.2s linear infinite; }
+  .hl-dust1 { animation-name: hl-dust1; }
+  .hl-dust2 { animation-name: hl-dust2; }
+  .hl-dust3 { animation-name: hl-dust3; }
+  .hl-dust4 { animation-name: hl-dust4; }
+  .hl-spark { animation: hl-spark 3.2s ease-out infinite backwards; }
+  .hl-spark2 { animation-delay: .12s; }
+  .hl-spark3 { animation-delay: .24s; }
+}
+@keyframes hl-hop { 0%, 52%, 82%, 100% { transform: none; } 58% { transform: scale(1.05, .93); } 67% { transform: translateY(-7px) scale(.97, 1.04); } 76% { transform: scale(1.03, .96); } }
+@keyframes hl-blink { 0%, 93%, 100% { transform: none; } 96% { transform: scaleY(.1); } }
+@keyframes hl-move { 0% { transform: translate(112px, 70px); opacity: 0; } 6% { opacity: 1; } 50% { transform: translate(12px, 70px); opacity: 1; } 58%, 100% { transform: translate(4px, 70px); opacity: 0; } }
+@keyframes hl-tilt { from { transform: rotate(-13deg); } to { transform: rotate(17deg); } }
+@keyframes hl-dust1 { 0%, 16% { opacity: 1; transform: none; } 24%, 90% { opacity: 0; transform: translate(-10px, 4px); } 91% { opacity: 0; transform: none; } 100% { opacity: 1; } }
+@keyframes hl-dust2 { 0%, 20% { opacity: 1; transform: none; } 28%, 90% { opacity: 0; transform: translate(-10px, 4px); } 91% { opacity: 0; transform: none; } 100% { opacity: 1; } }
+@keyframes hl-dust3 { 0%, 28% { opacity: 1; transform: none; } 36%, 90% { opacity: 0; transform: translate(-10px, 4px); } 91% { opacity: 0; transform: none; } 100% { opacity: 1; } }
+@keyframes hl-dust4 { 0%, 32% { opacity: 1; transform: none; } 40%, 90% { opacity: 0; transform: translate(-10px, 4px); } 91% { opacity: 0; transform: none; } 100% { opacity: 1; } }
+@keyframes hl-spark { 0%, 52%, 88%, 100% { transform: scale(0); } 64% { transform: scale(1.2) rotate(20deg); } 78% { transform: none; } }
+
+/* מעבר בין מסכים: מופיע רק אם מחכים יותר מרבע שנייה, כדי שלא יהבהב במעבר מהיר. */
+.page-loading { display: grid; place-content: center; min-height: 55vh; text-align: center; animation: hl-show .15s .25s both; }
+@keyframes hl-show { from { opacity: 0; } to { opacity: 1; } }
