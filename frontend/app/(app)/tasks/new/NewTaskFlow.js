@@ -103,10 +103,10 @@ export default function NewTaskFlow({flags}) {
       // A duplicate confirmation continues the same attempt. Changed task details start a new one.
       const signature = JSON.stringify([title.trim(), category, complexity, input.dueOn || null, input.repeatDays]);
       if (publishAttempt.current?.signature !== signature) {
-        publishAttempt.current = { signature, key: crypto.randomUUID() };
+        publishAttempt.current = { signature, key: globalThis.crypto?.randomUUID?.() };
         input.confirmDuplicate = null;
       }
-      input.requestKey = publishAttempt.current.key;
+      if (publishAttempt.current.key) input.requestKey = publishAttempt.current.key;
     }
     publishing.current = true;
     setBusy(true);
@@ -115,9 +115,7 @@ export default function NewTaskFlow({flags}) {
     try {
       r = await publishTask(input);
     } catch {
-      setError(input.noPhoto
-        ? 'לא התקבל אישור פרסום. אפשר לנסות שוב עם אותם פרטים.'
-        : 'ייתכן שהמטלה פורסמה. בדקו אם היא מופיעה בלוח המטלות לפני ניסיון נוסף.');
+      setError('ייתכן שהמטלה פורסמה. בדקו אם היא מופיעה בלוח המטלות לפני ניסיון נוסף.');
       setBusy(false);
       return;
     } finally {

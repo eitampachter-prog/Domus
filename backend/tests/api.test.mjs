@@ -3,7 +3,7 @@ import { operations } from '../src/operations.js';
 // token boundary; everything else, including SQL, runs for real.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { neon } from '@neondatabase/serverless';
 import { createApp } from '../src/app.js';
 import { createAi } from '../src/ai.js';
@@ -68,6 +68,27 @@ test('create a household, join it by code, and keep one account per member', asy
   assert.equal((await call('cal', 'POST', '/api/households/join', { code, member: 'new', name: 'קל' })).status, 200);
   assert.equal((await call('ben', 'POST', '/api/households/join', { code, member: 'new', name: 'בן' })).status, 409);
   assert.equal((await call('ann', 'GET', '/api/household')).body.members.length, 3);
+});
+
+test('a keyed photo-free publish replays its result and records one published event', async () => {
+  const requestKey = randomUUID();
+  const title = `Keyed publish ${requestKey}`;
+  const input = { title, category: 'shopping', complexity: 'medium', noPhoto: true, requestKey };
+  const publish = (body) => call('ann', 'POST', '/api/tasks', body);
+  const results = await Promise.all([publish(input), publish(input)]);
+  assert.deepEqual(results.map(result => result.status).sort(), [200, 201]);
+  const { id } = results[0].body;
+  assert.ok(id);
+  assert.equal(results[1].body.id, id);
+
+  const replay = await publish({ ...input, title: ` ${title} `, confirmDuplicate: id });
+  assert.equal(replay.status, 200);
+  assert.deepEqual(replay.body, { id });
+  const conflict = await publish({ ...input, complexity: 'high' });
+  assert.equal(conflict.status, 409);
+  assert.equal(conflict.body.error, 'request_key_conflict');
+  assert.deepEqual(await sql`SELECT id FROM tasks WHERE title = ${title}`, [{ id }]);
+  assert.deepEqual(await sql`SELECT type FROM events WHERE task_id = ${id}`, [{ type: 'published' }]);
 });
 
 test('a roommate profile shows name, join date and their own actions, to the same home only', async () => {
