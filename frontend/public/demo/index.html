@@ -1510,10 +1510,12 @@ async function chosen(blob, kind) {
   S.flow.step = 'confirm'; render();
 }
 function verifyAfter(url) {
-  S.after = { step: 'verifying', url }; render();
+  const t = task(S.param), user = S.user;
+  const pending = { step: 'verifying', url };
+  S.after = pending; render();
   setTimeout(() => {
-    if (S.screen !== 'complete' || !S.after) return;
-    const t = task(S.param);
+    if (S.screen !== 'complete' || S.after !== pending || task(S.param) !== t || S.user !== user
+      || !['claimed', 'rejected'].includes(t.status) || t.claimer !== user) return;
     tellDone(t);
     if (t.human) {
       t.status = 'needs_review'; t.reviewer = pickReviewer(t, false);
