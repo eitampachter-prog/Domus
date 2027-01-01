@@ -218,7 +218,7 @@ button.card{width:100%;text-align:start;cursor:pointer}
 .compare{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center}
 .compare .photo,.compare .shot{height:120px;margin:0 0 4px;border-radius:20px}
 .compare .photo .muted{display:none}
-.tabs{flex-wrap:nowrap;overflow-x:auto;padding:2px;scrollbar-width:none}
+.tabs{flex-wrap:wrap;overflow-x:visible;padding:2px}
 .tab{white-space:nowrap;padding:0 2px}
 .pill{border-color:transparent;background:#fff;white-space:nowrap}
 .pill[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
@@ -1310,7 +1310,7 @@ document.addEventListener('click', (e) => {
     case 'mate': return d.u === me ? go('profile') : go('mate', d.u);
     case 'step': S.flow = { step: d.to }; return render();
     case 'open': return go('task', d.id);
-    case 'tab': S.tab = d.k; return render(false);
+    case 'tab': S.tab = d.k; render(false); return $(`[data-act="tab"][data-k="${d.k}"]`)?.focus({ preventScroll: true });
     case 'user': S.user = d.u; return render(false);
     case 'shoot':
       S.flow = { step: 'analyzing', ai: { amount: flagship() ? 'some' : 'many' } }; render();
