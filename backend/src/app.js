@@ -571,9 +571,37 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
         AND published_by<>${me.id} AND votes->>${me.id} IS DISTINCT FROM ${String(vote)} RETURNING id`).length;
   }));
 
-  api.post('/tasks/:id/share', member, transition('shared', async (id,me) => (await sql`
-    UPDATE tasks SET sharing=NOT sharing WHERE id=${id} AND household_id=${me.household_id}
-    AND status='claimed' AND claimed_by=${me.id} RETURNING id`).length));
+  api.post('/tasks/:id/share', member, (c) => {
+    c.header('Allow', 'PUT');
+    return fail(c, 405, 'method_not_allowed');
+  });
+
+  api.put('/tasks/:id/share', member, async (c) => {
+    const id = taskId(c);
+    if (!id) return fail(c, 404, 'not_found');
+    const me = c.get('me');
+    const body = await c.req.json().catch(() => null);
+    const sharing = body?.sharing;
+    if (typeof sharing !== 'boolean') return fail(c, 400, 'invalid');
+
+    // Lock the authorized row before comparing state, and record only actual changes.
+    const [task] = await sql`
+      WITH eligible AS (
+        SELECT id, sharing FROM tasks
+        WHERE id = ${id} AND household_id = ${me.household_id}
+          AND status = 'claimed' AND claimed_by = ${me.id}
+        FOR UPDATE
+      ), changed AS (
+        UPDATE tasks t SET sharing = ${sharing}::boolean
+        FROM eligible WHERE t.id = eligible.id AND eligible.sharing IS DISTINCT FROM ${sharing}::boolean
+        RETURNING t.id, t.household_id, t.claimed_by
+      ), recorded AS (
+        INSERT INTO events (household_id, task_id, member_id, type)
+        SELECT household_id, id, claimed_by, 'shared' FROM changed
+      ) SELECT id FROM eligible`;
+    if (!task) return fail(c, 409, 'not_allowed');
+    return c.json({ task: await oneTask(me.household_id, id) });
+  });
 
   api.post('/tasks/:id/join', member, transition('joined_task', async (id,me) => (await sql`
     UPDATE tasks SET helpers=array_append(helpers,${me.id}::text)

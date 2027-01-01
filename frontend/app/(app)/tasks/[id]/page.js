@@ -106,7 +106,10 @@ export default async function TaskPage({ params, searchParams }) {
         <p>האחריות להגשת התמונה אצל {t.claimed_by_name}.</p>
       </section>}
       {t.status === 'claimed' && <div className="actions">
-        {mine && r.data.flags.sharing && <Act id={t.id} action={shareTask} secondary>{t.sharing ? 'סגירת ההצטרפות' : 'פתיחה לשותפים וחלוקת הניקוד'}</Act>}
+        {mine && r.data.flags.sharing && <Act id={t.id} action={shareTask} secondary
+          extra={<input type="hidden" name="sharing" value={String(!t.sharing)} />}>
+          {t.sharing ? 'סגירת ההצטרפות' : 'פתיחה לשותפים וחלוקת הניקוד'}
+        </Act>}
         {helping && <Act id={t.id} action={leaveTask} secondary>עזיבת הביצוע המשותף</Act>}
         {!mine && !publisher && !helping && r.data.flags.sharing && t.sharing && participants.length < t.points &&
           <Act id={t.id} action={joinTask}>הצטרפות וחלוקת הניקוד</Act>}
