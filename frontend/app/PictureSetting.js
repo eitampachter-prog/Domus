@@ -14,7 +14,7 @@ export default function PictureSetting({ target, current, what }) {
     setBusy(true);
     setStatus(file ? 'מעלים את התמונה…' : 'מסירים את התמונה…');
     try {
-      const id = file ? (await uploadPhoto(file, squared)).id : null;
+      const id = file ? (await uploadPhoto(file, squared, { preview: false })).id : null;
       const { ok } = await setPicture(target, id);
       if (!ok) throw new Error('failed');
       setStatus(file ? 'התמונה נשמרה.' : 'התמונה הוסרה.');
