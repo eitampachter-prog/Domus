@@ -21,6 +21,7 @@ const ERRORS = {
   ai_paused: 'נשלחו כמה תמונות שלא קשורות למטלות, ולכן הסריקה בהפסקה קצרה. אפשר לנסות שוב בעוד שעה, או לפרסם מתבנית אם היא זמינה.',
   not_a_chore: 'לא זיהינו בתמונה מטלת בית. יש לצלם את מה שצריך לעשות.',
   retake_required: 'התמונה לא הייתה ברורה מספיק. יש לצלם אותה מחדש.',
+  request_key_conflict: 'פרטי הפרסום השתנו במהלך הניסיון. בדקו את לוח המטלות לפני פתיחת טופס חדש.',
 };
 
 const AMOUNT = { few: 'מעט', some: 'בינונית', many: 'הרבה' };
@@ -42,6 +43,8 @@ export default function NewTaskFlow({flags}) {
   const [category, setCategory] = useState('cleaning');
   const [complexity, setComplexity] = useState('medium');
   const [busy, setBusy] = useState(false);
+  const publishing = useRef(false);
+  const publishAttempt = useRef(null);
   const file = useRef(null); // the chosen file, kept so a failed step can be retried without choosing again
   const heading = useRef(null);
   useEffect(() => heading.current?.focus(), [step]);
@@ -91,13 +94,33 @@ export default function NewTaskFlow({flags}) {
 
   async function publish(e) {
     e.preventDefault();
-    if (busy) return;
+    if (busy || publishing.current) return;
+    const form = new FormData(e.currentTarget);
+    const input = { title, category, complexity, ...(step === 'nophoto' ? { noPhoto: true } : { photoId: photo.id, photoAlt: form.get('alt') }),
+      dueOn: form.get('due'), repeatDays: Number(form.get('repeat')),
+      confirmDuplicate: form.has('confirm') ? duplicate : null };
+    if (input.noPhoto) {
+      // A duplicate confirmation continues the same attempt. Changed task details start a new one.
+      const signature = JSON.stringify([title.trim(), category, complexity, input.dueOn || null, input.repeatDays]);
+      if (publishAttempt.current?.signature !== signature) {
+        publishAttempt.current = { signature, key: globalThis.crypto?.randomUUID?.() };
+        input.confirmDuplicate = null;
+      }
+      if (publishAttempt.current.key) input.requestKey = publishAttempt.current.key;
+    }
+    publishing.current = true;
     setBusy(true);
     setError('');
-    const form = new FormData(e.currentTarget);
-    const r = await publishTask({ title, category, complexity, ...(step === 'nophoto' ? { noPhoto: true } : { photoId: photo.id, photoAlt: form.get('alt') }),
-      dueOn: form.get('due'), repeatDays: Number(form.get('repeat')),
-      confirmDuplicate: form.has('confirm') ? duplicate : null });
+    let r;
+    try {
+      r = await publishTask(input);
+    } catch {
+      setError('ייתכן שהמטלה פורסמה. בדקו אם היא מופיעה בלוח המטלות לפני ניסיון נוסף.');
+      setBusy(false);
+      return;
+    } finally {
+      publishing.current = false;
+    }
     setDuplicate(r.duplicate ?? null);
     if (r.duplicate) { setBusy(false); return; }
     if (r.error === 'invalid_schedule') { setBusy(false); setError('יש לבחור תאריך תקין מהיום והלאה'); return; }

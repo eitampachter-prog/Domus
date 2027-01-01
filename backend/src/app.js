@@ -507,6 +507,11 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
     // A chore with no before photo (shopping, bills, a small errand). There is no AI estimate, so the
     // member picks the level, and the finished chore always goes to a human reviewer (see /submit).
     const noPhoto = body.noPhoto === true;
+    const requestKey = body.requestKey;
+    if (requestKey !== undefined && (!noPhoto || typeof requestKey !== 'string' ||
+        requestKey.length !== 36 || !/^[a-f\d]{8}-[a-f\d]{4}-4[a-f\d]{3}-[89ab][a-f\d]{3}-[a-f\d]{12}$/i.test(requestKey))) {
+      return fail(c, 400, 'invalid_request_key');
+    }
     const photo = noPhoto ? null : await loadPhoto(me.household_id, body.photoId);
     if (!noPhoto) {
       if (!photo || photo.uploaded_by !== me.id) return fail(c, 400, 'photo_required');
@@ -521,11 +526,24 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
       // The AI suggestion was stored with the photo, so the client cannot invent one.
       if (photo.analysis && !withinOneLevel(photo.analysis.complexity, body.complexity)) return fail(c, 400, 'too_far_from_suggestion');
     }
+    const repeat = body.repeatDays || null;
+    const due = body.dueOn || null;
+    const area = clean(photo?.analysis?.area ?? body.area, 40) || null;
+    const payload = requestKey && JSON.stringify({ title, category: body.category, complexity: body.complexity, area, repeat, due });
+    const replay = async () => {
+      const [existing] = await sql`SELECT id, publish_request_payload = ${payload}::jsonb AS matches
+        FROM tasks WHERE household_id = ${me.household_id} AND published_by = ${me.id}
+          AND publish_request_key = ${requestKey}`;
+      if (!existing) return null;
+      return existing.matches ? c.json({ id: existing.id }) : fail(c, 409, 'request_key_conflict');
+    };
+    if (requestKey) {
+      const existing = await replay();
+      if (existing) return existing;
+    }
     const points = pointsFor(body.category, body.complexity);
     const flags=await experiments.features();
     if((body.repeatDays&&!flags.recurrence)||(body.dueOn&&!flags.deadlines))return fail(c,403,'disabled');
-    const repeat = body.repeatDays || null;
-    const due = body.dueOn || null;
     if ((repeat && ![1,7,14,30].includes(repeat)) ||
         (due && (!/^\d{4}-\d{2}-\d{2}$/.test(due) || !Number.isFinite(Date.parse(due)) ||
           new Date(due).toISOString().slice(0,10) !== due || due < new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Jerusalem'}).format())))
@@ -538,9 +556,30 @@ export function createApp({ sql, verify, ai, platformAdmins = new Set((process.e
             AND p.fingerprint=(SELECT fingerprint FROM photos WHERE id=${photoId}))))
       ORDER BY t.id DESC LIMIT 1`;
     if (photo && duplicate?.before_photo_id === photo.id) return fail(c,409,'photo_used');
-    if (flags.duplicates && duplicate && duplicate.id !== body.confirmDuplicate) return c.json({error:'duplicate', duplicate:duplicate.id},409);
+    if (flags.duplicates && duplicate && duplicate.id !== body.confirmDuplicate) {
+      // The duplicate query can see a concurrent insert after the initial replay lookup.
+      const existing = requestKey && await replay();
+      return existing || c.json({error:'duplicate', duplicate:duplicate.id},409);
+    }
+    if (requestKey) {
+      // Commit the task and its event together so a lost response cannot leave an unlogged task.
+      const [task] = await sql`WITH inserted AS (
+        INSERT INTO tasks (title, category, complexity, points, published_by, household_id, area,
+          repeat_days, due_on, demand_bonus, publish_request_key, publish_request_payload)
+        VALUES (${title}, ${body.category}, ${body.complexity}, ${points}, ${me.id}, ${me.household_id}, ${area},
+          ${repeat}, ${due}, (SELECT demand_bonus FROM offer_settings), ${requestKey}, ${payload}::jsonb)
+        ON CONFLICT (household_id, published_by, publish_request_key) WHERE publish_request_key IS NOT NULL
+        DO NOTHING RETURNING id
+      )
+      INSERT INTO events (household_id, task_id, member_id, type)
+        SELECT ${me.household_id}, id, ${me.id}, 'published' FROM inserted
+        RETURNING task_id AS id`;
+      if (!task) return await replay() || fail(c, 409, 'request_key_conflict');
+      await tell(me.household_id, me.id, 'published', undefined, task.id);
+      return c.json({ id: task.id }, 201);
+    }
     const [task] = await sql`INSERT INTO tasks (title, category, complexity, points, published_by, household_id, area, before_photo_id, repeat_days, due_on, demand_bonus)
-      VALUES (${title}, ${body.category}, ${body.complexity}, ${points}, ${me.id}, ${me.household_id}, ${clean(photo?.analysis?.area ?? body.area, 40) || null}, ${photoId}, ${repeat}, ${due}, (SELECT demand_bonus FROM offer_settings)) ON CONFLICT (before_photo_id) DO NOTHING RETURNING id`;
+      VALUES (${title}, ${body.category}, ${body.complexity}, ${points}, ${me.id}, ${me.household_id}, ${area}, ${photoId}, ${repeat}, ${due}, (SELECT demand_bonus FROM offer_settings)) ON CONFLICT (before_photo_id) DO NOTHING RETURNING id`;
     if (!task) return fail(c, 409, 'photo_used');
     if (photo) await describePhoto(photo.id, body.photoAlt);
     await log(me.household_id, task.id, me.id, 'published');
