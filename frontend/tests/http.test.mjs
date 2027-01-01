@@ -113,3 +113,13 @@ test('public provider flags, install assets and invitation handoff',async()=>{
     assert.match(await (await get('/sw.js')).text(),/notificationclick/);
   }finally{switches={};}
 });
+
+test('an old invitation keeps its code before guest authentication', async () => {
+  const response = await get('/join?code=ABCD23');
+  assert.equal(response.status, 303);
+  assert.equal(new URL(response.headers.get('location'), base).pathname, '/join');
+  assert.equal(new URL(response.headers.get('location'), base).search, '');
+  assert.match(response.headers.get('set-cookie'), /domus-invite=ABCD23.*Path=\/join.*HttpOnly/i);
+  const next = await get('/join');
+  assert.match(next.headers.get('location'), /\/auth\/sign-in$/);
+});
