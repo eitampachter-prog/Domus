@@ -140,7 +140,7 @@ test('leaving while helping, voting and on vacation leaves nothing behind', asyn
   const h = await home('d1', 'd2', 'd3');
   const shared = await chore('d1');
   await claim('d2', shared);
-  await ok('d2', 'POST', `/api/tasks/${shared}/share`);
+  await ok('d2', 'PUT', `/api/tasks/${shared}/share`, { sharing: true });
   await ok('d3', 'POST', `/api/tasks/${shared}/join`);
   const voted = await chore('d1');
   await ok('d3', 'POST', `/api/tasks/${voted}/vote`, { vote: 1 });

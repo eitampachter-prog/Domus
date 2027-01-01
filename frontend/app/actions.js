@@ -10,14 +10,19 @@ const text = (form, key) => String(form.get(key) ?? '').trim();
 const idOf = (form) => (/^\d{1,9}$/.test(text(form, 'id')) ? text(form, 'id') : null);
 
 // One action per transition. The backend decides if it is allowed.
-async function transition(form, action, success, failure = 'failed') {
+async function transition(form, action, success, failure = 'failed', method = 'POST') {
   await requireUser();
   const id = idOf(form);
   if (!id) redirect('/board');
-  const body = ['review', 'appeal', 'dispute', 'vote'].includes(action) ? { note: text(form, 'note') } : undefined;
+  let body = ['review', 'appeal', 'dispute', 'vote'].includes(action) ? { note: text(form, 'note') } : undefined;
+  if (action === 'share') {
+    const sharing = form.get('sharing');
+    if (sharing !== 'true' && sharing !== 'false') redirect(`/tasks/${id}?msg=${failure}`);
+    body = { sharing: sharing === 'true' };
+  }
   if (action === 'vote') body.vote = Number(text(form,'vote'));
   if (action === 'review') body.decision = text(form, 'decision');
-  const r = await api(`/tasks/${id}/${action}`, { method: 'POST', body });
+  const r = await api(`/tasks/${id}/${action}`, { method, body });
   redirect(`/tasks/${id}?msg=${r.ok ? success : failure}`);
 }
 
@@ -124,7 +129,7 @@ export async function setAway(form) {
 }
 
 export async function voteTask(form) { await transition(form, 'vote', 'voted'); }
-export async function shareTask(form) { await transition(form, 'share', 'updated'); }
+export async function shareTask(form) { await transition(form, 'share', 'updated', 'failed', 'PUT'); }
 export async function joinTask(form) { await transition(form, 'join', 'updated'); }
 
 export async function addNote(form) {
