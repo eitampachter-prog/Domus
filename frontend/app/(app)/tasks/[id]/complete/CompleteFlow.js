@@ -7,7 +7,7 @@ import HouseLoader from '../../../../HouseLoader.js';
 import KarmaRing from './KarmaRing.js';
 import PhotoPicker from '../../../../PhotoPicker.js';
 import { submitAfter } from '../../../../actions.js';
-import { photoAlt, proofOf } from '../../../../../lib/labels.js';
+import { MESSAGES, photoAlt, proofOf } from '../../../../../lib/labels.js';
 import { uploadError, uploadPhoto } from '../../../../upload.js';
 
 export default function CompleteFlow({ task }) {
@@ -24,16 +24,20 @@ export default function CompleteFlow({ task }) {
     submitting.current = true;
     setError('');
     setState({ step: 'checking' });
+    let verifying = false;
     try {
       const up = await uploadPhoto(file);
       URL.revokeObjectURL(up.preview);
+      verifying = true;
       const r = await submitAfter(task.id, up.id, alt);
       if (!r.ok) throw new Error(r.error);
       setState({ step: 'result', result: r, afterId: up.id });
     } catch (err) {
       setError(err.message === 'ai_unavailable' ? 'האימות לא זמין כרגע. אפשר לנסות שוב מאוחר יותר.'
         : err.message === 'ai_paused' ? 'נשלחו כמה תמונות שלא קשורות למטלות, ולכן הבדיקה בהפסקה קצרה. המטלה נשארת אצלך, ואפשר לנסות שוב בעוד שעה.'
-        : err.message === 'not_allowed' ? 'אי אפשר להגיש את המטלה כרגע. ייתכן שמישהו כבר טיפל בה.' : uploadError(err));
+        : err.message === 'not_allowed' ? 'אי אפשר להגיש את המטלה כרגע. ייתכן שמישהו כבר טיפל בה.'
+        : err.message === 'photo_used' || err.message === 'photo_required' ? 'אי אפשר לאמת עם התמונה הזאת. אפשר לבחור תמונה אחרת.'
+        : verifying ? MESSAGES.action_unconfirmed : uploadError(err));
       setState({ step: 'photo' });
     } finally {
       submitting.current = false;
