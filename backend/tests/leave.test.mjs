@@ -158,6 +158,37 @@ test('leaving while helping, voting and on vacation leaves nothing behind', asyn
   assert.equal((await sql`SELECT 1 FROM subscriptions WHERE member_id = ${h.id.d3}`).length, 0);
 });
 
+test('task sharing sets the target once per change and rejects the legacy POST', async () => {
+  await home('share-owner', 'share-performer', 'share-helper');
+  const id = await chore('share-owner');
+  const path = `/api/tasks/${id}`;
+  const share = `${path}/share`;
+  await claim('share-performer', id);
+  assert.equal((await get('share-performer', id)).sharing, false);
+
+  const legacy = await approves.request(share, {
+    method: 'POST', headers: { authorization: `Bearer ${uid('share-performer')}` },
+  });
+  assert.equal(legacy.status, 405);
+  assert.equal(legacy.headers.get('allow'), 'PUT');
+  assert.equal((await get('share-performer', id)).sharing, false);
+  assert.equal((await call('share-performer', 'PUT', share, { sharing: 'false' })).status, 400);
+
+  const events = () => sql`SELECT id FROM events WHERE task_id = ${id} AND type = 'shared'`;
+  assert.equal((await events()).length, 0);
+  for (const sharing of [true, false]) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const result = await call('share-performer', 'PUT', share, { sharing });
+      assert.equal(result.status, 200);
+      assert.equal(result.body.task.sharing, sharing);
+      assert.equal((await get('share-performer', id)).sharing, sharing);
+      assert.equal((await events()).length, sharing ? 1 : 2);
+    }
+    if (sharing) await ok('share-helper', 'POST', `${path}/join`);
+  }
+  assert.equal((await get('share-performer', id)).helpers.length, 1);
+});
+
 test('when the last person with an account leaves, the home and all its content are deleted', async () => {
   const h = await home('e1', 'e2');
   await sql`INSERT INTO members (id, name, household_id) VALUES (${`dan-${run}`}, 'דן', ${h.hid})`;
