@@ -95,9 +95,17 @@ export default function NewTaskFlow({flags}) {
     setBusy(true);
     setError('');
     const form = new FormData(e.currentTarget);
-    const r = await publishTask({ title, category, complexity, ...(step === 'nophoto' ? { noPhoto: true } : { photoId: photo.id, photoAlt: form.get('alt') }),
+    const input = { title, category, complexity, ...(step === 'nophoto' ? { noPhoto: true } : { photoId: photo.id, photoAlt: form.get('alt') }),
       dueOn: form.get('due'), repeatDays: Number(form.get('repeat')),
-      confirmDuplicate: form.has('confirm') ? duplicate : null });
+      confirmDuplicate: form.has('confirm') ? duplicate : null };
+    let r;
+    try {
+      r = await publishTask(input);
+    } catch {
+      setBusy(false);
+      setError('ייתכן שהמטלה פורסמה. בדקו אם היא מופיעה בלוח המטלות לפני ניסיון נוסף.');
+      return;
+    }
     setDuplicate(r.duplicate ?? null);
     if (r.duplicate) { setBusy(false); return; }
     if (r.error === 'invalid_schedule') { setBusy(false); setError('יש לבחור תאריך תקין מהיום והלאה'); return; }
