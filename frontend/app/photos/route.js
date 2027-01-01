@@ -8,6 +8,6 @@ export async function POST(request) {
   if (origin && new URL(origin).host !== request.headers.get('host')) return Response.json({ error: 'forbidden' }, { status: 403 });
   const bytes = new Uint8Array(await request.arrayBuffer());
   if (bytes.length > MAX) return Response.json({ error: 'too_large' }, { status: 413 });
-  const res = await api('/photos', { method: 'POST', body: bytes, raw: true });
+  const res = await api('/photos', { method: 'POST', body: bytes, raw: true, recoverNetwork: true });
   return Response.json(await res.json().catch(() => ({ error: 'failed' })), { status: res.status });
 }

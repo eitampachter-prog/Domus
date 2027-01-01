@@ -17,8 +17,9 @@ async function transition(form, action, success, failure = 'failed') {
   const body = ['review', 'appeal', 'dispute', 'vote'].includes(action) ? { note: text(form, 'note') } : undefined;
   if (action === 'vote') body.vote = Number(text(form,'vote'));
   if (action === 'review') body.decision = text(form, 'decision');
-  const r = await api(`/tasks/${id}/${action}`, { method: 'POST', body });
-  redirect(`/tasks/${id}?msg=${r.ok ? success : failure}`);
+  const r = await api(`/tasks/${id}/${action}`, { method: 'POST', body, recoverNetwork: true });
+  const outcome = r.ok ? success : r.status >= 500 ? 'action_unconfirmed' : failure;
+  redirect(`/tasks/${id}?msg=${outcome}`);
 }
 
 export async function claimTask(form) { await transition(form, 'claim', 'claimed', 'taken'); }
@@ -43,7 +44,8 @@ export async function publishTask(input) {
 export async function submitAfter(id, photoId, photoAlt) {
   await requireUser();
   if (!/^\d{1,9}$/.test(String(id))) return { ok: false, error: 'failed' };
-  const r = await api(`/tasks/${id}/submit`, { method: 'POST', body: { photoId, photoAlt } });
+  const r = await api(`/tasks/${id}/submit`, { method: 'POST', body: { photoId, photoAlt }, recoverNetwork: true });
+  if (r.status >= 500 && r.data.error !== 'ai_unavailable') return { ok: false, error: 'action_unconfirmed' };
   return r.ok ? { ok: true, ...r.data } : { ok: false, error: r.data.error ?? 'failed' };
 }
 
